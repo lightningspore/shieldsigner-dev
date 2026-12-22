@@ -35,6 +35,17 @@ released individually. The test and replay both ran on the prototype.
 After a power cycle the RAM image needs to be loaded again. Its build command is
 `mise exec -- uv run --python 3.13 python baremetal/tools/build_hello.py --features full-pico-lcd --usb-serial ss-pico-lcd`.
 
+## Full-size Pico smart card demos
+
+The same RAM build includes the SEC1210 reader for the full-size carrier.
+See [prototype errata](../variants/full-size-pico/ERRATA.md) for the presence
+bypass and explicit 3 V activation used on the bench. The firmware exposes
+fixed diagnostics and read commands. It does not install or provision applets.
+
+- [Pocket Dungeon](micropython/pocket_dungeon.py) runs in RAM. Its [checkpoint applet](pocket-dungeon-card/README.md) was tested separately.
+- [Gallery](image-card/README.md) stores a complete pixel picture on a card.
+- [Card Cinema](movie-card/README.md) plays the underwater and space clips. The [viewer](micropython/full_pico_gallery.py) defaults to movie mode.
+
 ## What works today
 
 Verified on the bench device (DUT1: Pico Mini, 240×240 SPI LCD, five-way joystick plus three keys,

@@ -139,7 +139,20 @@ static mp_obj_t reset_probe_enabled(void){return mp_obj_new_bool(bm_reset_probe_
 static MP_DEFINE_CONST_FUN_OBJ_0(reset_probe_enabled_obj,reset_probe_enabled);
 static mp_obj_t reset_probe(mp_obj_t value){mp_int_t kind=mp_obj_get_int(value);if(kind<1||kind>4)mp_raise_ValueError(MP_ERROR_TEXT("Diagnostic probe1..4 required"));if(bm_reset_probe(kind)<0)mp_raise_msg(&mp_type_NotImplementedError,MP_ERROR_TEXT("Fault probes disabled or unavailable"));return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_1(reset_probe_obj,reset_probe);
+#if BM_FULL_PICO_LCD
+extern int bm_reader(uint32_t op, uint32_t seq, uint8_t *out);
+static mp_obj_t reader(mp_obj_t op, mp_obj_t seq) {
+    uint8_t response[128];
+    int n = bm_reader(mp_obj_get_int(op), mp_obj_get_int(seq), response);
+    if (n < 0) return mp_obj_new_int(n);
+    return mp_obj_new_bytes(response, n);
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(reader_obj, reader);
+#endif
 static const mp_rom_map_elem_t machine_globals_table[]={
+#if BM_FULL_PICO_LCD
+    {MP_ROM_QSTR(MP_QSTR_reader),MP_ROM_PTR(&reader_obj)},
+#endif
     {MP_ROM_QSTR(MP_QSTR___name__),MP_ROM_QSTR(MP_QSTR_machine)},
     {MP_ROM_QSTR(MP_QSTR_last_reset),MP_ROM_PTR(&reset_info_obj)},
     {MP_ROM_QSTR(MP_QSTR_clear_reset_record),MP_ROM_PTR(&reset_clear_obj)},

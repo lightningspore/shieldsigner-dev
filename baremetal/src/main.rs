@@ -123,6 +123,9 @@ _start:
     probe = const cfg!(all(feature = "fast-boot", not(feature = "app-runtime"))) as u32,
 );
 
+#[cfg(feature = "full-pico-lcd")]
+mod sec1210;
+
 const UART: usize = 0xff4c0000;
 
 fn put(bytes: &[u8]) {

@@ -26,7 +26,7 @@ if 'app-autostart' in features:
     features.add('app-ui')
 if 'app-ui' in features:
     features.update({'native-ui', 'mini-pcb-ui'})
-if 'mini-pcb-ui' in features:
+if features & {'mini-pcb-ui', 'full-pico-lcd'}:
     features.add('bench-ui')
 if 'native-ui' in features:
     features.update({'usb-console', 'native-hashes', 'native-unicode'})
@@ -130,6 +130,7 @@ if features & {'runtime-repl', 'runtime-board'}:
             str(ROOT / 'micropython'),
             '-j4',
             'BOARD_BINDINGS=' + ('1' if 'runtime-board' in features else '0'),
+            'FULL_PICO_LCD=' + ('1' if 'full-pico-lcd' in features else '0'),
             'NATIVE_UI=' + ('1' if 'native-ui' in features else '0'),
         ]
     )
@@ -139,6 +140,8 @@ if features & {'runtime-repl', 'runtime-board'}:
         / (
             'micropython-ui'
             if 'native-ui' in features
+            else 'micropython-full-pico'
+            if 'full-pico-lcd' in features
             else 'micropython-board'
             if 'runtime-board' in features
             else 'micropython'

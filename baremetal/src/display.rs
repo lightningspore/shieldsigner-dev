@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-//! Bench240 SeedSigner LCD/button backend, explicitly excludes the HOTHMI carrier.
+//! Panel-specific SPI display backend. Full Pico uses J701 and fixed backlight.
 //! Pin facts: installed FOX_22 io_config.json and PCB-SOFTWARE-COMPATIBILITY.md.
 //! ST7789 command/register values follow the panel contract; no Linux APIs.
 use core::ptr::{read_volatile, write_volatile};
@@ -9,9 +9,15 @@ static READY: AtomicBool = AtomicBool::new(false);
 static DIVISOR: AtomicU32 = AtomicU32::new(20);
 const GPIO: usize = 0xff530000;
 const IOC: usize = 0xff538000;
+#[cfg(all(feature = "full-pico-lcd", feature = "mini-pcb-ui"))]
+compile_error!("Select one PCB display profile");
+const FULL: bool = cfg!(feature = "full-pico-lcd");
+// Reverse both panel axes for the installed J701 orientation. Keep MV and ML.
+const MADCTL: u8 = if FULL { 0xb0 } else { 0x70 };
+pub const WIDTH: u32 = if FULL { 320 } else { 240 };
 const PCB: bool = cfg!(feature="mini-pcb-ui");
-const DC:u32=if PCB {0x10}else{0x100};
-const RESET:u32=if PCB {8}else{0x200};
+const DC:u32=if PCB || FULL {0x10}else{0x100};
+const RESET:u32=if PCB || FULL {8}else{0x200};
 const BUTTONS: [u32; 8] = if PCB {[57,59,56,54,58,55,4,53]} else {[58,53,59,54,52,55,43,42]};
 unsafe fn mask(address: usize, bits: u32, value: u32) {
     write_volatile(address as *mut u32, (bits << 16) | (value & bits));
@@ -48,7 +54,7 @@ fn command(command: u8, params: &[u8]) -> Result<(), &'static str> {
     Ok(())
 }
 fn window(x: u16, y: u16, w: u16, h: u16) -> Result<(), &'static str> {
-    if w == 0 || h == 0 || x as u32 + w as u32 > 240 || y as u32 + h as u32 > 240 {
+    if w == 0 || h == 0 || x as u32 + w as u32 > WIDTH || y as u32 + h as u32 > 240 {
         return Err("lcd-window");
     }
     let right = x + w - 1;
@@ -69,7 +75,7 @@ pub fn init(software_spi: bool) -> Result<(), &'static str> {
     READY.store(false, Ordering::Release);
     SOFTWARE_SPI.store(software_spi, Ordering::Relaxed);
     let source = unsafe { crate::spi::init_tx_only()? };
-    let divisor = ((source.div_ceil(10_000_000) + 1) & !1).clamp(2, 65534);
+    let divisor = ((source.div_ceil(if FULL { 4_000_000 } else { 10_000_000 }) + 1) & !1).clamp(2, 65534);
     DIVISOR.store(divisor, Ordering::Relaxed);
     if software_spi {
         unsafe {
@@ -79,7 +85,32 @@ pub fn init(software_spi: bool) -> Result<(), &'static str> {
         }
     }
     unsafe {
-        if PCB {
+        if FULL {
+            // GPIO1_C3 reset, C4 DC. Leave UART2 released.
+            mask(GPIO + 4, 0x18, 8);
+            mask(GPIO + 0x0c, 0x18, 0x18);
+            mask(IOC + 0x10, 0xf000, 0);
+            mask(IOC + 0x14, 0x000f, 0);
+            // Active-low C5..7 and D0..1. Set input direction before mux.
+            mask(GPIO + 0x0c, 0x03e0, 0);
+            mask(IOC + 0x14, 0xfff0, 0);
+            mask(IOC + 0x18, 0xff, 0);
+            mask(IOC + 0x1c8, 0xffc0, 0x5400);
+            mask(IOC + 0x1cc, 0xf, 5);
+            // Right on PMU GPIO0_A4.
+            mask(0xff3b0800, 2, 0);
+            mask(0xff3b0804, 4, 0);
+            mask(0xff380008, 0x10, 0);
+            mask(0xff388004, 0xf, 0);
+            mask(0xff388038, 0x300, 0x100);
+            // Key1/2 are SARADC pads. Match rv1106.c SARADC_IO_CON
+            // digital input mode (1.8 V only). No normal GPIO4C pull register.
+            mask(0xff3c2800, 1, 0);
+            mask(0xff3c2808, 1, 0);
+            mask(0xff56000c, 3, 0);
+            mask(IOC + 0x30010, 0xff, 0);
+            mask(IOC + 0x300c0, 0xc, 0xc);
+        } else if PCB {
             // Exact user-provided Mini PCB: D0..D3/C5..C7 are buttons.
             // Release former wrong-profile D0/D1 outputs before anything else.
             mask(GPIO+0x0c,0x0fe0,0);
@@ -133,7 +164,7 @@ pub fn init(software_spi: bool) -> Result<(), &'static str> {
     // Register values from the installed known-good ST7789 bench profile.
     // Keep explicit power/porch/gamma settings rather than relying on reset defaults.
     for (register, values) in [
-        (0x36, &[0x70][..]),
+        (0x36, &[MADCTL][..]),
         (0x3a, &[0x55][..]),
         (0xb2, &[0x0c, 0x0c, 0, 0x33, 0x33][..]),
         (0xb7, &[0x35][..]),
@@ -172,6 +203,18 @@ pub fn buttons() -> Result<u32, &'static str> {
     if !READY.load(Ordering::Acquire) {
         return Err("lcd-not-initialized");
     }
+    if FULL {
+        let sample = |base: usize| unsafe { !read_volatile((base + 0x70) as *const u32) };
+        let a = sample(0xff380000);
+        let b = sample(GPIO);
+        let d = sample(0xff560000);
+        // Up, Down, Left, Right, OK, Key1, Key2, Key3.
+        let mut pressed = 0;
+        for (i, (levels, bit)) in [(b,25),(b,23),(b,24),(a,4),(b,22),(d,16),(d,17),(b,21)].iter().enumerate() {
+            pressed |= ((levels >> bit) & 1) << i;
+        }
+        return Ok(pressed);
+    }
     let levels = unsafe { read_volatile((GPIO + 0x70) as *const u32) };
     let mut result = 0;
     let gpio0 = if PCB {unsafe {read_volatile(0xff380070 as *const u32)}}else{0};
@@ -201,7 +244,7 @@ pub fn fill(color: u16) -> Result<(), &'static str> {
     for _ in 0..320 {
         tx(&row)?;
     }
-    command(0x36, &[0x70])?;
+    command(0x36, &[MADCTL])?;
     Ok(())
 }
 pub fn blit(x: u16, y: u16, w: u16, h: u16, data: &[u8]) -> Result<(), &'static str> {

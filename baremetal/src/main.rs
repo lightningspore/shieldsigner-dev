@@ -153,7 +153,7 @@ extern "C" fn rust_main(entry_low: u32, entry_high: u32) -> ! {
     #[cfg(feature = "gpio-test")]
     gpio::init();
     #[cfg(feature = "runtime-board")]
-    led::init();
+    if !cfg!(feature = "full-pico-lcd") { led::init(); }
     #[cfg(all(feature = "i2c-test", not(feature = "camera-test")))]
     i2c::run();
     #[cfg(all(feature = "spi-test", not(feature = "runtime-repl")))]

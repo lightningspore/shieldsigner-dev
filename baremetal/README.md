@@ -14,6 +14,27 @@ rather than hand-copied.
 > an independent security review, and the device has no hardware random number
 > generator driver. Use public test seeds only. See [docs/status.md](docs/status.md).
 
+## Full-size Pico victory animation
+
+The [standalone replay](micropython/full_pico_victory.py) shows the eight trails,
+lightning shield and fireworks from the [eight-button test](micropython/full_pico_buttons.py).
+The replay includes the original 8/8 caption without sampling the switches.
+Both scripts are self-contained for the USB paste console. Keep their shared
+drawing code identical when editing the animation.
+
+With the full-size J701 carrier running the `full-pico-lcd` RAM build and its
+`ss-pico-lcd` USB console available, run this from the repository root:
+
+```sh
+mise exec -- uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/usb_console.py --serial ss-pico-lcd baremetal/micropython/full_pico_victory.py
+```
+
+For the live test, substitute `full_pico_buttons.py` and add `--timeout 300`.
+The animation starts after all eight distinct buttons have been pressed and
+released individually. The test and replay both ran on the prototype.
+After a power cycle the RAM image needs to be loaded again. Its build command is
+`mise exec -- uv run --python 3.13 python baremetal/tools/build_hello.py --features full-pico-lcd --usb-serial ss-pico-lcd`.
+
 ## What works today
 
 Verified on the bench device (DUT1: Pico Mini, 240×240 SPI LCD, five-way joystick plus three keys,

@@ -154,9 +154,10 @@ unsafe extern "C" fn bm_display(op:u32,x:u32,y:u32,w:u32,h:u32,data:*const u8,le
     #[cfg(feature = "bench-ui")]
     {
         match op {
-            0 if x<=3 && ((cfg!(feature="mini-pcb-ui") && x>=2)||(!cfg!(feature="mini-pcb-ui") && x<2))=>crate::display::init(x&1!=0).map_or(-1,|_|0),
+            0 if cfg!(feature="full-pico-lcd") && x==4=>crate::display::init(false).map_or(-1,|_|0),
+            0 if !cfg!(feature="full-pico-lcd") && x<=3 && ((cfg!(feature="mini-pcb-ui") && x>=2)||(!cfg!(feature="mini-pcb-ui") && x<2))=>crate::display::init(x&1!=0).map_or(-1,|_|0),
             1 if x<=65535=>crate::display::fill(x as u16).map_or(-1,|_|0),
-            2 if x<240 && y<240 && w>0 && h>0 && w<=240 && h<=240 && x+w<=240 && y+h<=240 && len==w as usize*h as usize*2=>
+            2 if x<crate::display::WIDTH && y<240 && w>0 && h>0 && w<=crate::display::WIDTH && h<=240 && x+w<=crate::display::WIDTH && y+h<=240 && len==w as usize*h as usize*2=>
                 crate::display::blit(x as u16,y as u16,w as u16,h as u16,core::slice::from_raw_parts(data,len)).map_or(-1,|_|0),
             3=>crate::display::buttons().map_or(-1,|v|v as i32),
             4=>crate::display::status(x).map_or(-1,|v|v as i32),

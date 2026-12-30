@@ -34,6 +34,7 @@ def timed_add(image):
 
 
 view.decoder.add_image = timed_add
+dma = ui.scan_dma() if hasattr(ui, 'scan_dma') else None
 t = time.ticks_ms()
 try:
     d = view.run()
@@ -41,6 +42,12 @@ finally:
     view.decoder.add_image = original_add
     c.camera.stop_video_stream_mode()
 ms = (time.ticks_ms() - t) & 0xFFFFFFFF
+if dma is not None:
+    final = ui.scan_dma()
+    print('@@SCAN_DMA before/after', dma['completed'], final['completed'])
+    assert not final['error'] and not final['busy'] and not final['restore_pending']
+    assert final['submitted'] == final['completed']
+    assert final['completed'] - dma['completed'] == paints
 span = (last - first) & 0xFFFFFFFF
 if frames > 1 and span:
     print('@@SCAN_RATE frames/paints/span_ms/fps', frames, paints, span, 1000 * (frames - 1) / span)

@@ -5,11 +5,40 @@ instruction text, fragment progress bar and added/repeated/missed frame indicato
 It uses the original source scan loop and decoder progress calculation.
 
 `ui.scan_begin`, `scan_frame`, `scan_status`, `scan_state` and `scan_end` own one
-scan surface. Each NV12 frame is synchronously center-cropped and converted using
-the existing BT.601 RGB565 converter into a separate 115200-byte native heap
-buffer. No camera/DMA pointer is retained. LVGL composes this image with the
-original camera overlay widgets and flushes through the existing LCD/shadow path.
-The buffer is wiped on release; this is not a whole-memory erasure guarantee.
+scan surface. Each accepted NV12 view is converted synchronously to BT.601
+RGB565 in native storage. The full Pico samples all 640 columns at half
+resolution. The Mini uses a centered crop. LVGL combines this image with
+the original camera widgets. No camera pointer is retained.
+
+On the full Pico, `ui.scan_present` updates pixels and progress in one
+composition. It returns 0 when SPI is busy, 1 after accepting the image
+or 2 to request the synchronous fallback. The scanner discards a busy
+frame and retries with fresh data on the next iteration. No queue builds
+up. The foreground polls for completion. Other screens and the direct
+`scan_frame` and `scan_status` APIs retain synchronous semantics.
+
+The PL330 channel 0 program reads a dedicated, noncacheable RGB565 copy
+at 0x03b00000, separate from ISP statistics, USB and the LVGL shadow.
+Its instructions start at 0x03b30000. The only destination is SPI0 TX.
+Request 1 paces 75 × 256 bursts of eight bytes. Completion requires a
+stopped channel, the exact final source address, empty FIFO and idle
+SPI. Normal LCD commands drain any pending transfer. The private copy
+is cleared on release. This driver assumes exclusive controller ownership.
+A fault or timeout resets that dedicated controller and disables DMA for
+the remaining session. Do not share it with a second DMA user.
+
+The RAM loader skips the vendor SPL. On this board a nonsecure PL330
+write to the SPI0 FIFO raised FTC bit 17. The full Pico driver changes
+only PERI_SGRF FIREWALL_CON2 bit 5 for an active transfer and checks
+restoration if it changed the bit. The association was measured on this
+board. The public manual does not establish the full scope of the field.
+Revalidate before deployment or use on a different boot chain. Keep
+experiments on public data. The LCD has no pixel readback on this wiring.
+
+References include the [RV1106 TRM](https://rockchip.fr/Rockchip%20RV1106%20TRM%20V0.3%20Part1.pdf)
+chapters 10 and 23, [Arm PL330 manual](https://documentation-service.arm.com/static/5e8e23bffd977155116a5342)
+and the pinned SDK's rv1106.dtsi, clock driver and U-Boot rv1106.c.
+See [scanner measurements](scan.md#asynchronous-spi-preview).
 
 Screen replacement, scan completion, cancellation and exceptions release the
 surface. Original animation/widget handles and image cache entries are removed

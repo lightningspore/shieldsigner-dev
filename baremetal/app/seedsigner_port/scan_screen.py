@@ -141,6 +141,12 @@ class ScanPreview(CooperativePreview):
         # decoding priority, but keep updating progress between live images.
         progress = self.decoder.get_percent_complete()
         weighted = self.decoder.get_percent_complete(weight_mixed_frames=True)
+        present = getattr(self.backend, 'scan_present', None)
+        if present is not None:
+            result = present(frame, weighted, status, progress > 0)
+            if result != 2:
+                self.frames += result
+                return
         now = self.clock()
         if progress and (self.last_status is None or weighted != self.last_status[0]):
             self.last_progress = now

@@ -19,7 +19,9 @@
 #include <exception>
 #include <string>
 extern "C" uint32_t bm_ticks_ms();
-extern "C" int bm_ui_flush(unsigned,unsigned,unsigned,unsigned,const uint8_t*,unsigned);
+extern "C" int bm_ui_flush(unsigned,unsigned,unsigned,unsigned,const uint8_t*,unsigned,int);
+extern "C" int bm_ui_dma(unsigned);
+static bool composing_preview=false;
 extern "C" void bm_ui_fatal();
 static lv_display_t *display=nullptr;
 static lv_indev_t *keypad=nullptr;
@@ -74,7 +76,7 @@ extern "C" void seedsigner_lvgl_on_qr_density(uint8_t value){event_kind=5;event_
 static void flush(lv_display_t *d,const lv_area_t *area,uint8_t *bytes){
     const unsigned w=area->x2-area->x1+1,h=area->y2-area->y1+1;
     lv_draw_sw_rgb565_swap(bytes,w*h);
-    if(bm_ui_flush(area->x1,area->y1,w,h,bytes,w*h*2)<0)io_error=true;
+    if(bm_ui_flush(area->x1,area->y1,w,h,bytes,w*h*2,composing_preview)<0)io_error=true;
     ++flushes;if(lv_display_flush_is_last(d))++frames;
     lv_display_flush_ready(d);
 }
@@ -279,9 +281,24 @@ extern "C" int bm_nativeui_scan_status(unsigned percent,unsigned status,int scan
         if(scanning)camera_preview_overlay_set_progress(scan_surface->overlay,percent,static_cast<camera_overlay_frame_status_t>(status));
         else camera_preview_overlay_set_scanning(scan_surface->overlay,false);
         scan_surface->progress=percent;scan_surface->status=status;scan_surface->scanning=scanning!=0;
-        scan_refresh();return io_error?-1:0;
+        if(!composing_preview)scan_refresh();
+        return io_error?-1:0;
     }catch(const std::exception &e){copy_text(error,e.what());return -1;}
     catch(...){copy_text(error,"Native scan progress failed");return -1;}
+}
+// One LVGL composition into the shadow, then one immutable DMA snapshot.
+// 0 means busy, 1 submitted, 2 use the ordinary scan scheduling path.
+extern "C" int bm_nativeui_scan_present(const uint8_t *frame,size_t len,unsigned percent,unsigned status,int scanning){
+    if(!scan_surface){copy_text(error,"Begin scan surface first");return -1;}
+    if(bm_ui_dma(0))return 0;
+    if(!bm_ui_dma(11))return 2;
+    composing_preview=true;
+    int rc=bm_nativeui_scan_status(percent,status,scanning);
+    if(!rc)rc=bm_nativeui_scan_frame(frame,len);
+    composing_preview=false;
+    if(rc<0)return rc;
+    if(bm_ui_dma(10)<0){copy_text(error,"Preview transfer failed");return -1;}
+    return 1;
 }
 extern "C" int bm_nativeui_scan_end(){return scan_surface?bm_nativeui_blank():0;}
 extern "C" int bm_nativeui_blank(){

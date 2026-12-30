@@ -17,6 +17,8 @@ extern "C" fn bm_console_poll() -> i32 {
     super::watchdog::feed();
     #[cfg(feature = "usb-console")]
     super::usb::poll();
+    #[cfg(all(feature="full-pico-lcd",feature="native-ui"))]
+    super::lcd_dma::busy();
     INTERRUPTED.swap(false, Ordering::AcqRel) as i32
 }
 const CAPACITY: usize = 4096;

@@ -39,6 +39,8 @@ mod usb_descriptors;
 mod usb_control;
 #[cfg(feature = "bench-ui")]
 mod display;
+#[cfg(all(feature = "full-pico-lcd", feature = "native-ui"))]
+mod lcd_dma;
 #[cfg(any(feature = "bench-ui",feature = "native-ui"))]
 mod rgb565;
 

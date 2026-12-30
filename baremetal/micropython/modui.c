@@ -70,6 +70,8 @@ static mp_obj_t ui_toast(size_t n,const mp_obj_t *a){
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(ui_toast_obj,5,5,ui_toast);
 extern int bm_nativeui_scan_begin(const char *);
 extern int bm_nativeui_scan_frame(const unsigned char *,size_t);
+extern int bm_ui_dma(unsigned);
+extern int bm_nativeui_scan_present(const unsigned char *,size_t,unsigned,unsigned,int);
 extern int bm_nativeui_scan_status(unsigned,unsigned,int);
 extern int bm_nativeui_scan_end(void);
 extern int bm_nativeui_blank(void);
@@ -92,6 +94,24 @@ static mp_obj_t ui_scan_status(mp_obj_t progress,mp_obj_t status,mp_obj_t scanni
     checked(bm_nativeui_scan_status(p,s,mp_obj_is_true(scanning)));return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(ui_scan_status_obj,ui_scan_status);
+#if BM_FULL_PICO_LCD
+static mp_obj_t ui_scan_present(size_t n,const mp_obj_t *a){
+    mp_buffer_info_t data;mp_get_buffer_raise(a[0],&data,MP_BUFFER_READ);
+    if(data.len!=640*480*3/2)mp_raise_ValueError(MP_ERROR_TEXT("640x480 NV12 frame required"));
+    mp_int_t p=mp_obj_get_int(a[1]),s=mp_obj_get_int(a[2]);
+    if(p<0||p>100||s<0||s>3)mp_raise_ValueError(MP_ERROR_TEXT("Invalid scan progress or frame status"));
+    int rc=bm_nativeui_scan_present(data.buf,data.len,p,s,mp_obj_is_true(a[3]));
+    checked(rc);return MP_OBJ_NEW_SMALL_INT(rc);
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(ui_scan_present_obj,4,4,ui_scan_present);
+static mp_obj_t ui_scan_dma(void){
+    const qstr keys[]={MP_QSTR_busy,MP_QSTR_submitted,MP_QSTR_completed,MP_QSTR_error,MP_QSTR_bytes_sent,MP_QSTR_restore_pending};
+    mp_obj_t d=mp_obj_new_dict(0);
+    for(unsigned i=0;i<6;i++)mp_obj_dict_store(d,MP_OBJ_NEW_QSTR(keys[i]),mp_obj_new_int_from_uint(bm_ui_dma(i)));
+    return d;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(ui_scan_dma_obj,ui_scan_dma);
+#endif
 static mp_obj_t ui_scan_end(void){checked(bm_nativeui_scan_end());return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(ui_scan_end_obj,ui_scan_end);
 static mp_obj_t ui_scan_state(void){
@@ -142,6 +162,10 @@ static const mp_rom_map_elem_t globals_table[]={
     {MP_ROM_QSTR(MP_QSTR_address_progress),MP_ROM_PTR(&ui_address_progress_obj)},
     {MP_ROM_QSTR(MP_QSTR_blank),MP_ROM_PTR(&ui_blank_obj)},
     {MP_ROM_QSTR(MP_QSTR_scan_begin),MP_ROM_PTR(&ui_scan_begin_obj)},
+#if BM_FULL_PICO_LCD
+    {MP_ROM_QSTR(MP_QSTR_scan_present),MP_ROM_PTR(&ui_scan_present_obj)},
+    {MP_ROM_QSTR(MP_QSTR_scan_dma),MP_ROM_PTR(&ui_scan_dma_obj)},
+#endif
     {MP_ROM_QSTR(MP_QSTR_scan_frame),MP_ROM_PTR(&ui_scan_frame_obj)},
     {MP_ROM_QSTR(MP_QSTR_scan_status),MP_ROM_PTR(&ui_scan_status_obj)},
     {MP_ROM_QSTR(MP_QSTR_scan_end),MP_ROM_PTR(&ui_scan_end_obj)},

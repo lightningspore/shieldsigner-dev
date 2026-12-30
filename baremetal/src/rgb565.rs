@@ -16,6 +16,33 @@ pub fn center_crop_row(frame: &[u8], row: usize, out: &mut [u8]) -> Result<(), &
         return Err("nv12-frame-contract");
     }
     let left = (640 - out.len()) / 2;
+    // The sensor planes live in uncached memory. Fetch four output
+    // pixels per aligned pair of Y/UV loads. Sliced buffers may be unaligned.
+    if frame.as_ptr() as usize % 8 == 0 {
+        let y = row * 1280 + left;
+        let uv = 640 * 480 + row * 640 + left;
+        for (i, pair) in out.chunks_exact_mut(8).enumerate() {
+            // Both strides and the crop offset are multiples of eight.
+            // Frame length and row checks above cover both full slices.
+            let (luma, chroma) = unsafe {
+                let ptr = frame.as_ptr().add(i * 8);
+                (
+                    ptr.add(y).cast::<u64>().read().to_le(),
+                    ptr.add(uv).cast::<u64>().read().to_le(),
+                )
+            };
+            for j in 0..4 {
+                let shift = j * 16;
+                let rgb = pixel(
+                    (luma >> shift) as u8,
+                    (chroma >> shift) as u8,
+                    (chroma >> (shift + 8)) as u8,
+                );
+                pair[j * 2..j * 2 + 2].copy_from_slice(&rgb.to_be_bytes());
+            }
+        }
+        return Ok(());
+    }
     for x in 0..out.len() / 2 {
         let source_x = left + x * 2;
         let y = frame[row * 2 * 640 + source_x];
@@ -27,6 +54,26 @@ pub fn center_crop_row(frame: &[u8], row: usize, out: &mut [u8]) -> Result<(), &
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn word_reads_match_unaligned_reference() {
+        let mut data = vec![0u64; FRAME_BYTES / 8];
+        let bytes =
+            unsafe { core::slice::from_raw_parts_mut(data.as_mut_ptr().cast::<u8>(), FRAME_BYTES) };
+        for (i, byte) in bytes.iter_mut().enumerate() {
+            *byte = (i * 73 + i / 233) as u8;
+        }
+        let mut shifted = vec![0];
+        shifted.extend_from_slice(bytes);
+        for width in [480, 640] {
+            let mut a = vec![0; width];
+            let mut b = vec![0; width];
+            for y in 0..240 {
+                center_crop_row(bytes, y, &mut a).unwrap();
+                center_crop_row(&shifted[1..], y, &mut b).unwrap();
+                assert_eq!(a, b);
+            }
+        }
+    }
     #[test]
     fn broadcast_color_vectors_and_saturation() {
         assert_eq!(pixel(16, 128, 128), 0);

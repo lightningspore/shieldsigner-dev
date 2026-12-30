@@ -45,6 +45,8 @@ fn tx(data: &[u8]) -> Result<(), &'static str> {
     Ok(())
 }
 fn command(command: u8, params: &[u8]) -> Result<(), &'static str> {
+    #[cfg(all(feature = "full-pico-lcd", feature = "native-ui"))]
+    crate::lcd_dma::drain();
     data_mode(false);
     tx(&[command])?;
     if !params.is_empty() {
@@ -72,6 +74,8 @@ fn window(x: u16, y: u16, w: u16, h: u16) -> Result<(), &'static str> {
     Ok(())
 }
 pub fn init(software_spi: bool) -> Result<(), &'static str> {
+    #[cfg(all(feature = "full-pico-lcd", feature = "native-ui"))]
+    crate::lcd_dma::drain();
     READY.store(false, Ordering::Release);
     SOFTWARE_SPI.store(software_spi, Ordering::Relaxed);
     let source = unsafe { crate::spi::init_tx_only()? };
@@ -314,5 +318,16 @@ pub fn blit_nv12(frame:&[u8])->Result<(),&'static str> {
     window(0,0,WIDTH as u16,240)?;
     let mut row=[0u8;WIDTH as usize*2];
     for y in 0..240 {crate::rgb565::center_crop_row(frame,y,&mut row)?;tx(&row)?;}
+    Ok(())
+}
+
+#[cfg(all(feature="full-pico-lcd", feature="native-ui"))]
+pub fn preview_dma(frame:&[u8]) -> Result<(), &'static str> {
+    if !READY.load(Ordering::Acquire) || frame.len()!=320*240*2 { return Err("lcd-frame"); }
+    window(0,0,320,240)?;
+    if !crate::lcd_dma::submit(frame,DIVISOR.load(Ordering::Relaxed)) {
+        // Re-select the whole window after a failed launch.
+        blit(0,0,320,240,frame)?;
+    }
     Ok(())
 }

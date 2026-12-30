@@ -35,11 +35,12 @@ extern "C" fn bm_ui_init()->i32 {
     let result=unsafe{bm_nativeui_init(WIDTH)};if result==0{READY.store(true,Ordering::Release);}result
 }
 #[no_mangle]
-unsafe extern "C" fn bm_ui_flush(x:u32,y:u32,w:u32,h:u32,data:*const u8,length:usize)->i32 {
+unsafe extern "C" fn bm_ui_flush(x:u32,y:u32,w:u32,h:u32,data:*const u8,length:usize,defer:i32)->i32 {
     if data.is_null()||w==0||h==0||x>=WIDTH||y>=240||w>WIDTH||h>240||x+w>WIDTH||y+h>240||length!=(w*h*2)as usize{return -1;}
     for row in 0..h as usize {
         ptr::copy_nonoverlapping(data.add(row*w as usize*2),(SHADOW as *mut u8).add(((y as usize+row)*WIDTH as usize+x as usize)*2),w as usize*2);
     }
+    if defer!=0 { return 0; }
     #[cfg(feature="bench-ui")]
     if super::display::blit(x as u16,y as u16,w as u16,h as u16,core::slice::from_raw_parts(data,length)).is_err(){return -1;}
     super::usb::poll();0
@@ -64,4 +65,20 @@ unsafe extern "C" fn bm_ui_scan_convert(frame:*const u8,length:usize,output:*mut
         }
     }
     0
+}
+
+
+#[no_mangle]
+extern "C" fn bm_ui_dma(op:u32)->i32 {
+    #[cfg(feature="full-pico-lcd")]
+    match op {
+        10 => {
+            let data=unsafe { core::slice::from_raw_parts(SHADOW as *const u8, FRAME_BYTES) };
+            super::display::preview_dma(data).map_or(-1,|_|0)
+        }
+        11 => super::lcd_dma::available() as i32,
+        _ => super::lcd_dma::stat(op) as i32,
+    }
+    #[cfg(not(feature="full-pico-lcd"))]
+    { let _=op; 0 }
 }

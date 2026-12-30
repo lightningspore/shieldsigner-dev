@@ -87,7 +87,8 @@ polarity QR read. Eligible misses retry at 640×480 with the original rotation,
 inversion and try-harder settings. Scratch storage is cleared on exit.
 Other input sizes retain the original decoder path. The app services idle
 cleanup before decoding. It draws after decoder feedback, skips the final
-repaint on completion and updates the progress widget independently.
+repaint on completion and uses the [asynchronous preview](#asynchronous-spi-preview) on the full Pico.
+The synchronous fallback updates the progress widget independently.
 During multipart reception it keeps the first image visible while weighted
 progress advances. After 600 ms without a change it resumes preview
 updates, spaced at least 350 ms apart. Before the first fragment, every
@@ -223,7 +224,7 @@ through routing. No physical input was required.
 At 5 fps, the app made 20.67–26.62 attempts/s and painted one or two
 full camera images per transaction plus progress updates. The source
 changed only five times per second. The higher attempt rate gives
-multiple chances to see each fragment. LCD refresh is still synchronous.
+multiple chances to see each fragment. This baseline used synchronous LCD refresh.
 At 10 fps the app received fresh fragments faster despite making fewer
 attempts per second. This setup does not establish a universal 20 fps
 floor or predict results on different phones, displays or QR densities.
@@ -241,3 +242,34 @@ attempts, including repeats. The 5 fps row combines the initial ten
 scans with three more after this run. All 26 animated tests matched
 the expected PSBT SHA256 prefix, one input, two outputs and destination
 view. This checks parsing and routing of public data only.
+
+### Asynchronous SPI preview
+
+The full Pico ScanView uses [PL330 DMA](scan-overlay.md) for the live
+image and overlay. The screen continues updating throughout fragment
+collection. If another image is already transferring, ScanView drops
+the prospective redraw and continues processing input and QR frames.
+The older synchronous scheduling measurements above remain a baseline.
+Direct calls to `scan_frame` in `scan_timing.py` exercise the synchronous
+path. Use `scan_dma_gate.py` and the optical gate for DMA measurements.
+
+On 2026-12-30, RAM image SHA256
+`f9d4b140a0c724729d4d3fd1d69b9115df2cb6f5f8b8ef0e38dc00097167db8b`
+ran the same public UR PSBT at 5 fps, scale 11 and offset −128.
+All 14 scans matched the expected digest prefix, input and output counts
+and route. The app made 865 first-to-last attempt intervals in 40.415 s
+and submitted 230 full-screen updates. That gives 21.40 scan attempts/s
+and approximately 5.69 updates/s. Eleven runs reached 20 attempts/s,
+with a range of 19.69–23.49. Median total routing time was 3.925 s
+(range 3.434–5.196 s). The synchronous baseline used fewer repaints
+and averaged 23.79 attempts/s with a 3.929 s median.
+
+A separate 900-frame camera and decoder test with a live progress overlay
+completed 226 transfers in 37.558 s, with 751 successful reads including
+duplicates. This excludes transaction parsing. The synthetic DMA test
+returned in 9–10 ms and observed completion after 133–134 ms including
+composition. Across all tests 474 transfers completed with no controller
+error. A simulated cancellation during transfer drained the SPI FIFO,
+restored peripheral state and cleared the framebuffer shadow. The tests
+observe memory and controller state. Physical panel pixels and electrical
+margin require separate verification.

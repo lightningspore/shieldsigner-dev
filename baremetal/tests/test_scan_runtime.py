@@ -146,6 +146,34 @@ class ScanRuntimeTest(unittest.TestCase):
 
 
 class ScheduledScanTest(unittest.TestCase):
+    def test_busy_preview_drops_old_frame_and_can_fall_back(self):
+        from unittest.mock import Mock, patch
+        from seedsigner_port.scan_screen import ScanPreview
+
+        ui = Mock()
+        ui.scan_present.side_effect = [1, 0, 1, 2]
+        service = Mock()
+        with patch.dict(sys.modules, ui=ui):
+            preview = ScanPreview(service, lambda: 42)
+        preview.active = True
+        preview.decoder = Mock()
+        preview.decoder.get_percent_complete.return_value = 25
+        for image in (b'first', b'busy', b'latest'):
+            preview.show(image)
+            preview.set_value(1)
+            self.assertIsNone(preview.pending)
+        self.assertEqual(service.call_count, 3)
+        self.assertEqual(preview.frames, 2)
+        ui.scan_present.assert_called_with(b'latest', 25, 1, True)
+        ui.scan_frame.assert_not_called()
+        ui.scan_status.assert_not_called()
+        preview.show(b'fallback')
+        preview.set_value(2)
+        ui.scan_frame.assert_called_once_with(b'fallback')
+        ui.scan_status.assert_called_once_with(25, 2, True)
+        preview.close()
+        ui.scan_end.assert_called_once()
+
     def test_decode_before_paint_and_release(self):
         from unittest.mock import patch
         from seedsigner_port.scan_screen import ScanPreview

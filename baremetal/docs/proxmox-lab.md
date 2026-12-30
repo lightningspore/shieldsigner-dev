@@ -444,3 +444,43 @@ for new comparisons. The 3 fps rate above reproduces the earlier runs.
 Run the public optical gate repeatedly and check the transaction hash
 and route in each completed serial log. Keep the VT active throughout a
 set. Changing the display or fixture during a run invalidates the timing.
+
+### Touchscreen QR demo
+
+The MPI7002 (0484:5750) reports primary touch coordinates matching the
+1024×600 Linux framebuffer. Build the public samples and menu on the
+workstation with Arial Bold or DejaVu Sans Bold installed.
+
+```sh
+mise exec -- uv run --python 3.13 --with pillow --with segno --with urtypes --with embit python baremetal/tools/build_touch.py
+```
+
+Copy `baremetal/build/touch/public.zip` and
+[`bench_touch.py`](../tools/bench_touch.py) to the root-owned directory
+`/run/ss-pico/touch/` on the host. The adjacent local preview.png shows
+the initial layout. Wait for any ss-qr run to finish and start from tty1
+with tty8 free. Run this command over SSH on the host.
+
+```sh
+systemd-run --unit=ss-touch --collect -p NoNewPrivileges=yes \
+  -p PrivateNetwork=yes -p ProtectHome=yes -p PrivateTmp=yes \
+  -p ProtectSystem=full /usr/bin/openvt -c 8 -s -w -- \
+  /usr/bin/python3 -I /run/ss-pico/touch/bench_touch.py
+```
+
+The helper opens the panel input and display, drops privileges and runs
+until exit, VT change or reboot. It does not access the signer. The
+files in /run disappear on reboot.
+
+- Tap **Rotate** to turn the controls clockwise by 90° at a time. The QR
+  stays under the camera. Rotation resets on launch.
+- Select either animated UR PSBT. Tap the FPS value to pause or resume,
+  use −/+ for 1–12 FPS and tap the sample again to restart. The bar
+  shows playback position. Check scan completion on the signer.
+- Select a numeric 12- or 24-word SeedQR, testnet address or text sample.
+  Use −/+ or tap the size to change magnification. The 12-word sample
+  matches Testnet PSBT and Testnet address. Both SeedQRs use public
+  zero-entropy test vectors. Never fund these wallets.
+- Hold **Hold exit** for 1.5 seconds and release to return to the console.
+  For remote exit, send SIGTERM only to the demo process with
+  `pkill -TERM -fx '/usr/bin/python3 -I /run/ss-pico/touch/bench_touch.py'`.

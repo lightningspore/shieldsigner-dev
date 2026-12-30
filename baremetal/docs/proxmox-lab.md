@@ -484,3 +484,29 @@ files in /run disappear on reboot.
 - Hold **Hold exit** for 1.5 seconds and release to return to the console.
   For remote exit, send SIGTERM only to the demo process with
   `pkill -TERM -fx '/usr/bin/python3 -I /run/ss-pico/touch/bench_touch.py'`.
+
+### Paired preview benchmark
+
+Keep the public ur-psbt target playing continuously at a single rate
+during each set. Use scale 11, offset −128 and the full Pico DMA image.
+Run the optical gate twice per pair. Prepend `CASE='ur-psbt'` and
+`FORCE_SYNC=True` on separate lines to the first script and use
+`FORCE_SYNC=False` for the second. Reverse the order every other pair
+to reduce ordering effects. The synchronous case hides scan_present
+during preview startup and uses the same firmware's fallback. The gate
+restores ScanPreview.begin on exit. No firmware reload is required.
+
+Capture each usb_console.py invocation's complete stdout separately,
+including the echoed script. Keep timeouts and failures in the record.
+Use zero-padded filenames in capture order and separate folders for each
+source rate. On the workstation, run the following for each set.
+
+```sh
+mise exec -- uv run --with segno --with urtypes --with embit python baremetal/tools/scan_compare.py baremetal/build/pairs/5fps/*.log
+```
+
+The comparison checks the public fixture and USB completion marker,
+requires one run of each mode per pair and checks the DMA counter delta
+against full paints. It pools first-to-last intervals for rates and
+reports median total ScanView time separately. A missing or invalid run
+invalidates the pair. Report any incomplete pairs alongside the results.

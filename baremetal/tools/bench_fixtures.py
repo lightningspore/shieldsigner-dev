@@ -53,6 +53,7 @@ def verify(case, serial):
         if got.get(key) != value:
             raise ValueError('Unexpected ' + key)
     print('PASS', case, got['view'], got['ms'], 'ms')
+    return got
 
 
 if __name__ == '__main__':

@@ -35,10 +35,32 @@ def timed_add(image):
 
 view.decoder.add_image = timed_add
 dma = ui.scan_dma() if hasattr(ui, 'scan_dma') else None
+# Optional paired benchmark. Hide only the asynchronous entry point on
+# this preview instance to exercise the production synchronous fallback.
+sync = globals().pop('FORCE_SYNC', False)
+if sync:
+    from seedsigner_port.scan_screen import ScanPreview
+
+    class SyncBackend:
+        def __getattr__(self, name):
+            if name == 'scan_present':
+                raise AttributeError(name)
+            return getattr(ui, name)
+
+    original_begin = ScanPreview.begin
+
+    def sync_begin(self):
+        self.backend = SyncBackend()
+        original_begin(self)
+
+    ScanPreview.begin = sync_begin
+
 t = time.ticks_ms()
 try:
     d = view.run()
 finally:
+    if sync:
+        ScanPreview.begin = original_begin
     view.decoder.add_image = original_add
     c.camera.stop_video_stream_mode()
 ms = (time.ticks_ms() - t) & 0xFFFFFFFF
@@ -47,7 +69,7 @@ if dma is not None:
     print('@@SCAN_DMA before/after', dma['completed'], final['completed'])
     assert not final['error'] and not final['busy'] and not final['restore_pending']
     assert final['submitted'] == final['completed']
-    assert final['completed'] - dma['completed'] == paints
+    assert final['completed'] - dma['completed'] == (0 if sync else paints)
 span = (last - first) & 0xFFFFFFFF
 if frames > 1 and span:
     print('@@SCAN_RATE frames/paints/span_ms/fps', frames, paints, span, 1000 * (frames - 1) / span)

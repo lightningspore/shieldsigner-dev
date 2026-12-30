@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Public synthetic NV12 color fields; actual LVGL widgets/owned buffers/LCD path.
+from display import WIDTH
 import ui, json, hashlib, gc, machine, time
 
 ui.init()
@@ -11,10 +12,14 @@ machine.clear_reset_record()
 machine.set_reset_marker(0x5343414E)
 
 
-def center():
+def middle_row(x):
     p = ui.framebuffer()
-    offset = (120 * 240 + 120) * 2
+    offset = (120 * WIDTH + x) * 2
     return (p[offset] << 8) | p[offset + 1]
+
+
+def center():
+    return middle_row(WIDTH // 2)
 
 
 def hashframe():
@@ -45,12 +50,15 @@ ui.scan_begin(caption)
 assert ui.scan_state()['active'] == 1 and ui.scan_state()['frames'] == 0
 ui.scan_frame(frame)
 assert center() == 0
+assert middle_row(0) == middle_row(WIDTH - 1) == 0
 before = hashframe()
 frame[: 640 * 480] = b'\xeb' * (640 * 480)
 ui.tick()
 assert hashframe() == before  # Borrowed source mutations cannot alter owned RGB.
 ui.scan_frame(frame)
 assert center() == 65535 and ui.scan_state()['frames'] == 2
+assert middle_row(0) == middle_row(WIDTH - 1) == 65535
+print('@@PASS preview-both-edges', WIDTH)
 white = hashframe()
 try:
     ui.scan_begin(caption)
@@ -128,7 +136,7 @@ print('@@PASS native-scan-20-owned-surface-teardowns-stable', baseline)
 ui.scan_begin(caption)
 ui.scan_frame(frame)
 ui.blank()
-assert not ui.scan_state()['active'] and bytes(ui.framebuffer()) == bytes(240 * 240 * 2)
+assert not ui.scan_state()['active'] and bytes(ui.framebuffer()) == bytes(WIDTH * 240 * 2)
 ui.render('main_menu_screen', home)
 print('@@PASS native-blank-releases-active-surface-and-clears-shadow')
 del frame

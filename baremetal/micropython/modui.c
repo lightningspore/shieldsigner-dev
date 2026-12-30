@@ -31,7 +31,7 @@ static mp_obj_t ui_key(mp_obj_t key,mp_obj_t down){
 static MP_DEFINE_CONST_FUN_OBJ_2(ui_key_obj,ui_key);
 static mp_obj_t ui_tick(void){checked(bm_nativeui_tick());return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(ui_tick_obj,ui_tick);
-static mp_obj_t ui_framebuffer(void){return mp_obj_new_memoryview('B',240*240*2,(void *)0x02000000);}
+static mp_obj_t ui_framebuffer(void){return mp_obj_new_memoryview('B',(BM_FULL_PICO_LCD ? 320 : 240)*240*2,(void *)0x02000000);}
 static MP_DEFINE_CONST_FUN_OBJ_0(ui_framebuffer_obj,ui_framebuffer);
 static mp_obj_t ui_status(void){
     mp_obj_t d=mp_obj_new_dict(4);

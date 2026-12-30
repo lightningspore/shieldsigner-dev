@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Public original Specter encoder through actual native QR frames/events/LCD.
+from display import WIDTH
 import ui, qr, json, gc, hashlib, machine
 from seedsigner_port.seed import Seed
 from seedsigner_port.encode_qr import SpecterLegacyXPubQrEncoder
@@ -38,15 +39,15 @@ def pulse(key):
 
 def decoded_frame():
     raw = ui.framebuffer()
-    pixels = bytearray(240 * 240)
-    for i in range(240 * 240):
+    pixels = bytearray(WIDTH * 240)
+    for i in range(WIDTH * 240):
         value = (raw[i * 2] << 8) | raw[i * 2 + 1]
         pixels[i] = (
             ((value >> 11) * 255 // 31) * 77
             + (((value >> 5) & 63) * 255 // 63) * 150
             + ((value & 31) * 255 // 31) * 29
         ) >> 8
-    return qr.decode(pixels, 240, 240)
+    return qr.decode(pixels, WIDTH, 240)
 
 
 class Driver:

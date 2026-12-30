@@ -144,7 +144,12 @@ def is_dev_board(cls):return False
 @classmethod
 def is_desktop(cls):return False
 @classmethod
-def get_platform_default_hardware_config(cls):return 'mini-pcb240'
+def get_platform_default_hardware_config(cls):
+    try:
+        import display
+    except ImportError:
+        return 'mini-pcb240'
+    return 'full-pico320' if display.WIDTH == 320 else 'mini-pcb240'
 @classmethod
 def get_default_settings_filename(cls):raise UnsupportedSettingsAction('No native settings file is mounted')
 def _default_value(self,key):return self._platform.default_value(key)

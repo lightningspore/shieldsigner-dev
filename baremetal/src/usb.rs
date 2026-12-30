@@ -22,6 +22,7 @@ struct State {
     control: Control,
     three_stage: bool,
     event_pos: usize,
+    last_event: u32,
     busy: [bool; 6],
     resource: [u32; 6],
     rx: [u8; N],
@@ -34,13 +35,17 @@ struct State {
     trace: u32,
     zlp_pending: bool,
 }
-static mut STATE: State = State {
+static mut RECOVERY: super::usb_control::Recovery = super::usb_control::Recovery::new();
+static mut FAILED_EVENT: u32 = 0;
+static mut STATE: State = EMPTY;
+const EMPTY: State = State {
     ready: false,
     configured: false,
     opened: false,
     control: Control::Setup,
     three_stage: false,
     event_pos: 0,
+    last_event: 0,
     busy: [false; 6],
     resource: [0; 6],
     rx: [0; N],
@@ -326,6 +331,7 @@ unsafe fn pump(s: &mut State) -> Result<(), &'static str> {
         barrier();
         let ev = read_volatile((DMA + s.event_pos) as *const u32);
         s.event_pos = (s.event_pos + 4) % EVENT_SIZE;
+        s.last_event = ev;
         event(s, ev)?;
         wr(0xc40c, 4);
     }
@@ -366,6 +372,22 @@ pub fn init() -> Result<(), &'static str> {
         // Rockchip USB GRF: unsuspend PHY, force IDDIG=device, select valid VBUS.
         mask(0xff000050, 0x7ff, 0x600);
         mask(0xff000058, 0xc010, 0xc000);
+        #[cfg(feature = "full-pico-lcd")]
+        {
+            // RV1103 uses the RV1106 USB2 PHY. TX fields common to both
+            // revisions in the pinned Luckfox SDK (see hardware/usb-console.md).
+            // Preserve the revision-specific emphasis strength and all RX trim.
+            let phy = 0xff3e_0000usize;
+            for (offset, field, bits) in [
+                (0x11c, 0x1f, 0x17), // HS termination
+                (0x124, 0x1c, 0x0c), // HS eye height
+                (0x030, 0x07, 0x07), // TX pre-emphasis enable
+            ] {
+                let reg = (phy + offset) as *mut u32;
+                write_volatile(reg, (read_volatile(reg) & !field) | bits);
+            }
+            barrier();
+        }
         delay(1000);
         modify(DCTL, 1 << 31, 0);
         modify(DCTL, 0, 1 << 30);
@@ -405,18 +427,60 @@ pub fn init() -> Result<(), &'static str> {
     super::put(b"@@USB_READY usb2-cdc experimental\r\n");
     Ok(())
 }
+// Foreground only. Keep the diagnostic outside the controller state so it
+// survives the soft reset. Never replay RX or TX from the failed session.
+unsafe fn disconnect(reason: &'static str) {
+    let code = match reason {
+        "usb-output-timeout" => 1,
+        "usb-command-timeout" => 2,
+        "usb-endpoint-command-status" => 3,
+        "usb-endpoint-busy" => 4,
+        "usb-trb-status" => 5,
+        "usb-control-completion-state" => 6,
+        "usb-status-direction" => 7,
+        "usb-high-speed-required" => 8,
+        "usb-line-coding-length" => 9,
+        "usb-rx-overflow" => 10,
+        "usb-rx-length" => 11,
+        "usb-unexpected-endpoint" => 12,
+        _ => 255,
+    };
+    STATE.ready = false;
+    modify(DCTL, 1 << 31, 0);
+    FAILED_EVENT = STATE.last_event;
+    (*core::ptr::addr_of_mut!(RECOVERY)).failed(super::cpu::counter(), code);
+    let _ = writeln!(super::cpu::Console, "@@FAIL {}\r", reason);
+}
+
+pub fn diagnostic(field: u32) -> u32 {
+    unsafe {
+        match field {
+            6 => RECOVERY.attempts,
+            7 => RECOVERY.error,
+            8 => FAILED_EVENT,
+            _ => 0,
+        }
+    }
+}
+
 pub fn poll() {
     #[cfg(feature = "usb-only")]
     super::watchdog::feed();
     unsafe {
-        let s = &mut *core::ptr::addr_of_mut!(STATE);
-        if !s.ready {
+        if !STATE.ready {
+            // Limit auto-recovery to the development full-size LCD build.
+            if cfg!(feature = "full-pico-lcd")
+                && (*core::ptr::addr_of_mut!(RECOVERY)).due(super::cpu::counter())
+            {
+                STATE = EMPTY;
+                if let Err(reason) = init() {
+                    disconnect(reason);
+                }
+            }
             return;
         }
-        if let Err(reason) = pump(s) {
-            s.ready = false;
-            modify(DCTL, 1 << 31, 0);
-            let _ = writeln!(super::cpu::Console, "@@FAIL {}\r", reason);
+        if let Err(reason) = pump(&mut *core::ptr::addr_of_mut!(STATE)) {
+            disconnect(reason);
         }
     }
 }
@@ -424,7 +488,7 @@ pub fn read() -> Option<u8> {
     poll();
     unsafe {
         let s = &mut *core::ptr::addr_of_mut!(STATE);
-        if s.rt == s.rh {
+        if !s.ready || s.rt == s.rh {
             return None;
         }
         let b = s.rx[s.rt];
@@ -440,7 +504,7 @@ pub fn write(data: &[u8]) {
     // Bound backpressure so a closed host cannot permanently wedge the REPL.
     // Never silently truncate an opened-console write: timeout disconnects and
     // leaves an explicit failure on the independent UART recovery console.
-    let start = super::cpu::counter();
+    let mut last = super::cpu::counter();
     let mut pos = 0;
     while pos < data.len() {
         poll();
@@ -449,15 +513,16 @@ pub fn write(data: &[u8]) {
             if !s.ready || !s.opened {
                 return;
             }
+            let before = pos;
             while pos < data.len() && (s.th + 1) % N != s.tt {
                 s.tx[s.th] = data[pos];
                 s.th = (s.th + 1) % N;
                 pos += 1;
             }
-            if pos < data.len() && super::cpu::counter().wrapping_sub(start) > 24 * 2_000_000 {
-                s.ready = false;
-                modify(DCTL, 1 << 31, 0);
-                super::put(b"@@FAIL usb-output-timeout\r\n");
+            if pos < data.len() && super::usb_control::stalled(
+                &mut last, super::cpu::counter(), pos != before,
+            ) {
+                disconnect("usb-output-timeout");
                 return;
             }
         }

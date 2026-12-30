@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # PUBLIC seed (abandon x11 about). Original Tools > Address explorer on native
 # screens; QR pixels decoded. Oracle: embit m/84'/0'/0'.
+from display import WIDTH
 import ui, json, qr, gc
 from seedsigner_port.seed import Seed
 from seedsigner_port.renderer import Renderer
@@ -30,15 +31,15 @@ def choose(cfg, label):
 
 def decoded_frame():
     raw = ui.framebuffer()
-    pixels = bytearray(240 * 240)
-    for i in range(240 * 240):
+    pixels = bytearray(WIDTH * 240)
+    for i in range(WIDTH * 240):
         v = (raw[2 * i] << 8) | raw[2 * i + 1]
         pixels[i] = (
             ((v >> 11) * 255 // 31) * 77
             + (((v >> 5) & 63) * 255 // 63) * 150
             + ((v & 31) * 255 // 31) * 29
         ) >> 8
-    return qr.decode(pixels, 240, 240)
+    return qr.decode(pixels, WIDTH, 240)
 
 
 class Stop(Exception):

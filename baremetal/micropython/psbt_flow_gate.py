@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # PUBLIC test seed/PSBT only. Generated gate; NOT automatically executed.
+from display import WIDTH
 import ui, qr, json, hashlib, gc, machine
 from embit import psbt, ec
 from seedsigner_port.seed import Seed
@@ -29,15 +30,15 @@ def pulse(key):
 
 def decoded_frame():
     raw = ui.framebuffer()
-    pixels = bytearray(240 * 240)
-    for i in range(240 * 240):
+    pixels = bytearray(WIDTH * 240)
+    for i in range(WIDTH * 240):
         value = (raw[2 * i] << 8) | raw[2 * i + 1]
         pixels[i] = (
             ((value >> 11) * 255 // 31) * 77
             + (((value >> 5) & 63) * 255 // 63) * 150
             + ((value & 31) * 255 // 31) * 29
         ) >> 8
-    return qr.decode(pixels, 240, 240)
+    return qr.decode(pixels, WIDTH, 240)
 
 
 class Driver:

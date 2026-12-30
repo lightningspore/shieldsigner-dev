@@ -14,7 +14,11 @@ except Exception:
 assert blocked
 s = Settings.get_instance()
 assert s is Settings.get_instance()
-assert s.get_platform_default_hardware_config() == 'mini-pcb240'
+import display
+
+assert s.get_platform_default_hardware_config() == (
+    'full-pico320' if display.WIDTH == 320 else 'mini-pcb240'
+)
 assert s.OS_ENVIRONMENT == 'baremetal' and not s.is_seedsigner_os()
 assert s.get_value(C.SETTING__SMARTCARD_INTERFACES) == []
 assert s.get_value(C.SETTING__PERSISTENT_SETTINGS) == 'D'

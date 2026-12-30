@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Actual locked main-menu screen on the native LVGL runtime; no wallet substitute.
+from display import WIDTH
 import ui
 import time
 import gc
@@ -23,7 +24,7 @@ start = time.ticks_ms()
 ui.render('main_menu_screen', config)
 print('@@UI_RENDER_MS', (time.ticks_ms() - start) & 0xFFFFFFFF, ui.status())
 frame = ui.framebuffer()
-assert len(frame) == 115200
+assert len(frame) == WIDTH * 240 * 2
 try:
     frame[0] = 0
     assert False
@@ -49,12 +50,12 @@ for n in range(3):
     ui.tick()
     gc.collect()
 print('@@UI_FINAL', ui.status())
-print('@@UI_RGB565_BEGIN 240 240')
+print('@@UI_RGB565_BEGIN', WIDTH, 240)
 digits = '0123456789abcdef'
 for y in range(240):
     row = ''
-    for x in range(480):
-        value = frame[y * 480 + x]
+    for x in range(WIDTH * 2):
+        value = frame[y * WIDTH * 2 + x]
         row += digits[value >> 4] + digits[value & 15]
     print('@@UI_ROW', row)
 print('@@UI_RGB565_END')

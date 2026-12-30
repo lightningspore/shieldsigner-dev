@@ -37,7 +37,7 @@ now catches malformed JSON/missing-title errors and continues rendering.
 
 `mise run baremetal:ui:build` builds the wired target. `baremetal:ui:gate`
 checks real Home rendering, read-only framebuffer, Scan and Seeds selection
-callbacks and error recovery, then exports the 240x240 RGB565 frame. Decode it
+callbacks and error recovery, then exports the 240×240 or 320×240 RGB565 frame. Decode it
 with `uv run --with pillow==11.3.0 python baremetal/tools/decode_ui_frame.py
 <serial.bin> <output.png>`. `baremetal:ui:stress:gate` checks20 error/render/GC
 cycles. All passed on DUT0, followed by the full GPIO/I2C/SPI/two-camera gate.

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Public fixture export through original Views and actual native key/pixel events.
+from display import WIDTH
 import ui, qr, json, hashlib, gc, machine, time
 from seedsigner_port.controller import Controller, StopFlowBasedTest
 from seedsigner_port.renderer import Renderer
@@ -130,8 +131,8 @@ def choose(cfg, label):
 
 def drawn_luma():
     raw = ui.framebuffer()
-    pixels = bytearray(240 * 240)
-    for i in range(240 * 240):
+    pixels = bytearray(WIDTH * 240)
+    for i in range(WIDTH * 240):
         v = (raw[i * 2] << 8) | raw[i * 2 + 1]
         pixels[i] = (
             ((v >> 11) * 255 // 31) * 77
@@ -194,7 +195,7 @@ class Driver:
             assert actual == self.data
             if builder == 'seed_transcribe_whole_qr_screen':
                 self.overviews += 1
-                assert qr.decode(drawn_luma(), 240, 240) == (
+                assert qr.decode(drawn_luma(), WIDTH, 240) == (
                     self.data if self.compact else self.data.encode()
                 )
                 if self.back and self.overviews == 1:
@@ -269,7 +270,7 @@ class IdleDriver(Driver):
             self.overviews += 1
             HardwareButtons.get_instance().last_input_time = int(clock.time() * 1000) - 60001
         elif builder == 'main_menu_screen':
-            assert qr.decode(drawn_luma(), 240, 240) is None
+            assert qr.decode(drawn_luma(), WIDTH, 240) is None
             raise StopFlowBasedTest()
         else:
             raise ValueError('Unexpected idle export screen')

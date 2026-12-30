@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Public original export Views through real native keys, details and QR pixels.
+from display import WIDTH
 import ui, qr, json, gc, machine, camera
 from seedsigner_port.seed import Seed
 from seedsigner_port.controller import Controller, StopFlowBasedTest
@@ -88,8 +89,8 @@ def choose(cfg, label):
 
 def luma():
     raw = ui.framebuffer()
-    pixels = bytearray(240 * 240)
-    for i in range(240 * 240):
+    pixels = bytearray(WIDTH * 240)
+    for i in range(WIDTH * 240):
         v = (raw[i * 2] << 8) | raw[i * 2 + 1]
         pixels[i] = (
             ((v >> 11) * 255 // 31) * 77
@@ -176,12 +177,12 @@ class Driver:
         elif builder == 'qr_display_screen':
             self.qrs += 1
             assert bytes.fromhex(cfg['qr_data']).decode() == payload
-            assert qr.decode(luma(), 240, 240) == payload.encode()
+            assert qr.decode(luma(), WIDTH, 240) == payload.encode()
             if number == 0:
                 picture = ui.framebuffer()
-                print('@@UI_RGB565_BEGIN 240 240')
+                print('@@UI_RGB565_BEGIN', WIDTH, 240)
                 for y in range(240):
-                    print('@@UI_ROW', bytes(picture[y * 480 : (y + 1) * 480]).hex())
+                    print('@@UI_ROW', bytes(picture[y * WIDTH * 2 : (y + 1) * WIDTH * 2]).hex())
                 print('@@UI_RGB565_END')
             pulse(18)  # Actual native brightness event; event() then emits exit.
         elif builder == 'main_menu_screen':

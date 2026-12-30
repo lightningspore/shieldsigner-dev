@@ -10,6 +10,17 @@ import secrets
 import time
 
 
+def execution_output(received, token):
+    # A slow interrupted app can finish printing its traceback during the
+    # paste handshake. Match this upload's unique echoed final statement.
+    echo = b"print('@@CONSOLE_DONE " + token.encode() + b"')"
+    start = received.find(echo)
+    if start >= 0:
+        return received[start + len(echo) :]
+    # Older consoles use a final paste prompt. Ignore pre-paste chatter.
+    return received.partition(b'paste mode')[2].split(b'=== \r\n', 1)[-1]
+
+
 def main():
     import serial
     from serial.tools import list_ports
@@ -85,7 +96,7 @@ def main():
             deadline = time.monotonic() + args.timeout
             while time.monotonic() < deadline:
                 received.extend(console.read(4096))
-                execution = bytes(received).split(b'=== \r\n', 1)[-1]
+                execution = execution_output(received, token)
                 if b'Traceback (most recent call last)' in execution and execution.endswith(
                     b'>>> '
                 ):
@@ -97,7 +108,7 @@ def main():
             else:
                 raise TimeoutError('No USB script completion marker')
             # Only inspect execution output after the paste-mode terminator.
-            execution = bytes(received).split(b'=== \r\n', 1)[-1]
+            execution = execution_output(received, token)
             report['traceback'] = b'Traceback (most recent call last)' in execution
             if report['traceback']:
                 raise RuntimeError('Script raised an exception')

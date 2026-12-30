@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # After the loader's wait and USB interrupt: real frozen entry, no injected driver.
-import ui, camera, machine
+import ui, camera, machine, display
 from seedsigner_port import boot
 from seedsigner_port.controller import Controller
 
@@ -8,7 +8,7 @@ status = machine.console_status()
 assert status['usb_only'] == status['usb_ready'] == 1
 assert status['uart_pad_mux'] == status['uart_ier'] == status['uart_irq_enabled'] == 0
 # Native Mini PCB init intentionally drives GPIO43/B3 as LCD backlight.
-assert status['uart_gpio_output'] == 0x800
+assert status['uart_gpio_output'] == (0 if display.WIDTH == 320 else 0x800)
 assert boot.starts == 1 and not boot.running
 assert boot.last_exit == 'KeyboardInterrupt'
 assert boot.last_screen == 'large_icon_status_screen', boot.last_screen

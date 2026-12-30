@@ -22,6 +22,8 @@ build_env.pop('RV1103_USB_SERIAL', None)
 if args.usb_serial:
     build_env['RV1103_USB_SERIAL'] = args.usb_serial
 features = set(args.features.split(','))
+if 'full-pico-autostart' in features:
+    features.update({'native-ui', 'full-pico-lcd'})
 if 'app-autostart' in features:
     features.add('app-ui')
 if 'app-ui' in features:
@@ -138,7 +140,9 @@ if features & {'runtime-repl', 'runtime-board'}:
         ROOT
         / 'build'
         / (
-            'micropython-ui'
+            'micropython-full-ui'
+            if {'native-ui', 'full-pico-lcd'} <= features
+            else 'micropython-ui'
             if 'native-ui' in features
             else 'micropython-full-pico'
             if 'full-pico-lcd' in features

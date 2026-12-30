@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # PUBLIC source simple/continued/expanded searches through actual native screens.
+from display import WIDTH
 import ui, json, gc, machine, camera
 from seedsigner_port.seed import Seed
 from seedsigner_port.controller import Controller, StopFlowBasedTest
@@ -167,9 +168,9 @@ class Driver:
             assert all(not w.active and w.threadsafe_counter.worker is None for w in self.workers)
             if number == 0:
                 picture = ui.framebuffer()
-                print('@@UI_RGB565_BEGIN 240 240')
+                print('@@UI_RGB565_BEGIN', WIDTH, 240)
                 for y in range(240):
-                    print('@@UI_ROW', bytes(picture[y * 480 : (y + 1) * 480]).hex())
+                    print('@@UI_ROW', bytes(picture[y * WIDTH * 2 : (y + 1) * WIDTH * 2]).hex())
                 print('@@UI_RGB565_END')
             self.expected = choose(cfg, 'OK')
         elif builder == 'main_menu_screen':

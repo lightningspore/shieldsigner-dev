@@ -89,21 +89,19 @@ class ScanScreen(NativeScreen):
     def display(self):
         from seedsigner_port.controller import Controller
         from seedsigner_port.renderer import Renderer
-        from seedsigner_port.scan_screen import NativeScanScreen, CooperativePreview
+        from seedsigner_port.scan_screen import NativeScanScreen, ScanPreview
         import ui
 
         controller = Controller.get_instance()
         renderer = Renderer.get_instance()
 
-        class Preview(CooperativePreview):
-            def show(self, frame):
-                renderer.service()
-                super().show(frame)
-
         ui.overlays(0, 0)
         try:
             return NativeScanScreen(
-                camera=controller.camera, preview=Preview(), buttons=renderer.buttons, **self.args
+                camera=controller.camera,
+                preview=ScanPreview(renderer.service),
+                buttons=renderer.buttons,
+                **self.args,
             ).run()
         finally:
             ui.overlays(0, controller.screensaver_activation_ms)

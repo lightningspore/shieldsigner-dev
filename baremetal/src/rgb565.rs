@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //! Integer limited-range BT.601 NV12 → big-endian RGB565 for app preview.
-//! Fixed camera contract640x480; center480x480 crop downsampled to240x240.
+//! Downsample 640x480 by two, cropping the sides only on square panels.
 pub const FRAME_BYTES: usize = 640 * 480 * 3 / 2;
 pub fn pixel(y: u8, u: u8, v: u8) -> u16 {
     let c = y as i32 - 16;
@@ -11,12 +11,13 @@ pub fn pixel(y: u8, u: u8, v: u8) -> u16 {
     let b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255) as u16;
     ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3)
 }
-pub fn center_crop_row(frame: &[u8], row: usize, out: &mut [u8; 480]) -> Result<(), &'static str> {
-    if frame.len() != FRAME_BYTES || row >= 240 {
+pub fn center_crop_row(frame: &[u8], row: usize, out: &mut [u8]) -> Result<(), &'static str> {
+    if frame.len() != FRAME_BYTES || row >= 240 || !matches!(out.len(), 480 | 640) {
         return Err("nv12-frame-contract");
     }
-    for x in 0..240 {
-        let source_x = 80 + x * 2;
+    let left = (640 - out.len()) / 2;
+    for x in 0..out.len() / 2 {
+        let source_x = left + x * 2;
         let y = frame[row * 2 * 640 + source_x];
         let uv = 640 * 480 + row * 640 + source_x;
         out[x * 2..x * 2 + 2].copy_from_slice(&pixel(y, frame[uv], frame[uv + 1]).to_be_bytes());
@@ -35,6 +36,19 @@ mod tests {
         assert_eq!(pixel(41, 240, 110), 0x001f);
         assert_eq!(pixel(0, 128, 128), 0);
         assert_eq!(pixel(255, 128, 128), 0xffff);
+    }
+    #[test]
+    fn landscape_includes_outer_columns_and_last_chroma_pair() {
+        let mut frame = vec![128; FRAME_BYTES];
+        frame[..640 * 480].fill(16);
+        frame[478 * 640] = 235;
+        frame[478 * 640 + 638] = 81;
+        frame[FRAME_BYTES - 2..].copy_from_slice(&[90, 240]);
+        let mut out = [0; 640];
+        center_crop_row(&frame, 239, &mut out).unwrap();
+        assert_eq!(&out[..4], &[255, 255, 0, 0]);
+        assert_eq!(&out[636..], &[0, 0, 248, 0]);
+        assert!(center_crop_row(&frame, 239, &mut out[..639]).is_err());
     }
     #[test]
     fn crop_stride_chroma_and_big_endian_match_camera_contract() {

@@ -67,3 +67,37 @@ Runtime-board builds now retain numeric software fault/reset evidence in a
 separate64-byte region at 60MiB+64KiB. It does not overlap the USB16KiB DMA
 reservation. See [RESET-DIAGNOSTICS.md](reset-diagnostics.md) for the USB getter,
 limits and opt-in deliberate fault gates. Normal app builds disable fault probes.
+
+### Linux host reliability trial · full-size Pico
+
+The development full-pico-lcd image retries a failed DWC3 pump or a
+stalled transmit queue after 250 ms, at most three times per boot.
+A controller restart discards both queues. Discard the interrupted test,
+reopen the exact serial identity and resynchronize the REPL before use.
+There is no automatic script replay. A write now times out after two
+seconds without progress. Inspect machine.console_status() for usb_retries,
+usb_error (see disconnect in src/usb.rs) and usb_event (last raw DWC3
+event, which may precede the actual failure). These counters reset on boot.
+
+The pinned Luckfox SDK at 0b5c1f30ca6333b7ec5af70d26511da9ef8d39af
+provides the register reference. Under sysdrv/source/kernel, the ARM
+rv1103.dtsi includes rv1106.dtsi, whose USB2 PHY is at 0xff3e0000.
+See drivers/phy/rockchip/phy-rockchip-inno-usb2.c, rv1106_usb2phy_tuning.
+The experimental full-size image applies the shared TX termination, eye
+height and pre-emphasis enable fields only. The revision-specific strength
+field and receiver tuning remain untouched. No fuses or storage are written.
+
+Run micropython/full_pico_usb_stress.py via tools/usb_console.py with
+--serial ss-pico-lcd. Require the completion marker and pass serial.bin
+to tools/check_usb_stress.py. It compares 512 numbered rows and 217088
+payload bytes, including sizes around the 512-byte high-speed packet
+boundary. This tests the device-to-host direction. A passing result alone
+does not establish reliability across cables, hosts or repeated boots.
+
+The 2026-12-30 full-size RAM trial passed all 512 rows on each of two
+boots (434176 payload bytes total), including a Ctrl-] return to Maskrom
+and RAM reload. Both enumerated on the first attempt with zero reported
+firmware retries or errors. Image SHA256 was
+`ca605a9af4e728666829e32be054545728eb953922506ebd9489edf2bb9559e4`.
+Both Linux workarounds remained active (port quirks bit 0 and usbcore
+`1209:0003:n`). These trials do not isolate the contribution of each change.

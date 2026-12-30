@@ -15,6 +15,14 @@ import test_settings_schema as original_schema_tests
 
 
 class StoreTest(unittest.TestCase):
+    def test_display_profiles(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        for width, profile in ((320, 'full-pico320'), (240, 'mini-pcb240')):
+            with patch.dict(sys.modules, display=SimpleNamespace(WIDTH=width)):
+                self.assertEqual(Settings.get_platform_default_hardware_config(), profile)
+
     @classmethod
     def setUpClass(cls):
         original_schema_tests.SchemaTest.setUpClass()

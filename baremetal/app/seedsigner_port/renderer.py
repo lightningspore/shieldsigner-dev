@@ -12,7 +12,10 @@ class Renderer:
     is_screenshot_generator = False
 
     def __init__(self, backend=None, buttons=None):
-        import ui
+        import ui, display
+
+        self.canvas_width = display.WIDTH
+        self.canvas_height = display.HEIGHT
 
         self.backend = backend if backend is not None else ui
         self.backend.init()

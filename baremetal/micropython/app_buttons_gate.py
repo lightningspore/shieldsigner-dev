@@ -45,6 +45,20 @@ assert b.poll() is None
 f.now = 1020
 assert b.poll() == 'KEY2'
 print('@@PASS app-buttons-held-release')
+f.mask = 0
+b.reset_input()
+for index, expected in enumerate(
+    ('KEY_UP', 'KEY_DOWN', 'KEY_LEFT', 'KEY_RIGHT', 'KEY_PRESS', 'KEY1', 'KEY2', 'KEY3')
+):
+    f.mask = 1 << index
+    assert b.poll() is None
+    f.now += 10
+    assert b.poll() == expected
+    f.mask = 0
+    assert b.poll() is None
+    f.now += 10
+    assert b.poll() is None
+print('@@PASS app-buttons-eight-simulated-masks')
 f.now = 0xFFFFFFF0
 f.mask = 0
 b.reset_input()
@@ -63,7 +77,7 @@ import display
 import machine
 import gc
 
-display.init('mini-pcb240')
+display.init('full-pico320' if display.WIDTH == 320 else 'mini-pcb240')
 physical = ButtonInput()
 held = display.buttons()
 assert physical.poll() is None
@@ -74,7 +88,7 @@ rejected = 0
 for action in [
     lambda: display.init('carrier'),
     lambda: display.fill(65536),
-    lambda: display.blit(240, 0, 1, 1, b'xx'),
+    lambda: display.blit(display.WIDTH, 0, 1, 1, b'xx'),
     lambda: display.blit(0, 0, 2, 2, b'xx'),
     lambda: display.blit(0, 0, 0, 1, b''),
     lambda: display.blit(1073741823, 0, 1, 1, b'xx'),
@@ -85,10 +99,14 @@ for action in [
         rejected += 1
 assert rejected == 6
 status = display.status()
-assert status['gpio_ddr_low'] == 2048
+assert status['gpio_ddr_low'] == (0 if display.WIDTH == 320 else 2048)
 assert status['gpio_ddr_high'] == 24
-assert status['mux_b'] == 0 and status['mux_c'] == 0 and status['mux_d'] == 0
-assert status['pull_b'] == 16 and status['pull_c'] == 21504 and status['pull_d'] == 85
+assert status['mux_b'] == 0 and status['mux_c'] == 0
+assert status['pull_c'] == 21504
+if display.WIDTH == 320:
+    assert status['mux_d'] & 0xFF == 0 and status['pull_d'] & 15 == 5
+else:
+    assert status['mux_d'] == 0 and status['pull_b'] == 16 and status['pull_d'] == 85
 assert status['spi_mux'] == 1604
 assert machine.console_status()['uart_irq_enabled'] == 0
 print('@@PASS app-display-input-guards')

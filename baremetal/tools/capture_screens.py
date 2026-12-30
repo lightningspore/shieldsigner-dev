@@ -46,8 +46,9 @@ def dump(name):
         ui.tick()
     raw = ui.framebuffer()
     print('@@SHOT_BEGIN', name)
+    stride = len(raw) // 240
     for row in range(240):
-        print(raw[row * 480:(row + 1) * 480].hex())
+        print(raw[row * stride:(row + 1) * stride].hex())
     print('@@SHOT_END', name)
 
 
@@ -181,13 +182,13 @@ def main():
         print('warning: capture incomplete', tail)
     OUT.mkdir(parents=True, exist_ok=True)
     for name, body in shots:
-        rows = [r for r in body.split() if len(r) == 960]
-        if len(rows) != 240:
+        rows = [r for r in body.split() if len(r) in (960, 1280)]
+        if len(rows) != 240 or len({len(r) for r in rows}) != 1:
             print('skip', name, len(rows), 'rows')
             continue
-        img = Image.frombytes('RGB', (240, 240), b''.join(rgb565(r) for r in rows))
+        img = Image.frombytes('RGB', (len(rows[0]) // 4, 240), b''.join(rgb565(r) for r in rows))
         if a.scale > 1:
-            img = img.resize((240 * a.scale, 240 * a.scale), Image.NEAREST)
+            img = img.resize((img.width * a.scale, 240 * a.scale), Image.NEAREST)
         path = OUT / (name + '.png')
         img.save(path, optimize=True)
         print('saved', path.relative_to(BASE))

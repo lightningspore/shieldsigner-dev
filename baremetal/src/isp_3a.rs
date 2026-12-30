@@ -22,6 +22,7 @@ pub struct Feedback {
     next_sdk: [u8; 1204],
     address: usize,
     pub index: u32,
+    armed_at: Option<u64>,
 }
 impl Feedback {
     pub fn new(stats_address: usize, frame_us: u64) -> Result<Self, &'static str> {
@@ -112,6 +113,7 @@ impl Feedback {
             next_sdk: *AWB,
             address: stats_address,
             index: 0,
+            armed_at: None,
         })
     }
     pub fn consume(&mut self) -> Result<(), &'static str> {
@@ -232,10 +234,21 @@ impl Feedback {
             );
         }
     }
+    #[cfg(feature="full-pico-lcd")]
+    pub fn arm_preview(&mut self) -> Result<(), &'static str> {
+        let controls = iq::sensor_submission::linear_controls(&self.next_record);
+        self.armed_at = Some(super::camera::arm_stream_raw(
+            controls.coarse_integration_time,
+            controls.analogue_gain_code,
+        )?);
+        Ok(())
+    }
     pub fn advance(&mut self, streaming: bool) -> Result<(), &'static str> {
         let controls = iq::sensor_submission::linear_controls(&self.next_record);
         super::isp::stage_gains(&self.active_parameters, &self.next_parameters)?;
-        let raw = if streaming {
+        let raw = if let Some(start) = self.armed_at.take() {
+            super::camera::finish_stream_raw(start)?
+        } else if streaming {
             super::camera::next_stream_raw(
                 controls.coarse_integration_time,
                 controls.analogue_gain_code,

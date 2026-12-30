@@ -72,3 +72,74 @@ rejects LCD output on wired DUT0, which still has its SPI loopback installed.
 The latest shared build is app-ui with serial rv1103-dut1. DUT0 is on its own
 headless native-ui image. Neither image has been written to SD; cold-power timing,
 SD app/assets storage and complete SeedSigner workflows remain outstanding.
+
+## Full-size preview timing · 2026-12-30
+
+The J701 display now uses the [documented 10 MHz SPI profile](../../../docs/MODULE-PINOUT-AUDIT.md).
+The 320×240 RGB565 panel takes at least 122.88 ms for one full pixel
+transfer at this rate. A 10–15 fps full-screen preview is outside this
+budget. Camera acquisition, QR processing and LCD refresh have different
+rates. The driver cannot read back physical LCD pixels.
+
+For camera-sized input the ZXing bridge first samples alternate luma rows
+and columns into cacheable scratch storage. It tries a 320×240 normal
+polarity QR read and retries misses at 640×480 with the original rotation,
+inversion and try-harder settings. Scratch storage is cleared on exit.
+Other input sizes retain the original decoder path. The app services idle
+cleanup before decoding. It draws after decoder feedback, skips the final
+repaint on completion and updates the progress widget independently. While
+progress is positive, full preview draws have a minimum 350 ms gap after
+the previous draw. This reduces contention with decoding during animation.
+
+On the full-size Pico, preview re-arms RAW capture after publishing ISP
+statistics. While the consumer borrows NV12, only the two distinct RAW
+buffers can be overwritten by the receiver. The next request discards
+completion bits from the settling interval after at least 80 ms, waits
+for a fresh frame end, stops capture and then runs the ISP. This is
+specific to the measured 30–40 ms sensor period. The borrowed NV12 view
+expires at the next fetch or stop. Do not retain frames in UI callbacks.
+
+Run micropython/scan_timing.py via the development console on the same
+stationary setup, with public QR input. Each row reports start latency,
+first sample, then sums for 12 subsequent samples in milliseconds (camera
+wait, decode, preview with progress), plus decode hits. The combined test
+paints every frame. ScanView uses the scheduling policy above. A single
+run per stage measures this bench setup only.
+
+| Firmware stage | Capture wait | Decode | Display | Combined rate | 3 fps animated test |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original 320×240 at 4 MHz | 137 ms | 246 ms | 381 ms | 1.31 fps | 13.026 s |
+| 10 MHz and cached two-pass decode | 139 ms | 79 ms | 191 ms | 2.44 fps | 11.009 s |
+| Overlapped acquisition and scheduled app | 37 ms | 86 ms | 192 ms | 3.18 fps | 7.386 and 7.944 s |
+
+The final camera-only rate was 10 fps, and capture plus decode without
+display was 8.65 fps. The public 12+12 UR fixture at scale 11, offset -150
+reconstructed to the expected digest in both final 3 fps trials. At 5 fps
+it took 9.279 and 6.778 seconds. A stationary address at scale 13, offset
+-145 reached verification in 1.213 seconds. These are single-board samples,
+not guarantees of optical or electrical performance.
+
+### Focus check
+
+Use a fixed public QR and constant lighting. Run micropython/focus_meter.py
+for ten seconds or prepend DURATION_MS to a temporary copy for a longer
+trial. Press any key to quit. The upper bar tracks a three-frame median of
+a central patch's short-to-long gradient energy ratio. Green indicates
+a decode and orange a miss. Cyan tracks the peak. The score is relative
+and can also respond to glare, motion, aliasing or noise. Compare repeated
+reads of the same target before changing lens position.
+
+The fixed address decoded on 38/38 samples. With the first UR frame
+held still at scale 11, shifting from offset -150 to -128 took the
+result from 1/31 to 34/34 even though sharpness was 43 and 42 respectively.
+After physical adjustment at -128, the meter stabilized near 105 with
+107/107 consecutive successful samples at the end. Camera alignment also
+changed. These figures do not isolate lens focus from position.
+
+Repeating the same 3 fps animation at -150 after adjustment took 6.449,
+7.106 and 7.069 seconds. In a subsequent pair of trials one took 13.703
+seconds and the other 7.139. The combined 12-frame timing sample had
+12 hits, 45 ms mean camera wait, 27 ms decoding and 192 ms display
+work. Capture and decoding together reached 9.91 fps without LCD writes.
+The fully painted loop ran at 3.78 fps. This is independent of the
+fragment progress UI's repaint throttle.

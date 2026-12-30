@@ -106,3 +106,74 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+
+    #[test]
+    fn cooldown_and_retry_budget_survive_failed_initialization() {
+        let mut retry = Recovery::new();
+        assert!(!retry.due(0));
+        for n in 1..=3 {
+            retry.failed(0, 7);
+            assert!(!retry.due(5_999_999));
+            assert!(retry.due(6_000_000));
+            assert!(!retry.due(6_000_001));
+            assert_eq!(retry.attempts, n);
+        }
+        retry.failed(0, 8);
+        assert!(!retry.due(100_000_000));
+        assert_eq!(retry.error, 8);
+    }
+
+    #[test]
+    fn progress_restarts_stall_timer() {
+        let mut last = 1;
+        assert!(!stalled(&mut last, 47_000_000, true));
+        assert!(!stalled(&mut last, 50_000_000, false));
+        assert!(stalled(&mut last, 95_000_000, false));
+    }
+}
+
+/// 24 MHz counter. Limit reconnects per RAM boot, including failed core resets.
+pub struct Recovery {
+    pub attempts: u32,
+    pub error: u32,
+    since: Option<u64>,
+}
+
+impl Recovery {
+    pub const fn new() -> Self {
+        Self {
+            attempts: 0,
+            error: 0,
+            since: None,
+        }
+    }
+
+    pub fn failed(&mut self, now: u64, error: u32) {
+        self.error = error;
+        self.since = Some(now);
+    }
+
+    pub fn due(&mut self, now: u64) -> bool {
+        let Some(start) = self.since else {
+            return false;
+        };
+        if self.attempts == 3 || now.wrapping_sub(start) < 24 * 250_000 {
+            return false;
+        }
+        self.since = None;
+        self.attempts += 1;
+        true
+    }
+}
+
+/// A long write may take over two seconds while the host is making progress.
+pub fn stalled(last: &mut u64, now: u64, progress: bool) -> bool {
+    if progress {
+        *last = now;
+    }
+    now.wrapping_sub(*last) >= 24 * 2_000_000
+}

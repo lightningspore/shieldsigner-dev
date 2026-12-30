@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Public valid synthetic PSBT, actual original segmented decoder and native HUD.
+from display import WIDTH
 import ui, hashlib, gc, machine, time
 from seedsigner_port.binary_codecs import a2b_base64
 
@@ -291,9 +292,9 @@ class RecordingPreview(CooperativePreview):
         self.hashes.append(hashlib.sha256(ui.framebuffer()).hexdigest())
         if len(self.states) == 1:
             picture = ui.framebuffer()
-            print('@@UI_RGB565_BEGIN 240 240')
+            print('@@UI_RGB565_BEGIN', WIDTH, 240)
             for y in range(240):
-                print('@@UI_ROW', bytes(picture[y * 480 : (y + 1) * 480]).hex())
+                print('@@UI_ROW', bytes(picture[y * WIDTH * 2 : (y + 1) * WIDTH * 2]).hex())
             print('@@UI_RGB565_END')
 
 

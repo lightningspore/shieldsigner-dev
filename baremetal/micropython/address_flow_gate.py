@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Actual original export→scan→search→success/failure/Home, PUBLIC pixels only.
+from display import WIDTH
 import ui, qr, json, gc, machine, camera, time
 from seedsigner_port.seed import Seed
 from seedsigner_port.controller import Controller, StopFlowBasedTest
@@ -714,9 +715,9 @@ class Driver:
                 choose(cfg, 'Skip 10')
             if number == 0:
                 picture = ui.framebuffer()
-                print('@@UI_RGB565_BEGIN 240 240')
+                print('@@UI_RGB565_BEGIN', WIDTH, 240)
                 for y in range(240):
-                    print('@@UI_ROW', bytes(picture[y * 480 : (y + 1) * 480]).hex())
+                    print('@@UI_ROW', bytes(picture[y * WIDTH * 2 : (y + 1) * WIDTH * 2]).hex())
                 print('@@UI_RGB565_END')
         elif builder == 'main_menu_screen':
             assert all(not w.active and w.threadsafe_counter.worker is None for w in self.workers)

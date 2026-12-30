@@ -407,3 +407,47 @@ pub fn next_stream_raw(lines:u32,gain:u32)->Result<usize,&'static str>{
     receiver::stop();
     result
 }
+
+
+/// Overlap sensor settling with decoding the previous ISP output.
+#[cfg(feature="full-pico-lcd")]
+pub fn arm_stream_raw(lines: u32, gain: u32) -> Result<u64, &'static str> {
+    sc3336::apply_linear(lines, gain)?;
+    unsafe { receiver::resume_capture(); }
+    Ok(super::cpu::counter())
+}
+
+#[cfg(feature="isp-3a-test")]
+pub fn finish_stream_raw(armed_at: u64) -> Result<usize, &'static str> {
+    // The measured sensor period is <40ms. Discard at least two periods
+    // after control submission, including any partial re-arm packet. Both
+    // completion bits can be sticky after a slow draw. Clear stale events,
+    // then accept only a single fresh end and stop before ISP reads RAW.
+    let start = super::cpu::counter();
+    let mut settled = false;
+    let result = loop {
+        #[cfg(feature="usb-console")]
+        super::usb::poll();
+        #[cfg(feature="runtime-board")]
+        if super::runtime::interrupt_pending() { break Err("preview-interrupted"); }
+        let now = super::cpu::counter();
+        if now.wrapping_sub(start) > 24_000_000 { break Err("preview-raw-timeout"); }
+        let status = receiver::status();
+        if !settled {
+            if now.wrapping_sub(armed_at) < 1_920_000 { continue; }
+            receiver::acknowledge(status);
+            settled = true;
+            continue;
+        }
+        match receiver::completed_buffer(status) {
+            Ok(Some(buffer)) => {
+                receiver::acknowledge(status);
+                break Ok(BUFFERS[buffer]);
+            }
+            Err(e) => break Err(e),
+            Ok(None) => {}
+        }
+    };
+    receiver::stop();
+    result
+}

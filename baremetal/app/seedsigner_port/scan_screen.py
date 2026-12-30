@@ -113,6 +113,51 @@ class CooperativePreview:
                 self.backend.scan_end()
 
 
+class ScanPreview(CooperativePreview):
+    """Decode first. Borrow the current NV12 view only until this loop's status."""
+
+    def __init__(self, service, clock=None):
+        super().__init__()
+        self.service = service
+        self.clock = clock if clock is not None else time.ticks_ms
+        self.pending = None
+        self.last_draw = None
+        self.last_status = None
+
+    def show(self, frame):
+        if not self.active:
+            raise RuntimeError('Begin preview first')
+        self.service()
+        self.pending = frame
+
+    def set_value(self, status):
+        frame = self.pending
+        self.pending = None
+        self.frame_status = status
+        if not self.active or frame is None:
+            return
+        # Repaint continuously while aiming. During multipart reception give
+        # decoding priority, but keep updating progress between live images.
+        progress = self.decoder.get_percent_complete()
+        weighted = self.decoder.get_percent_complete(weight_mixed_frames=True)
+        now = self.clock()
+        if not progress or self.last_draw is None or ((now - self.last_draw) & 0xFFFFFFFF) >= 350:
+            self.backend.scan_frame(frame)
+            self.last_draw = self.clock()
+            self.frames += 1
+        state = (weighted, status, progress > 0)
+        if state != self.last_status:
+            self.backend.scan_status(*state)
+            self.last_status = state
+
+    def close(self):
+        # Complete, invalid and interrupted frames do not post a status.
+        self.pending = None
+        self.last_draw = None
+        self.last_status = None
+        super().close()
+
+
 class PreviewStream:
     def __init__(self, source, preview):
         self.source = source

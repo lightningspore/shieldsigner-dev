@@ -14,6 +14,11 @@ rather than hand-copied.
 > an independent security review, and the device has no hardware random number
 > generator driver. Use public test seeds only. See [docs/status.md](docs/status.md).
 
+## Full-size Pico application
+
+See the [full-size app and optical test procedure](docs/proxmox-lab.md#full-size-native-application-on-the-stand)
+for the RAM-only native app, physical inputs and real camera scans.
+
 ## Full-size Pico victory animation
 
 The [standalone replay](micropython/full_pico_victory.py) shows the eight trails,

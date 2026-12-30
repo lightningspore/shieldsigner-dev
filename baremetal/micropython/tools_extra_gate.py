@@ -4,6 +4,7 @@
 # scripted dice patterns. Oracles are computed on the host from upstream
 # SeedSigner/embit code (tools/tools_extra_oracle.py) and pasted below.
 # Optional: CASES=('textqr-scan',) needs the host to show TEXT_QR on the monitor.
+from display import WIDTH
 import ui, json, qr, gc, machine
 from seedsigner_port.seed import Seed
 from seedsigner_port.renderer import Renderer
@@ -85,15 +86,15 @@ def dice(n):
 
 def decoded_frame():
     raw = ui.framebuffer()
-    pixels = bytearray(240 * 240)
-    for i in range(240 * 240):
+    pixels = bytearray(WIDTH * 240)
+    for i in range(WIDTH * 240):
         v = (raw[2 * i] << 8) | raw[2 * i + 1]
         pixels[i] = (
             ((v >> 11) * 255 // 31) * 77
             + (((v >> 5) & 63) * 255 // 63) * 150
             + ((v & 31) * 255 // 31) * 29
         ) >> 8
-    return qr.decode(pixels, 240, 240)
+    return qr.decode(pixels, WIDTH, 240)
 
 
 class Stop(Exception):

@@ -34,7 +34,9 @@ fn main() {
     }
     if std::env::var_os("CARGO_FEATURE_RUNTIME_REPL").is_some() {
         let root = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
-        let path = if ui {
+        let path = if ui && std::env::var_os("CARGO_FEATURE_FULL_PICO_LCD").is_some() {
+            "build/micropython-full-ui"
+        } else if ui {
             "build/micropython-ui"
         } else if std::env::var_os("CARGO_FEATURE_FULL_PICO_LCD").is_some() {
             "build/micropython-full-pico"

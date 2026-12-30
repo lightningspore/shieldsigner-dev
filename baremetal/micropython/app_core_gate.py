@@ -126,8 +126,9 @@ time.sleep_ms(200)
 ui.tick()
 assert ui.overlays(6) == 0
 ui.overlays(3)
-ui.overlays(0, 80)
-time.sleep_ms(250)
+# Allow the synchronous SPI repaint to finish before a second idle timeout.
+ui.overlays(0, 1500)
+time.sleep_ms(1750)
 ui.tick()
 assert ui.overlays(4) == 1
 ui.key(10, True)

@@ -82,7 +82,7 @@ extern "C" fn bm_repl_ready() {
     super::boot::repl_ready();
 }
 #[no_mangle]
-extern "C" fn bm_app_autostart() -> i32 { cfg!(feature = "app-autostart") as i32 }
+extern "C" fn bm_app_autostart() -> i32 { cfg!(any(feature = "app-autostart", feature = "full-pico-autostart")) as i32 }
 pub fn run() -> ! {
     #[cfg(feature = "native-ui")]
     super::native_ui::constructors();
@@ -111,6 +111,8 @@ extern "C" fn bm_console_status(field: u32) -> u32 {
             4 => (core::ptr::read_volatile(0xff1f1104 as *const u32) >> 27) & 1,
             #[cfg(feature = "usb-console")]
             5 => super::usb::is_ready() as u32,
+            #[cfg(feature = "usb-console")]
+            6..=8 => super::usb::diagnostic(field),
             _ => 0,
         }
     }

@@ -118,7 +118,7 @@ unavailable-action errors before bulk updates can partially change data. Card
 interfaces are empty, persistence is disabled, and no file/thread/locale service
 is emulated. `object.__new__(cls)` is explicit because MicroPython does not
 inherit that attribute onto user classes. The native hardware identity is
-mini-pcb240. Source method hashes/transforms are in settings-store-provenance.json.
+selected by the display binding (mini-pcb240 or full-pico320). Source method hashes/transforms are in settings-store-provenance.json.
 36 host tests and real DUT0/DUT1 RAM settings gates pass. This is not complete
 Controller startup, persistence or hardware-setting application.
 

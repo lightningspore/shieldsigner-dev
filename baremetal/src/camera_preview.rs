@@ -42,16 +42,20 @@ pub extern "C" fn bm_camera_preview(op: u32) -> i32 {
                 return -1;
             }
             let result: Result<(), &'static str> = super::runtime::board::quiet(|| unsafe {
-                if FIRST {
-                    FIRST = false;
-                    return Ok(());
-                }
                 let state = (&mut *core::ptr::addr_of_mut!(SESSION))
                     .as_mut()
                     .ok_or("preview-state")?;
-                state.advance(true)?;
-                state.consume()?;
-                state.publish_controls();
+                if FIRST {
+                    FIRST = false;
+                } else {
+                    state.advance(true)?;
+                    state.consume()?;
+                    state.publish_controls();
+                }
+                // Only the two RAW slots are active while the app borrows NV12.
+                // ISP output is not rewritten until the next preview request.
+                #[cfg(feature="full-pico-lcd")]
+                state.arm_preview()?;
                 Ok(())
             });
             if result.is_err() {

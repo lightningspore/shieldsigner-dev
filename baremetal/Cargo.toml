@@ -37,6 +37,7 @@ full-pico-lcd = ["bench-ui"]
 app-ui = ["native-ui", "mini-pcb-ui"]
 # Optional DUT1 app entry; ordinary app-ui remains a development REPL image.
 app-autostart = ["app-ui"]
+full-pico-autostart = ["native-ui", "full-pico-lcd"]
 
 [dependencies]
 shieldsigner-rkaiq = { path = "../firmware/rkaiq-rs", default-features = false, optional = true }

@@ -75,7 +75,7 @@ pub fn init(software_spi: bool) -> Result<(), &'static str> {
     READY.store(false, Ordering::Release);
     SOFTWARE_SPI.store(software_spi, Ordering::Relaxed);
     let source = unsafe { crate::spi::init_tx_only()? };
-    let divisor = ((source.div_ceil(if FULL { 4_000_000 } else { 10_000_000 }) + 1) & !1).clamp(2, 65534);
+    let divisor = ((source.div_ceil(10_000_000) + 1) & !1).clamp(2, 65534);
     DIVISOR.store(divisor, Ordering::Relaxed);
     if software_spi {
         unsafe {
@@ -311,8 +311,8 @@ fn software_write(data: &[u8]) {
 /// or Rust heap allocation; the caller keeps the source view alive for this call.
 pub fn blit_nv12(frame:&[u8])->Result<(),&'static str> {
     if !READY.load(Ordering::Acquire) || frame.len()!=crate::rgb565::FRAME_BYTES {return Err("lcd-nv12-frame");}
-    window(0,0,240,240)?;
-    let mut row=[0u8;480];
+    window(0,0,WIDTH as u16,240)?;
+    let mut row=[0u8;WIDTH as usize*2];
     for y in 0..240 {crate::rgb565::center_crop_row(frame,y,&mut row)?;tx(&row)?;}
     Ok(())
 }

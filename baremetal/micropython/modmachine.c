@@ -20,9 +20,9 @@ static mp_obj_t watchdog_selftest(void){bm_watchdog_selftest();}
 static MP_DEFINE_CONST_FUN_OBJ_0(watchdog_selftest_obj,watchdog_selftest);
 extern uint32_t bm_console_status(uint32_t);
 static mp_obj_t console_status(void) {
-    static const qstr names[]={MP_QSTR_usb_only,MP_QSTR_uart_pad_mux,MP_QSTR_uart_gpio_output,MP_QSTR_uart_ier,MP_QSTR_uart_irq_enabled,MP_QSTR_usb_ready};
+    static const qstr names[]={MP_QSTR_usb_only,MP_QSTR_uart_pad_mux,MP_QSTR_uart_gpio_output,MP_QSTR_uart_ier,MP_QSTR_uart_irq_enabled,MP_QSTR_usb_ready,MP_QSTR_usb_retries,MP_QSTR_usb_error,MP_QSTR_usb_event};
     mp_obj_t result=mp_obj_new_dict(0);
-    for (size_t i=0;i<6;i++) mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(names[i]),mp_obj_new_int_from_uint(bm_console_status(i)));
+    for (size_t i=0;i<sizeof(names)/sizeof(names[0]);i++) mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(names[i]),mp_obj_new_int_from_uint(bm_console_status(i)));
     return result;
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(console_status_obj,console_status);

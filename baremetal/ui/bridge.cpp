@@ -23,7 +23,7 @@ extern "C" int bm_ui_flush(unsigned,unsigned,unsigned,unsigned,const uint8_t*,un
 extern "C" void bm_ui_fatal();
 static lv_display_t *display=nullptr;
 static lv_indev_t *keypad=nullptr;
-static uint8_t pixels[240*20*2] __attribute__((aligned(16)));
+static uint8_t pixels[320*20*2] __attribute__((aligned(16)));
 static uint32_t key=LV_KEY_ENTER;
 static bool pressed=false;
 static uint32_t event_kind=0,event_value=0,frames=0,flushes=0;
@@ -81,13 +81,14 @@ static void flush(lv_display_t *d,const lv_area_t *area,uint8_t *bytes){
 static void read_input(lv_indev_t*,lv_indev_data_t *data){
     data->key=key;data->state=pressed?LV_INDEV_STATE_PRESSED:LV_INDEV_STATE_RELEASED;
 }
-extern "C" int bm_nativeui_init(){
+extern "C" int bm_nativeui_init(unsigned width){
+    if(width!=240 && width!=320)return -1;
     try {
         if(initialized)return 0;
         if(display){copy_text(error,"Partial UI initialization; reset required");return -1;}
-        lv_init();lv_tick_set_cb(bm_ticks_ms);set_display(240,240);
+        lv_init();lv_tick_set_cb(bm_ticks_ms);set_display(width,240);
         input_profile_set_mode(INPUT_MODE_HARDWARE);
-        display=lv_display_create(240,240);
+        display=lv_display_create(width,240);
         if(!display){copy_text(error,"Display allocation failed");return -1;}
         lv_display_set_color_format(display,LV_COLOR_FORMAT_RGB565);
         lv_display_set_buffers(display,pixels,nullptr,sizeof(pixels),LV_DISPLAY_RENDER_MODE_PARTIAL);
@@ -155,7 +156,12 @@ extern "C" int bm_nativeui_overlay_control(unsigned operation,unsigned value){
     if(!initialized)return -1;
     try {
         switch(operation){
-        case 0: overlay_manager_set_screensaver_timeout(value);break;
+        case 0:
+            overlay_manager_set_screensaver_timeout(value);
+            // A scan can replace the active screen before the next overlay
+            // timer tick. Release the saver and its saved input group first.
+            if(!value)overlay_manager_dismiss_screensaver();
+            break;
         case 1: overlay_manager_show_screensaver();break;
         case 2: overlay_manager_dismiss_screensaver();break;
         case 3: lv_display_trigger_activity(display);break;
@@ -191,7 +197,7 @@ struct scan_surface_t {
     lv_obj_t *root=nullptr,*image=nullptr;
     camera_preview_overlay_t *overlay=nullptr;
     lv_image_dsc_t descriptor{};
-    std::array<uint8_t,240*240*2> rgb{};
+    std::array<uint8_t,320*240*2> rgb{};
     uint32_t count=0,progress=0,status=0;
     bool scanning=false;
     ~scan_surface_t(){volatile uint8_t *p=rgb.data();for(size_t i=0;i<rgb.size();++i)p[i]=0;}
@@ -229,13 +235,14 @@ extern "C" int bm_nativeui_scan_begin(const char *instructions){
         lv_obj_add_flag(context->root,SS_OBJ_FLAG_NO_SCREENSAVER);
         auto &d=context->descriptor;
         d.header.magic=LV_IMAGE_HEADER_MAGIC;d.header.cf=LV_COLOR_FORMAT_RGB565;
-        d.header.w=240;d.header.h=240;d.header.stride=480;
-        d.data_size=context->rgb.size();d.data=context->rgb.data();
+        const unsigned width=lv_display_get_horizontal_resolution(display);
+        d.header.w=width;d.header.h=240;d.header.stride=width*2;
+        d.data_size=d.header.stride*d.header.h;d.data=context->rgb.data();
         context->image=lv_image_create(context->root);
         if(!context->image)throw std::bad_alloc();
         lv_image_set_src(context->image,&d);lv_obj_set_pos(context->image,0,0);
         camera_preview_overlay_spec_t spec{};
-        spec.instructions_text=instructions;spec.square_w=240;spec.square_h=240;
+        spec.instructions_text=instructions;spec.square_w=width;spec.square_h=240;
         spec.frame_status=CAMERA_OVERLAY_FRAME_MISS;spec.just_decoded_index=-1;
         context->overlay=camera_preview_overlay_create(context->root,&spec);
         if(!context->overlay)throw std::bad_alloc();
@@ -257,7 +264,7 @@ extern "C" int bm_nativeui_scan_begin(const char *instructions){
 extern "C" int bm_nativeui_scan_frame(const uint8_t *frame,size_t length){
     if(!scan_surface){copy_text(error,"Begin scan surface first");return -1;}
     try {
-        if(bm_ui_scan_convert(frame,length,scan_surface->rgb.data(),scan_surface->rgb.size())<0){copy_text(error,"Invalid scan NV12 frame");return -1;}
+        if(bm_ui_scan_convert(frame,length,scan_surface->rgb.data(),scan_surface->descriptor.data_size)<0){copy_text(error,"Invalid scan NV12 frame");return -1;}
         ++scan_surface->count;
         lv_obj_invalidate(scan_surface->image);scan_refresh();
         if(io_error){copy_text(error,"Scan frame flush failed");return -1;}

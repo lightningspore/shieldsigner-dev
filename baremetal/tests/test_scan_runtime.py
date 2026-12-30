@@ -141,3 +141,56 @@ class ScanRuntimeTest(unittest.TestCase):
         backend.fail = False
         stream.stop_video_stream_mode()
         self.assertFalse(stream.active)
+
+
+class ScheduledScanTest(unittest.TestCase):
+    def test_decode_before_paint_and_release(self):
+        from unittest.mock import patch
+        from seedsigner_port.scan_screen import ScanPreview
+
+        events = []
+
+        class UI:
+            def init(self):
+                pass
+
+            def scan_frame(self, frame):
+                events.append(('paint', frame))
+
+            def scan_status(self, progress, status, active):
+                events.append(('status', progress, status, active))
+
+            def scan_end(self):
+                events.append('end')
+
+        class Progress:
+            percent = 0
+
+            def get_percent_complete(self, weight_mixed_frames=False):
+                return self.percent
+
+        now = 0xFFFFFFF0
+        with patch.dict(sys.modules, ui=UI()):
+            preview = ScanPreview(lambda: events.append('service'), lambda: now)
+        preview.active = True
+        preview.decoder = Progress()
+        preview.show(b'aim')
+        self.assertEqual(events, ['service'])
+        preview.set_value(3)
+        self.assertEqual(events[1], ('paint', b'aim'))
+        self.assertIsNone(preview.pending)
+        preview.decoder.percent = 10
+        now = 32
+        preview.show(b'part')
+        preview.set_value(1)
+        self.assertEqual(events[-1], ('status', 10, 1, True))
+        self.assertNotIn(('paint', b'part'), events)
+        now = 400
+        preview.show(b'next')
+        preview.set_value(1)
+        self.assertEqual(events[-1], ('paint', b'next'))
+        preview.show(b'complete')
+        preview.close()
+        self.assertIsNone(preview.pending)
+        self.assertEqual(events[-1], 'end')
+        self.assertNotIn(('paint', b'complete'), events)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Local DUT1 capture→native RGB565→SPI pipeline. Optical output is a separate gate.
+# Local capture→native RGB565→SPI pipeline. Optical output is a separate gate.
 import camera
 import display
 import machine
@@ -7,7 +7,7 @@ import time
 import gc
 
 assert machine.console_status()['usb_only'] == 1
-display.init('mini-pcb240')
+display.init('full-pico320' if display.WIDTH == 320 else 'mini-pcb240')
 initial = display.status()
 camera.init()
 baseline = camera.settings()['rust_heap_bytes']

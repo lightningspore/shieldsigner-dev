@@ -15,12 +15,35 @@ Renderer.configure_instance()
 Controller._instance = None
 c = Controller.get_instance()
 view = ScanView()
+# Count actual application attempts, including duplicate reads and misses.
+# Measure first-to-last intervals separately from startup and routing.
+frames = first = last = paints = 0
+original_add = view.decoder.add_image
+
+
+def timed_add(image):
+    global frames, first, last, paints
+    last = time.ticks_ms()
+    if not frames:
+        first = last
+    frames += 1
+    result = original_add(image)
+    if view.decoder.is_complete:
+        paints = ui.scan_state()['frames']
+    return result
+
+
+view.decoder.add_image = timed_add
 t = time.ticks_ms()
 try:
     d = view.run()
 finally:
+    view.decoder.add_image = original_add
     c.camera.stop_video_stream_mode()
-ms = time.ticks_ms() - t
+ms = (time.ticks_ms() - t) & 0xFFFFFFFF
+span = (last - first) & 0xFFFFFFFF
+if frames > 1 and span:
+    print('@@SCAN_RATE frames/paints/span_ms/fps', frames, paints, span, 1000 * (frames - 1) / span)
 dec = view.decoder
 info = {
     'case': CASE,

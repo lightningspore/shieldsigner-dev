@@ -45,7 +45,7 @@ def main():
     parser.add_argument('seconds', type=int)
     parser.add_argument('--scale', type=int, choices=range(1, 17))
     parser.add_argument('--offset', type=int, default=0)
-    parser.add_argument('--fps', type=int, choices=range(1, 13), default=4)
+    parser.add_argument('--fps', type=int, choices=range(1, 13), default=5)
     args = parser.parse_args()
     if not 1 <= args.seconds <= 600 or os.ttyname(0) != '/dev/tty8':
         parser.error('Run via openvt on spare tty8 for 1 to 600 seconds')

@@ -121,6 +121,7 @@ class ScanPreview(CooperativePreview):
         self.service = service
         self.clock = clock if clock is not None else time.ticks_ms
         self.pending = None
+        self.last_progress = None
         self.last_draw = None
         self.last_status = None
 
@@ -141,7 +142,13 @@ class ScanPreview(CooperativePreview):
         progress = self.decoder.get_percent_complete()
         weighted = self.decoder.get_percent_complete(weight_mixed_frames=True)
         now = self.clock()
-        if not progress or self.last_draw is None or ((now - self.last_draw) & 0xFFFFFFFF) >= 350:
+        if progress and (self.last_status is None or weighted != self.last_status[0]):
+            self.last_progress = now
+        # Hold the last good view while fragments advance. Resume aiming
+        # after a stall, even if repeated symbols remain readable.
+        stalled = self.last_progress is None or ((now - self.last_progress) & 0xFFFFFFFF) >= 600
+        due = self.last_draw is None or ((now - self.last_draw) & 0xFFFFFFFF) >= 350
+        if not progress or self.last_draw is None or (stalled and due):
             self.backend.scan_frame(frame)
             self.last_draw = self.clock()
             self.frames += 1
@@ -153,6 +160,7 @@ class ScanPreview(CooperativePreview):
     def close(self):
         # Complete, invalid and interrupted frames do not post a status.
         self.pending = None
+        self.last_progress = None
         self.last_draw = None
         self.last_status = None
         super().close()
@@ -207,6 +215,8 @@ class NativeScanScreen:
             self.camera.start_video_stream_mode()
             return self._run()
         finally:
+            if hasattr(self.decoder, '_last_psbt_part'):
+                self.decoder._last_psbt_part = None
             try:
                 self.camera.stop_video_stream_mode()
             finally:

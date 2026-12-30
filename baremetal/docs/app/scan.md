@@ -83,21 +83,32 @@ rates. The driver cannot read back physical LCD pixels.
 
 For camera-sized input the ZXing bridge first samples alternate luma rows
 and columns into cacheable scratch storage. It tries a 320×240 normal
-polarity QR read and retries misses at 640×480 with the original rotation,
+polarity QR read. Eligible misses retry at 640×480 with the original rotation,
 inversion and try-harder settings. Scratch storage is cleared on exit.
 Other input sizes retain the original decoder path. The app services idle
 cleanup before decoding. It draws after decoder feedback, skips the final
-repaint on completion and updates the progress widget independently. While
-progress is positive, full preview draws have a minimum 350 ms gap after
-the previous draw. This reduces contention with decoding during animation.
+repaint on completion and updates the progress widget independently.
+During multipart reception it keeps the first image visible while weighted
+progress advances. After 600 ms without a change it resumes preview
+updates, spaced at least 350 ms apart. Before the first fragment, every
+miss still repaints so the user can aim.
 
-On the full-size Pico, preview re-arms RAW capture after publishing ISP
-statistics. While the consumer borrows NV12, only the two distinct RAW
-buffers can be overwritten by the receiver. The next request discards
-completion bits from the settling interval after at least 80 ms, waits
-for a fresh frame end, stops capture and then runs the ISP. This is
-specific to the measured 30–40 ms sensor period. The borrowed NV12 view
-expires at the next fetch or stop. Do not retain frames in UI callbacks.
+The full-size Pico keeps both ping-pong RAW slots running while the
+consumer borrows NV12. Changes to exposure or gain require 80 ms of
+settling, followed by a fresh frame. A successful live QR read holds
+the current exposure for up to 200 ms after that hit. White balance and
+the feedback calculation continue. Stop clears the hold.
+
+For unchanged controls, the driver tracks the earliest possible frame end
+using the previous lower bound plus 30 ms and the latest poll with no end
+flag. It may take a single pending completion only when its maximum age
+is under 14 ms. This leaves at least 16 ms for ISP readout under the
+measured 30–40 ms frame period assumption. Otherwise it discards stale
+flags and waits for a fresh end. A late poll never becomes the assumed
+completion time. If another end is pending after ISP readout, the preview
+fails closed. Revalidate these assumptions before changing sensor mode.
+The NV12 view expires at the next fetch or stop. Never retain frames in
+UI callbacks.
 
 Run micropython/scan_timing.py via the development console on the same
 stationary setup, with public QR input. Each row reports start latency,
@@ -143,3 +154,90 @@ seconds and the other 7.139. The combined 12-frame timing sample had
 work. Capture and decoding together reached 9.91 fps without LCD writes.
 The fully painted loop ran at 3.78 fps. This is independent of the
 fragment progress UI's repaint throttle.
+
+### Sustained scanner benchmark
+
+The framebuffer helper defaults to 5 fps to exercise Sparrow's default
+200 ms animation period. For comparison with earlier runs specify
+`--fps 3`. Use the public UR PSBT at scale 11 and horizontal offset -128.
+Run `micropython/scan_rate.py` on the development console. After eight
+warm-up frames it measures three consecutive windows of 50 camera reads
+and QR attempts. A change counts a successful payload different from
+the previous success within that window, including the first hit.
+This measures the optical loop without LCD, fountain decoding or routing.
+Follow with `optical_scan_gate.py` to verify real transaction reconstruction.
+
+Baseline c0b5dd0 returned 150/150 hits in 15.027 seconds (9.98 fps).
+Three ScanView runs took 4.213, 5.271 and 4.035 seconds including startup.
+
+With continuous capture and aligned word sampling, the same benchmark
+returned 124/150 hits in 7.944 seconds (18.88 attempts/s). ScanView took
+3.964, 3.420 and 3.888 seconds with matching fixture hashes. The discarded
+prototype using pending ends sometimes failed during ISP readout.
+
+The Pico's live NV12 path uses `qr.decode_preview`. A success permits
+fast-only reads on the next two consecutive preview frames. A third
+consecutive miss gets the full-resolution fallback, as do startup, frame
+gaps and non-camera inputs. `qr.decode` retains unconditional fallback.
+This avoids spending ~100 ms retrying a torn QR during a symbol change.
+Two runs with the 5 fps fixture produced 293/300 hits in 10.923 seconds
+(27.46 attempts/s, 26.82 successful reads/s including repeats). Individual
+50-frame windows ranged from 24.05 to 30.01 attempts/s. Three full
+ScanView runs took 3.799, 3.855 and 3.855 seconds and matched the public
+PSBT digest. These rates exclude progress and LCD work. The ScanView
+times include both.
+
+The optical gate also reports `@@SCAN_RATE` for multipart input. Count
+attempts at the original decoder's add_image boundary. Compute the rate
+from N−1 intervals between N calls, including camera waits, buttons,
+progress, intervening preview writes, misses and duplicate frames.
+The paints counter covers full preview redraws only. The separate
+ScanView time includes startup, teardown and routing. Check both metrics
+and the reconstructed payload. High attempt rates can include many
+repeated reads of the same symbol.
+
+For UR PSBT images only, the decoder remembers the most recent fragment
+that the original parser accepted as PART_COMPLETE. An exact byte repeat
+returns the same status without repeating Bytewords, CBOR and fountain
+processing. A different payload goes through the parser. Rejected data
+is never cached. Scan teardown drops the cached reference on every exit,
+including cancellation and exceptions. No camera view is kept.
+
+### Full-size Pico results after scheduling changes
+
+On 2026-12-30 the RAM-only full-pico-autostart build had SHA256
+`72eb99162e467fd3b7f7d0fca5250dc8b7e6c5456fb9ebef69a4d9537a84d99c`.
+The on-screen fixture was the same public 12-part UR PSBT with 12
+additional fountain frames, scale 11 and horizontal offset −128. Only
+the playback rate changed between sets. Application FPS below pools
+first-to-last attempt intervals across runs. Total time covers entry
+through routing. No physical input was required.
+
+| Source FPS | Runs | App attempts/s | Runs ≥20 FPS | Median total | Total range |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 3 | 23.59 | 3 | 7.064 s | 6.532–7.088 s |
+| 5 | 13 | 23.79 | 13 | 3.929 s | 3.754–4.335 s |
+| 6 | 5 | 21.41 | 4 | 3.264 s | 3.054–5.097 s |
+| 10 | 5 | 17.62 | 1 | 2.955 s | 2.556–3.021 s |
+
+At 5 fps, the app made 20.67–26.62 attempts/s and painted one or two
+full camera images per transaction plus progress updates. The source
+changed only five times per second. The higher attempt rate gives
+multiple chances to see each fragment. LCD refresh is still synchronous.
+At 10 fps the app received fresh fragments faster despite making fewer
+attempts per second. This setup does not establish a universal 20 fps
+floor or predict results on different phones, displays or QR densities.
+
+Two separate 150-frame acquisition and QR runs at 5 fps took 10.155 s
+combined. There were 250 hits including duplicates (29.54 attempts/s,
+24.62 successful reads/s). A fixed public address at scale 13, offset
+−145 gave 150/150 hits and three correct routes in 1.211, 1.185 and
+1.174 seconds. Native aligned and unaligned QR tests, explicit dependency
+failure cleanup and four screensaver cycles passed on this board.
+
+A separate 5 fps endurance run extended scan_rate.py to 30 consecutive
+50-frame windows. It took 50.011 s and returned 1,468 hits in 1,500
+attempts, including repeats. The 5 fps row combines the initial ten
+scans with three more after this run. All 26 animated tests matched
+the expected PSBT SHA256 prefix, one input, two outputs and destination
+view. This checks parsing and routing of public data only.

@@ -124,7 +124,7 @@ def run_case(name, show, expect, timeout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('cases', nargs='*')
-    ap.add_argument('--fps', type=float, default=6)
+    ap.add_argument('--fps', type=float, default=5)
     ap.add_argument('--fragment', type=int, default=60)
     ap.add_argument('--timeout', type=int, default=60)
     ap.add_argument(

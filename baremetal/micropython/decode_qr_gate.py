@@ -40,13 +40,36 @@ assert invalid.get_wallet_descriptor() is None
 invalid_words = DecodeQR()
 assert invalid_words.add_data('unknown public text') == DecodeQRStatus.INVALID
 assert not invalid_words.is_complete and invalid_words.qr_type == 'seed__mnemonic'
-for payload in ['ur:bytes/abcd', 'cHNidP8=']:
-    try:
-        DecodeQR().add_data(payload)
-    except FeatureUnavailable:
-        pass
-    else:
-        raise AssertionError('missing model dependency hidden')
+# Both dependencies are present on current builds. Malformed input must
+# stay incomplete. Test missing dependencies separately with a scoped fault.
+for payload, expected in [
+    ('ur:bytes/abcd', DecodeQRStatus.PART_EXISTING),
+    ('cHNidP8=', DecodeQRStatus.INVALID),
+]:
+    malformed = DecodeQR()
+    assert malformed.add_data(payload) == expected and not malformed.is_complete
+from seedsigner_port import decode_qr as model
+
+original_dependency = model._dependency
+
+
+def unavailable(module, attribute=None):
+    if module in ('seedsigner.helpers.ur2.ur_decoder', 'seedsigner.models.psbt_framing'):
+        raise FeatureUnavailable(module)
+    return original_dependency(module, attribute)
+
+
+try:
+    model._dependency = unavailable
+    for payload in ['ur:bytes/abcd', 'cHNidP8=']:
+        try:
+            DecodeQR().add_data(payload)
+        except FeatureUnavailable:
+            pass
+        else:
+            raise AssertionError('missing model dependency hidden')
+finally:
+    model._dependency = original_dependency
 assert base64.b64encode(b'') == b''
 assert base64.b64decode(b'') == b''
 assert base64.b64encode(b'f') == b'Zg=='
@@ -207,6 +230,8 @@ for mode in ('complete', 'back', 'dependency-error'):
         decoder, camera=source, preview=preview, buttons=Input(mode == 'back')
     )
     try:
+        if mode == 'dependency-error':
+            model._dependency = unavailable
         result = screen.run()
         assert mode != 'dependency-error'
         if mode == 'complete':
@@ -220,6 +245,8 @@ for mode in ('complete', 'back', 'dependency-error'):
             assert result is False and not decoder.is_complete and preview.frames == 1
     except FeatureUnavailable:
         assert mode == 'dependency-error'
+    finally:
+        model._dependency = original_dependency
     assert not source.active and source.stops == 1
     del screen, source, preview, decoder
     gc.collect()

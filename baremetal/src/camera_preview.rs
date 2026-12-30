@@ -6,6 +6,7 @@ use alloc::boxed::Box;
 use core::sync::atomic::{AtomicBool, Ordering};
 static ACTIVE: AtomicBool = AtomicBool::new(false);
 static mut SESSION: Option<Box<super::isp_3a::Feedback>> = None;
+static mut LAST_QR_HIT: Option<u64> = None;
 static mut FIRST: bool = false;
 pub fn active() -> bool {
     ACTIVE.load(Ordering::Acquire)
@@ -55,7 +56,9 @@ pub extern "C" fn bm_camera_preview(op: u32) -> i32 {
                 // Only the two RAW slots are active while the app borrows NV12.
                 // ISP output is not rewritten until the next preview request.
                 #[cfg(feature="full-pico-lcd")]
-                state.arm_preview()?;
+                state.arm_preview(LAST_QR_HIT.is_some_and(|hit| {
+                    super::cpu::counter().wrapping_sub(hit) < 24 * 200_000
+                }))?;
                 Ok(())
             });
             if result.is_err() {
@@ -76,6 +79,12 @@ pub extern "C" fn bm_camera_preview(op: u32) -> i32 {
                 .as_ref()
                 .map_or(0, |s| s.index as i32 + 1)
         },
+        // Foreground QR consumer only. Expire on a stall or teardown.
+        #[cfg(feature="full-pico-lcd")]
+        5 if active() => {
+            unsafe { LAST_QR_HIT = Some(super::cpu::counter()); }
+            0
+        }
         _ => -1,
     }
 }
@@ -84,6 +93,7 @@ fn stop() {
         let _ = super::camera::stop_stream();
     });
     unsafe {
+        LAST_QR_HIT = None;
         SESSION = None;
         FIRST = false;
     }

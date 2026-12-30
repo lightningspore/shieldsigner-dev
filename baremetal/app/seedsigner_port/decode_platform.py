@@ -102,4 +102,6 @@ def extract(image, is_binary=False):
         return None
     if len(image) not in (640 * 480, 640 * 480 * 3 // 2):
         raise ValueError('Expected640x480 luma or NV12 camera frame')
-    return dependency('qr').decode(image[: 640 * 480], 640, 480)
+    reader = dependency('qr')
+    decode = reader.decode_preview if len(image) == 640 * 480 * 3 // 2 else reader.decode
+    return decode(image[: 640 * 480], 640, 480)

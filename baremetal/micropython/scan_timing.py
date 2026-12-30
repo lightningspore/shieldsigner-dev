@@ -3,6 +3,9 @@
 import camera, display, gc, qr, time, ui
 
 ui.init()
+ui.overlays(0, 0)
+ui.overlays(5)
+ui.overlays(2)
 camera.init()
 print('@@PANEL', display.WIDTH, display.status()['spi_divisor'])
 for mode in ('camera', 'decode', 'preview', 'both'):
@@ -20,7 +23,7 @@ for mode in ('camera', 'decode', 'preview', 'both'):
             a = time.ticks_ms()
             frame = camera.next_preview()
             b = time.ticks_ms()
-            hit = qr.decode(frame[:307200], 640, 480) if decode else None
+            hit = qr.decode_preview(frame[:307200], 640, 480) if decode else None
             c = time.ticks_ms()
             if show:
                 ui.scan_frame(frame)
@@ -31,6 +34,7 @@ for mode in ('camera', 'decode', 'preview', 'both'):
         camera.stop_preview()
         if show:
             ui.scan_end()
+            assert not ui.scan_state()['active']
     totals = [sum(row[j] for row in samples[1:]) for j in range(4)]
     print('@@TIMING', mode, 'start', ready - start, 'first', samples[0], '12x_ms_hits', totals)
 print('@@PASS scan-timing')

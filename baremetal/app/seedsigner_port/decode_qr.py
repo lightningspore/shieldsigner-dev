@@ -75,9 +75,15 @@ class DecodeQR:
 
     def add_image(self, image):
         data = DecodeQR.extract_qr_data(image, is_binary=True)
-        if data == None:
+        if data is None:
             return DecodeQRStatus.FALSE
-        return self.add_data(data)
+        if self.qr_type == QRType.PSBT__UR2 and data == getattr(self, '_last_psbt_part', None):
+            return DecodeQRStatus.PART_COMPLETE
+        self._last_psbt_part = None
+        status = self.add_data(data)
+        if self.qr_type == QRType.PSBT__UR2 and status == DecodeQRStatus.PART_COMPLETE:
+            self._last_psbt_part = data
+        return status
 
     def add_data(self, data):
         if data == None:

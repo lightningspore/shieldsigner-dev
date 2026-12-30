@@ -17,6 +17,31 @@ from seedsigner_port.settings_schema import SettingsConstants
 source = root.parent / 'dist/firmware/sources/lvgl/application/src/seedsigner/models/decode_qr.py'
 
 
+class CameraRepeatTests(unittest.TestCase):
+    def test_only_accepted_psbt_fragment_reuses_result(self):
+        from unittest.mock import patch
+
+        d = port.DecodeQR()
+        d.qr_type = QRType.PSBT__UR2
+        status = port.DecodeQRStatus
+        parsed = []
+
+        def parse(data):
+            parsed.append(data)
+            return status.PART_EXISTING if data == b'bad' else status.PART_COMPLETE
+
+        d.add_data = parse
+        with patch.object(port.DecodeQR, 'extract_qr_data', side_effect=lambda v, **kw: v):
+            for data in (b'a', None, b'a', b'b', b'bad', b'bad', b'b'):
+                d.add_image(data)
+            self.assertEqual(parsed, [b'a', b'b', b'bad', b'bad', b'b'])
+            d.qr_type = QRType.BYTES__UR
+            d.add_image(b'b')
+            d.add_image(b'b')
+            self.assertEqual(parsed[-3:], [b'b', b'b', b'b'])
+            self.assertIsNone(d._last_psbt_part)
+
+
 class ModelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

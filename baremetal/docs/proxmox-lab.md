@@ -434,3 +434,13 @@ cases including full-resolution fallback. At 3 fps and offset -128,
 three runs without progress logging took 5.470, 17.207 and 8.371 seconds.
 One earlier trial during position testing took 42.342 seconds.
 All 14 scan results checked across the late trials matched the fixture.
+
+### Sustained QR tests
+
+The [full-size Pico results](app/scan.md#full-size-pico-results-after-scheduling-changes)
+record the measured RAM build, source cadence, end-to-end timings and
+optical loop rate. Use `bench_fb.py` with `--scale 11 --offset -128 --fps 5`
+for new comparisons. The 3 fps rate above reproduces the earlier runs.
+Run the public optical gate repeatedly and check the transaction hash
+and route in each completed serial log. Keep the VT active throughout a
+set. Changing the display or fixture during a run invalidates the timing.

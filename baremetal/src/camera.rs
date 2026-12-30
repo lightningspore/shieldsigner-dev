@@ -408,46 +408,62 @@ pub fn next_stream_raw(lines:u32,gain:u32)->Result<usize,&'static str>{
     result
 }
 
-
-/// Overlap sensor settling with decoding the previous ISP output.
+/// Leave the receiver running between preview requests. Only changes to
+/// sensor controls require a new settling interval.
 #[cfg(feature="full-pico-lcd")]
-pub fn arm_stream_raw(lines: u32, gain: u32) -> Result<u64, &'static str> {
+pub fn arm_stream_raw(lines: u32, gain: u32, first: bool) -> Result<u64, &'static str> {
     sc3336::apply_linear(lines, gain)?;
-    unsafe { receiver::resume_capture(); }
+    if first { unsafe { receiver::resume_capture(); } }
     Ok(super::cpu::counter())
 }
 
 #[cfg(feature="isp-3a-test")]
-pub fn finish_stream_raw(armed_at: u64) -> Result<usize, &'static str> {
-    // The measured sensor period is <40ms. Discard at least two periods
-    // after control submission, including any partial re-arm packet. Both
-    // completion bits can be sticky after a slow draw. Clear stale events,
-    // then accept only a single fresh end and stop before ISP reads RAW.
+pub fn finish_stream_raw(armed_at: Option<u64>, earliest: &mut Option<u64>) -> Result<usize, &'static str> {
     let start = super::cpu::counter();
-    let mut settled = false;
-    let result = loop {
+    // Two frame ends can be sticky after a slow consumer. Never guess
+    // which slot is newer. Also discard all frames during control settling.
+    // The measured mode has a minimum 30 ms period. Reuse a single
+    // pending end only if its oldest possible age is below 14 ms. The
+    // remaining >=16 ms is reserved for ISP readout. Never infer the
+    // end time from a late poll, which would accumulate timing error.
+    const PERIOD: u64 = 30_000 * 24;
+    const MAX_AGE: u64 = 14_000 * 24;
+    let mut lower = earliest.take().map(|end| end.wrapping_add(PERIOD));
+    if armed_at.is_some() { lower = None; }
+    loop {
         #[cfg(feature="usb-console")]
         super::usb::poll();
         #[cfg(feature="runtime-board")]
-        if super::runtime::interrupt_pending() { break Err("preview-interrupted"); }
+        if super::runtime::interrupt_pending() { return Err("preview-interrupted"); }
         let now = super::cpu::counter();
-        if now.wrapping_sub(start) > 24_000_000 { break Err("preview-raw-timeout"); }
+        if now.wrapping_sub(start) > 24_000_000 { return Err("preview-raw-timeout"); }
         let status = receiver::status();
-        if !settled {
-            if now.wrapping_sub(armed_at) < 1_920_000 { continue; }
-            receiver::acknowledge(status);
-            settled = true;
-            continue;
-        }
-        match receiver::completed_buffer(status) {
-            Ok(Some(buffer)) => {
-                receiver::acknowledge(status);
-                break Ok(BUFFERS[buffer]);
+        if armed_at.is_some_and(|at| now.wrapping_sub(at) < 24 * 80_000) { continue; }
+        if let Some(bound) = lower {
+            if status & receiver::FRAME_END == 0 {
+                receiver::completed_buffer(status)?;
+                lower = Some(now.max(bound));
+                continue;
             }
-            Err(e) => break Err(e),
-            Ok(None) => {}
+            if now.wrapping_sub(bound) < MAX_AGE {
+                if let Some(buffer) = receiver::completed_buffer(status)? {
+                    receiver::acknowledge(status);
+                    *earliest = Some(bound);
+                    return Ok(BUFFERS[buffer]);
+                }
+            }
         }
-    };
-    receiver::stop();
-    result
+        receiver::acknowledge(status);
+        lower = Some(now);
+    }
+}
+
+#[cfg(feature="isp-3a-test")]
+pub fn check_stream_raw() -> Result<(), &'static str> {
+    // The next end releases the slot being read back to the receiver.
+    // Discard the result if the ISP missed its ownership window.
+    if receiver::completed_buffer(receiver::status())?.is_some() {
+        return Err("preview-isp-overrun");
+    }
+    Ok(())
 }

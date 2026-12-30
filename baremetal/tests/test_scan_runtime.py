@@ -113,8 +113,10 @@ class ScanRuntimeTest(unittest.TestCase):
 
         source = Source()
         screen, preview = self.screen(source, [S.COMPLETE], stop)
+        screen.decoder._last_psbt_part = b'public fragment'
         with self.assertRaises(KeyboardInterrupt):
             screen.run()
+        self.assertIsNone(screen.decoder._last_psbt_part)
         self.assertEqual(source.stops, 1)
         self.assertFalse(preview.active)
 
@@ -185,9 +187,18 @@ class ScheduledScanTest(unittest.TestCase):
         preview.set_value(1)
         self.assertEqual(events[-1], ('status', 10, 1, True))
         self.assertNotIn(('paint', b'part'), events)
-        now = 400
-        preview.show(b'next')
+        now = 320
+        preview.decoder.percent = 20
+        preview.show(b'advance')
         preview.set_value(1)
+        self.assertEqual(events[-1], ('status', 20, 1, True))
+        now = 400
+        preview.show(b'repeat')
+        preview.set_value(2)
+        self.assertNotIn(('paint', b'repeat'), events)
+        now = 920
+        preview.show(b'next')
+        preview.set_value(2)
         self.assertEqual(events[-1], ('paint', b'next'))
         preview.show(b'complete')
         preview.close()

@@ -211,6 +211,18 @@ for cls in classes:
             '_opencv_available_desktop': 'return False',
             '_extract_qr_data_opencv': "raise FeatureUnavailable('OpenCV is replaced by native ZXing')",
             'extract_qr_data': 'return _extract(image,is_binary)',
+            'add_image': '''
+data=DecodeQR.extract_qr_data(image,is_binary=True)
+if data is None:
+    return DecodeQRStatus.FALSE
+if self.qr_type==QRType.PSBT__UR2 and data==getattr(self,'_last_psbt_part',None):
+    return DecodeQRStatus.PART_COMPLETE
+self._last_psbt_part=None
+status=self.add_data(data)
+if self.qr_type==QRType.PSBT__UR2 and status==DecodeQRStatus.PART_COMPLETE:
+    self._last_psbt_part=data
+return status
+''',
         }
         for method in cls.body:
             if isinstance(method, ast.FunctionDef) and method.name in policy:
@@ -267,6 +279,7 @@ receipt = {
         'Remove logger payload calls; JSON decode exception spelling normalized',
         'Base43 uses reversed(v) and a list reverse buffer; original byte algorithm unchanged',
         'Replace legacy image probes/extraction with existing native ZXing API',
+        'Reuse the original PART_COMPLETE response for exact repeats of the last accepted UR PSBT camera fragment',
     ],
     'outputSha256': hashlib.sha256(out.read_bytes()).hexdigest(),
     'base64': {

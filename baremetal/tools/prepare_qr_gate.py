@@ -41,6 +41,10 @@ def check(rows,payload,rotate=False,invert=False):
         dest=(row+(480-width)//2)*640+left
         full[dest:dest+width]=image[row*width:(row+1)*width]
     assert qr.decode(full,640,480)==payload
+    if rotate or invert:
+        # Offset one byte to exercise unaligned luma and non-DMA fallback.
+        shifted=memoryview(bytearray(1)+full)[1:]
+        assert qr.decode_preview(shifted,640,480)==payload
     after=camera.settings()['rust_heap_bytes']
     print('@@QR_FIXTURE',len(payload),rotate,invert,(time.ticks_ms()-start)&0xffffffff,before,after)
     if steady is None:steady=after

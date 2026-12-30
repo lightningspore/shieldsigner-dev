@@ -23,6 +23,7 @@ pub struct Feedback {
     address: usize,
     pub index: u32,
     armed_at: Option<u64>,
+    earliest_end: Option<u64>,
 }
 impl Feedback {
     pub fn new(stats_address: usize, frame_us: u64) -> Result<Self, &'static str> {
@@ -114,6 +115,7 @@ impl Feedback {
             address: stats_address,
             index: 0,
             armed_at: None,
+            earliest_end: None,
         })
     }
     pub fn consume(&mut self) -> Result<(), &'static str> {
@@ -235,19 +237,31 @@ impl Feedback {
         }
     }
     #[cfg(feature="full-pico-lcd")]
-    pub fn arm_preview(&mut self) -> Result<(), &'static str> {
+    pub fn arm_preview(&mut self, hold_exposure: bool) -> Result<(), &'static str> {
+        // While reading a live symbol, keep the actual latched exposure.
+        // The feedback loop still runs and AWB remains independent.
+        if hold_exposure && self.earliest_end.is_some() {
+            self.next_record = self.current_record;
+            return Ok(());
+        }
         let controls = iq::sensor_submission::linear_controls(&self.next_record);
+        let old = iq::sensor_submission::linear_controls(&self.current_record);
+        if self.earliest_end.is_some() && controls.coarse_integration_time == old.coarse_integration_time
+            && controls.analogue_gain_code == old.analogue_gain_code {
+            return Ok(());
+        }
         self.armed_at = Some(super::camera::arm_stream_raw(
             controls.coarse_integration_time,
             controls.analogue_gain_code,
+            self.earliest_end.is_none(),
         )?);
         Ok(())
     }
     pub fn advance(&mut self, streaming: bool) -> Result<(), &'static str> {
         let controls = iq::sensor_submission::linear_controls(&self.next_record);
         super::isp::stage_gains(&self.active_parameters, &self.next_parameters)?;
-        let raw = if let Some(start) = self.armed_at.take() {
-            super::camera::finish_stream_raw(start)?
+        let raw = if self.armed_at.is_some() || self.earliest_end.is_some() {
+            super::camera::finish_stream_raw(self.armed_at.take(), &mut self.earliest_end)?
         } else if streaming {
             super::camera::next_stream_raw(
                 controls.coarse_integration_time,
@@ -260,6 +274,7 @@ impl Feedback {
             )?
         };
         self.address = super::isp::next_frame(raw, self.index + 1, self.index)?;
+        if self.earliest_end.is_some() { super::camera::check_stream_raw()?; }
         self.measured_sdk = self.active_sdk;
         self.active_sdk = self.next_sdk;
         self.parameters = self.active_parameters;

@@ -273,3 +273,59 @@ error. A simulated cancellation during transfer drained the SPI FIFO,
 restored peripheral state and cleared the framebuffer shadow. The tests
 observe memory and controller state. Physical panel pixels and electrical
 margin require separate verification.
+
+### Paired optical benchmark on the mounted Pico
+
+On 2026-12-30 the [paired gate](../proxmox-lab.md#paired-preview-benchmark)
+alternated the synchronous fallback and DMA on one running full Pico.
+Each playback rate used six pairs in alternating order (AB, BA, repeated
+three times). The same public 24-frame UR PSBT loop ran continuously
+at scale 11 and offset −128 on tty8. The camera position stayed fixed.
+The starting fragment varied. Each scan stopped at the seed selection
+route without signing. The fallback uses a Python forwarding object for
+the synchronous UI calls. It exercises the older scheduling policy, so
+these figures compare both scheduling and transfer method.
+
+| QR FPS | Preview | Attempts/s | Runs ≥20/s | Full paints/s | Median total | Total range |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| 5 | Sync | 22.77 | 6/6 | 0.42 | 3888 ms | 3821–4723 ms |
+| 5 | DMA | 21.55 | 3/6 | 5.80 | 3926.5 ms | 3830–4989 ms |
+| 6 | Sync | 21.40 | 6/6 | 0.55 | 3220.5 ms | 3054–4160 ms |
+| 6 | DMA | 20.02 | 3/6 | 6.16 | 3020.5 ms | 2988–3322 ms |
+| 10 | Sync | 18.03 | 2/6 | 0.91 | 3354 ms | 2889–4055 ms |
+| 10 | DMA | 17.74 | 3/6 | 5.63 | 3161 ms | 2392–4499 ms |
+| 12 | Sync | 15.60 | 0/6 | 0.95 | 3089 ms | 2528–7323 ms |
+| 12 | DMA | 18.77 | 1/6 | 6.15 | 3110 ms | 2356–3194 ms |
+
+All 48 scans matched the expected public digest prefix, one input,
+two outputs and PSBTSelectSeedView. The 24 DMA scans completed 294
+full preview transfers (counter 63 to 357), with no pending restore,
+busy state or controller error at exit. The 24 fallback scans painted
+40 full frames without advancing the DMA counter. Rates pool the
+first-to-last attempt intervals. Full paints/s is an approximation
+over that window and excludes partial progress-only updates.
+
+For this fixture, try 6 FPS for a responsive demonstration. It gave
+the lowest DMA median and all six scans finished within 3.4 seconds.
+The small sample and varying start phase limit comparisons between
+nearby medians. The clearest gain from DMA was sustained preview
+updates. No DMA set consistently reached 20 decoder attempts/s.
+At 10 MHz, even the pixel data alone for a 320×240 RGB565 frame
+takes 122.88 ms to send, so 20 full LCD updates/s cannot be achieved
+by overlapping transfers alone.
+
+### Optical check with the touchscreen menu visible
+
+A separate pass used the [touchscreen demo](../proxmox-lab.md#touchscreen-qr-demo)
+with the controls rotated 270° clockwise. Each sample was selected at
+launch. The mounted camera read both animated PSBTs at 5 FPS, reaching
+seed selection in 4298 ms and 3299 ms respectively. The digest prefixes
+were `866d61b13e2a65d7` and `03ce7129507c2bfc`. Each had one input
+and two outputs. Both used DMA, completing another 29 transfers.
+
+At Large size the testnet address matched demo_fixtures.address() and
+reached address verification in 1176 ms. Both numeric SeedQRs reached
+seed finalization (1443 ms for 12 words and 1406 ms for 24). Each full
+word list matched its public test vector. Tools → Text QR Code → Decode
+QR code returned the exact string `SHIELDSIGNER TEXT QR 1`. This was
+a single optical check per sample, with no touch input required.

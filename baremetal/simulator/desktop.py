@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import time
+import sys
 
 OUT = Path(__file__).resolve().parents[1] / 'build/desktop'
 HOME = ['Scan', 'Seeds', 'Tools', 'Settings']
@@ -70,6 +71,31 @@ def scenarios():
         yield page.lower(), page, [18], 1
 
 
+def sample_frame(rows):
+    # Keep modules aligned with the 2:1 preview downsample.
+    scale = 2 * (192 // len(rows))
+    side = scale * len(rows)
+    left = (640 - side) // 4 * 2
+    top = (480 - side) // 4 * 2
+    frame = bytearray(b'\x80' * 460800)
+    for i, row in enumerate(rows):
+        line = b''.join((b'\x10' if cell == '1' else b'\xeb') * scale for cell in row)
+        for y in range(scale):
+            start = (top + i * scale + y) * 640 + left
+            frame[start : start + len(line)] = line
+    return bytes(frame)
+
+
+TARGET = (OUT.parents[1] / 'tools/bench-qr.txt').read_text().splitlines()
+
+
+def preview(ui):
+    frame = sample_frame(TARGET)
+    ui.call('scan_begin', b'Scan QR')
+    ui.call('scan_frame', frame, C.c_size_t(len(frame)))
+    ui.call('scan_status', 37, 1, 1)
+
+
 def exercise(ui):
     hashes = {}
     for name, page, keys, index in scenarios():
@@ -82,9 +108,24 @@ def exercise(ui):
         hashes[name] = hashlib.sha256(raw).hexdigest()
         if ui.key(10) != (1, index):
             raise RuntimeError(name + ' wrong selection')
+    preview(ui)
+    raw = ui.frame()
+    image(raw).save(OUT / 'preview.png')
+    hashes['preview'] = hashlib.sha256(raw).hexdigest()
+    ui.call('scan_end')
     if len(set(hashes.values())) != len(hashes):
         raise RuntimeError('Repeated screen')
     return hashes
+
+
+def scan_frames(index):
+    sys.path.insert(0, str(OUT.parents[1] / 'tools'))
+    try:
+        from bench_fixtures import grids
+    finally:
+        sys.path.pop(0)
+    case = ('seedqr', 'ur-psbt', 'address')[index]
+    return [sample_frame(grid.splitlines()) for grid in grids(case, 30)]
 
 
 def interactive(ui):
@@ -107,7 +148,8 @@ def interactive(ui):
     page = 'Home'
     ui.render(page)
     frames = -1
-    note = 'Arrows • Enter • Esc home • S screenshot'
+    help_text = 'Arrows • Enter • Esc home • S screenshot'
+    note = help_text
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -118,10 +160,17 @@ def interactive(ui):
                 path = OUT / ('shot-%d.png' % time.time_ns())
                 image(ui.frame()).save(path)
                 note = path.name
+            elif page == 'Preview':
+                ui.call('scan_end')
+                page = 'Home'
+                note = help_text
+                ui.render(page)
             elif event.key == pg.K_ESCAPE:
+                note = help_text
                 page = 'Home'
                 ui.render(page)
             elif event.key in mapping:
+                note = help_text
                 selected = ui.key(mapping[event.key])
                 if selected:
                     kind, index = selected
@@ -129,15 +178,31 @@ def interactive(ui):
                         page = HOME[index]
                         ui.render(page)
                     elif kind == 1 and page in MENUS and 0 <= index < len(MENUS[page]):
+                        if page == 'Scan':
+                            page = 'Preview'
+                            sequence = scan_frames(index)
+                            ui.call('scan_begin', b'Scan QR')
+                            next_frame = 0
+                            position = 0
+                            note = 'Public sample • Any key to return'
+                            continue
                         note = 'Preview only • ' + MENUS[page][index] + ' • Esc home'
                     else:
                         page = 'Home'
                         ui.render(page)
+        if page == 'Preview' and time.monotonic() >= next_frame:
+            sample = sequence[position]
+            ui.call('scan_frame', sample, C.c_size_t(len(sample)))
+            position += 1
+            if len(sequence) > 1:
+                ui.call('scan_status', 100 * position // len(sequence), 1, 1)
+            position %= len(sequence)
+            next_frame = time.monotonic() + 1 / 6 if len(sequence) > 1 else float('inf')
         ui.call('tick')
         current = ui.lib.bm_nativeui_stat(0)
         if current != frames:
             rgb = pg.image.frombytes(image(ui.frame()).tobytes(), (320, 240), 'RGB')
-            pg.transform.scale(rgb, window.get_size(), window)
+            pg.transform.scale(rgb.convert(), window.get_size(), window)
             pg.display.flip()
             frames = current
         pg.display.set_caption('ShieldSigner  /  UI simulator  /  ' + page + '    ' + note)
@@ -148,6 +213,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     if parser.parse_args().check:
-        print(json.dumps(exercise(Native()), indent=2))
+        actual = exercise(Native())
+        print(json.dumps(actual, indent=2))
+        baseline = json.loads(Path(__file__).with_name('frames.json').read_text())
+        if actual != baseline:
+            changed = [
+                k for k in actual.keys() | baseline.keys() if actual.get(k) != baseline.get(k)
+            ]
+            raise SystemExit(
+                'Review changed frames in build/desktop: ' + ', '.join(sorted(changed))
+            )
     else:
         interactive(Native())

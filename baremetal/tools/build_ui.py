@@ -37,6 +37,7 @@ link = patched / 'third_party/lvgl'
 if not link.exists():
     link.symlink_to(sources / 'lvgl', target_is_directory=True)
 patches = sorted((repo / 'firmware/lvgl-app/patches').glob('*.patch'))
+patches.append(root / 'patches/landscape.patch')
 for patch in patches:
     subprocess.run(
         ['git', 'apply', '--check', '--unsafe-paths', '--directory=' + str(patched), str(patch)],
@@ -159,6 +160,20 @@ def compile_one(source):
 with ThreadPoolExecutor(max_workers=4) as pool:
     built = list(pool.map(compile_one, sorted(c + cpp)))
 if desktop:
+    preview = out / 'libpreview.a'
+    subprocess.run(
+        [
+            'rustc',
+            '--edition=2021',
+            '--crate-type=staticlib',
+            '-O',
+            str(root / 'simulator/preview.rs'),
+            '-o',
+            str(preview),
+        ],
+        check=True,
+    )
+    built.append(preview)
     library = out / 'libsignerui.so'
     subprocess.run([cxx, '-shared', '-o', str(library), *map(str, built)], check=True)
     print(library)

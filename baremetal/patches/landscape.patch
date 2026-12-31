@@ -1,0 +1,79 @@
+--- a/components/seedsigner/components.cpp
++++ b/components/seedsigner/components.cpp
+@@ -159,7 +159,7 @@
+     lv_obj_t* btn = lv_button_create(lv_parent);
+     lv_obj_set_size(btn, TOP_NAV_BUTTON_SIZE, TOP_NAV_BUTTON_SIZE);
+     lv_obj_align(btn, align, x_ofs, 0);
+-    lv_obj_set_style_bg_color(btn, lv_color_hex(BUTTON_BACKGROUND_COLOR), LV_PART_MAIN);
++    lv_obj_set_style_bg_color(btn, lv_color_hex(active_profile().width == 320 ? 0x182534 : BUTTON_BACKGROUND_COLOR), LV_PART_MAIN);
+     reset_button_chrome(btn);
+     lv_obj_set_style_bg_color(btn, lv_color_hex(ACCENT_COLOR), LV_PART_MAIN | LV_STATE_FOCUSED);
+     lv_obj_set_style_bg_color(btn, lv_color_hex(ACCENT_COLOR), LV_PART_MAIN | LV_STATE_FOCUS_KEY);
+@@ -515,7 +515,7 @@
+     if (active) {
+         lv_obj_set_style_bg_color(lv_button, grid_active_color(lv_button, lv_color_hex(ACCENT_COLOR)), 0);
+     } else {
+-        lv_obj_set_style_bg_color(lv_button, lv_color_hex(BUTTON_BACKGROUND_COLOR), 0);
++        lv_obj_set_style_bg_color(lv_button, lv_color_hex(active_profile().width == 320 ? 0x182534 : BUTTON_BACKGROUND_COLOR), 0);
+     }
+
+     // Inline-icon buttons carry a state struct (see button_state_t); plain buttons
+--- a/components/seedsigner/screens/main_menu_screen.cpp
++++ b/components/seedsigner/screens/main_menu_screen.cpp
+@@ -76,6 +76,24 @@
+ using json = nlohmann::json;
+
+
++// The wide panel has room opposite the power button for a pixel shield.
++// Paint directly, so the mark never participates in layout or navigation.
++static void shield_mark(lv_event_t *event) {
++    static constexpr unsigned rows[] = {
++        0x070, 0x18c, 0x603, 0x401, 0x471, 0x471, 0x421, 0x222, 0x104, 0x088, 0x070
++    };
++    lv_draw_rect_dsc_t ink;
++    lv_draw_rect_dsc_init(&ink);
++    ink.bg_color = lv_color_hex(ACCENT_COLOR);
++    for (int y = 0; y < 11; ++y) {
++        for (int x = 0; x < 11; ++x) {
++            if (!(rows[y] & (0x400u >> x))) continue;
++            lv_area_t pixel{13+x*2, 13+y*2, 14+x*2, 14+y*2};
++            lv_draw_rect(lv_event_get_layer(event), &ink, &pixel);
++        }
++    }
++}
++
+ void main_menu_screen(void *ctx_json) {
+     // --- Config ---
+
+@@ -165,5 +183,18 @@
+         /*default_initial_index=*/0
+     );
+
++    if (active_profile().width == 320) {
++        for (auto *tile : buttons) {
++            lv_obj_set_style_radius(tile, 14, 0);
++            lv_obj_set_style_outline_width(tile, 1, 0);
++            lv_obj_set_style_outline_pad(tile, 0, 0);
++            lv_obj_set_style_outline_color(tile, lv_color_hex(0x384554), 0);
++        }
++        lv_obj_update_layout(screen.screen);
++        if (!screen.top_back_btn && screen.title_label &&
++            lv_obj_get_x(screen.title_label) >= 44 && !cfg["top_nav"].contains("icon")) {
++            lv_obj_add_event_cb(screen.screen, shield_mark, LV_EVENT_DRAW_POST, nullptr);
++        }
++    }
+     load_screen_and_cleanup_previous(screen.screen);
+ }
+--- a/components/seedsigner/screens/button_list_screen.cpp
++++ b/components/seedsigner/screens/button_list_screen.cpp
+@@ -146,5 +146,10 @@
+     // (cf. status screens, which pass NAV_INDEX_NONE.)
+     bind_screen_navigation(cfg, screen, cfg.value("read_first",false) ? NAV_INDEX_NONE : 0);
+
++    if (active_profile().width == 320) {
++        for (size_t i = 0; i < screen.button_list_count; ++i) {
++            lv_obj_set_style_radius(screen.button_list[i], 7, 0);
++        }
++    }
+     load_screen_and_cleanup_previous(screen.screen);
+ }

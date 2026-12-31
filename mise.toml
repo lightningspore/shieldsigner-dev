@@ -1691,9 +1691,14 @@ run = "uv run --python 3.13 python baremetal/tools/build_ui.py --desktop"
 [tasks."baremetal:desktop"]
 description = "Explore public 320x240 LVGL screens with the keyboard"
 depends = ["baremetal:desktop:build"]
-run = "uv run --python 3.13 --with pillow==11.3.0 --with pygame-ce python baremetal/simulator/desktop.py"
+run = "uv run --python 3.13 --with pillow==11.3.0 --with pygame-ce==2.5.9 --with segno --with urtypes --with embit python baremetal/simulator/desktop.py"
 
 [tasks."baremetal:desktop:check"]
 description = "Exercise Home and menu selection and export native RGB565 previews"
 depends = ["baremetal:desktop:build"]
 run = "uv run --python 3.13 --with pillow==11.3.0 python baremetal/simulator/desktop.py --check"
+
+[tasks."baremetal:desktop:hil"]
+description = "Interrupt a public full-Pico development session and compare startup, wake and native frames"
+depends = ["baremetal:desktop:build"]
+run = "uv run --python 3.13 --with pillow==11.3.0 --with pyserial python baremetal/simulator/compare.py --bench"

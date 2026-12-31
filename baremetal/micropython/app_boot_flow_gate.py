@@ -31,6 +31,9 @@ class StartupDriver:
             ui.key(10, True)
             ui.key(10, False)
         elif builder == 'main_menu_screen':
+            import hashlib
+
+            print('@@BOOT_HOME', hashlib.sha256(ui.framebuffer()).hexdigest())
             raise StopFlowBasedTest()
         else:
             raise StopFlowBasedTest()

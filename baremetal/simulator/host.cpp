@@ -21,4 +21,3 @@ extern "C" int bm_ui_flush(unsigned x, unsigned y, unsigned w, unsigned h,
 }
 extern "C" void bm_ui_fatal() { std::abort(); }
 extern "C" int bm_ui_dma(unsigned) { return -1; }
-extern "C" int bm_ui_scan_convert(const uint8_t *, size_t, uint8_t *, size_t) { return -1; }

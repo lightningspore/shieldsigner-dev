@@ -117,3 +117,5 @@ explicitly. The new hardware gate takes class-style arguments and ButtonOption
 objects through the real renderer and returns validated choice/back codes. See
 [../app/README.md](../app/README.md) and
 [../evidence/phase-12-screen-contracts.json](../evidence/phase-12-screen-contracts.json).
+
+See the [desktop simulator and hardware comparison](../simulator/README.md) for 320×240 development.

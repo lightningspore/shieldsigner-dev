@@ -329,3 +329,76 @@ seed finalization (1443 ms for 12 words and 1406 ms for 24). Each full
 word list matched its public test vector. Tools → Text QR Code → Decode
 QR code returned the exact string `SHIELDSIGNER TEXT QR 1`. This was
 a single optical check per sample, with no touch input required.
+
+### Full Pico SPI clock sweep
+
+The RAM-only full-pico-autostart image for this test had SHA256
+`2d1cbffa0cc1cb68cb30c966d614bf12cc9616e6acde8d797c5f6cab43b01177`.
+After `ui.init()`, `display.spi_limit(hz)` accepts a ceiling from
+10,000,000 through 15,000,000 Hz on the full Pico. It waits for any
+pending DMA transfer, then selects the smallest even divisor that keeps
+the clock within the requested ceiling. The return value is the computed
+rate in Hz. The next transfer programs the divider. The change affects
+commands, synchronous pixels and DMA pixels. Display initialization
+restores the 10 MHz ceiling. The PLL and pin drive settings are unchanged.
+
+The [ST7789V timing table, page 43](https://dl.espressif.com/dl/schematics/ST7789V_SPEC_V1.0.pdf#page=43)
+specifies a minimum 66 ns four-wire write cycle. The 15 MHz ceiling
+uses that as a reference. The exact fitted panel revision, physical
+clock waveform, setup and hold margins and visible pixel integrity
+remain unverified. The SPI interface is transmit only.
+
+Run [scan_spi_gate.py](../../micropython/scan_spi_gate.py) through the
+USB console. The 199.2 MHz source produced the following timings for
+12 full 320×240 DMA updates at each setting, including composition.
+
+| Ceiling | Divider | Calculated SPI | Full update |
+| ---: | ---: | ---: | ---: |
+| 10 MHz | 20 | 9.960 MHz | 133–134 ms |
+| 11.5 MHz | 18 | 11.067 MHz | 120–121 ms |
+| 12.5 MHz | 16 | 12.450 MHz | 108–109 ms |
+| 15 MHz | 14 | 14.229 MHz | 95–96 ms |
+| 10 MHz repeat | 20 | 9.960 MHz | 133–134 ms |
+
+All 61 transfers completed, including a clock change requested during
+the last transfer. Out-of-range requests were rejected.
+
+For the optical comparison use the public 6 FPS ur-psbt target above.
+Prepend the following lines to optical_scan_gate.py and alternate the
+limit between 10000000 and 15000000 in AB, BA pairs. Restore the
+10000000 limit after the scan. Both modes use DMA.
+
+```python
+CASE = 'ur-psbt'
+FORCE_SYNC = False
+import display, ui
+ui.init()
+print('@@CLOCK', display.spi_limit(15000000))
+```
+
+All 12 scans matched the expected transaction digest prefix, input and
+output counts and seed-selection route. Each set contains six runs.
+
+| SPI | Full paints | Paints/s | Attempts/s | Median routing time | Range |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 9.960 MHz | 68 | 6.06 | 20.33 | 3127.5 ms | 2921–3356 ms |
+| 14.229 MHz | 96 | 7.60 | 19.31 | 3238 ms | 2921–3922 ms |
+
+The higher clock gave about 25% more live preview updates per second.
+The data do not establish faster transaction completion. Keep 10 MHz
+as the startup ceiling pending a visual check on the assembled board.
+
+For sustained operation, run [scan_dma_soak.py](../../micropython/scan_dma_soak.py)
+with the same target, first as supplied and then with `SPI_LIMIT=15000000`
+prepended. This measures camera acquisition, decoding and preview with
+progress. It excludes transaction assembly and counts duplicate hits.
+
+| SPI | Frames | Elapsed | Hits | Attempts/s | Full paints | Paints/s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 9.960 MHz | 900 | 37.555 s | 743 | 23.96 | 226 | 6.02 |
+| 14.229 MHz | 900 | 40.121 s | 808 | 22.43 | 301 | 7.50 |
+
+Across the sweep, optical scans and sustained runs, the DMA counters
+ended at 752 submitted and 752 completed, with no error, busy flag
+or pending restore. The two sustained runs sampled different numbers
+of source fragments because they took different amounts of time.

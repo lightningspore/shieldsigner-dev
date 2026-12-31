@@ -91,4 +91,10 @@ Record passed and failed checks, skipped coverage, image SHA and target. Commit 
 
 For repeat runs, use the same bench transport for `settings_schema_gate.py`, `psbt_framing_gate.py`, `psbt_review_gate.py` (allow 160 seconds), `psbt_flow_gate.py`, `upstream_review_gate.py` and finally `settings_store_gate.py`. The store test changes RAM settings. Reload the clean autostart image afterward.
 
+### Follow-up build for Settings → Version
+
+Commit [577f565](https://github.com/lightningspore/shieldsigner-dev/commit/577f565e210badf1ddc67a968d8e72590e78bce3) uses `0.8.8-dev+3e877100` on the splash screen. Settings shows the same base version and application hash, plus the application commit time in UTC. The fork still labeled its controller B13 at this pin.
+
+The full-size Pico ran RAM image `dd1997218fbe46ff57131225d3685f562e1c1b6672d3779f556f9ab582168240`. All 174 bare-metal host tests passed. On the Pico, startup, screensaver recovery and nine desktop comparisons passed. The [Version test](../baremetal/micropython/settings_version_gate.py) selected the menu entry, matched the desktop framebuffer and returned to Settings with Back. The app was restarted. The transaction results above belong to the earlier image.
+
 **Remaining work** includes persistent settings migration, Linux image and locale builds, Linux device tests and physical SeedKeeper operations. The RAM build has smart-card interfaces disabled. These checks cover public fixtures only.

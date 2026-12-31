@@ -1,13 +1,17 @@
 # SPDX-License-Identifier: MIT
-"""Cross-compile the locked existing SeedSigner LVGL screen library, no Linux host."""
+"""Build the locked SeedSigner LVGL screen library for ARM or desktop simulation."""
 
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
 import shutil
+import argparse
 import subprocess
 
+parser = argparse.ArgumentParser()
+parser.add_argument('--desktop', action='store_true')
+desktop = parser.parse_args().desktop
 root = Path(__file__).resolve().parents[1]
 repo = root.parent
 cfg = json.loads((root / 'cxx-toolchain.json').read_text())
@@ -19,7 +23,7 @@ for name in ('application', 'screens', 'lvgl'):
         ['git', 'rev-parse', 'HEAD'], cwd=sources / name, text=True
     ).strip()
     assert actual == lock[name]['commit'], name + ' source pin changed'
-out = root / 'build/ui'
+out = root / ('build/desktop' if desktop else 'build/ui')
 out.mkdir(parents=True, exist_ok=True)
 original = sources / 'screens/components/seedsigner'
 patched = out / 'source'
@@ -77,7 +81,7 @@ c = (
     + list((out / 'branding').glob('*.c'))
     + [core / 'fonts' / (n + '.c') for n in fonts]
     + [core / 'images' / (n + '_img.c') for n in ('seedsigner_logo', 'hrf_logo', 'btc_logo')]
-    + [root / 'ui/syscalls.c']
+    + ([] if desktop else [root / 'ui/syscalls.c'])
 )
 registry = sorted(p.stem for p in (core / 'screens').glob('*_screen.cpp'))
 (out / 'registry.h').write_text(
@@ -105,6 +109,12 @@ flags = [
     '-DSUPPORT_DISPLAY_HEIGHT_240=1',
     '-DJSON_NO_IO=1',
 ]
+if desktop:
+    cxx = shutil.which('c++')
+    cc = shutil.which('cc')
+    cfg = {'sha256': subprocess.check_output([cxx, '--version'], text=True)}
+    cpp.append(root / 'simulator/host.cpp')
+    flags = ['-Os', '-fPIC', *(flag for flag in flags if flag.startswith('-D'))]
 flags += [
     '-I' + str(p)
     for p in (
@@ -138,6 +148,8 @@ def compile_one(source):
     target = objects / (digest + '.o')
     if not target.exists():
         compiler = tools / ('arm-none-eabi-g++' if source.suffix == '.cpp' else 'arm-none-eabi-gcc')
+        if desktop:
+            compiler = cxx if source.suffix == '.cpp' else cc
         subprocess.run(
             [str(compiler), *flags, *extra, '-c', str(source), '-o', str(target)], check=True
         )
@@ -146,6 +158,11 @@ def compile_one(source):
 
 with ThreadPoolExecutor(max_workers=4) as pool:
     built = list(pool.map(compile_one, sorted(c + cpp)))
+if desktop:
+    library = out / 'libsignerui.so'
+    subprocess.run([cxx, '-shared', '-o', str(library), *map(str, built)], check=True)
+    print(library)
+    raise SystemExit
 archive = out / 'libsignerui.a'
 # Recreate it: retaining old hash-named members would link stale definitions.
 archive.unlink(missing_ok=True)

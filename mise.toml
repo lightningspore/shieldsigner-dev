@@ -1683,3 +1683,17 @@ run = "uv run --python 3.13 python baremetal/tools/sd_image.py --profile app"
 [tasks."hardware:downloads"]
 description = "Pin the matching local PCB review bundle for the website and next hardware release"
 run = "uv run python scripts/prepare-hardware-downloads.py"
+
+[tasks."baremetal:desktop:build"]
+description = "Compile the native LCD renderer with the desktop C++ compiler"
+run = "uv run --python 3.13 python baremetal/tools/build_ui.py --desktop"
+
+[tasks."baremetal:desktop"]
+description = "Explore public 320x240 LVGL screens with the keyboard"
+depends = ["baremetal:desktop:build"]
+run = "uv run --python 3.13 --with pillow==11.3.0 --with pygame-ce python baremetal/simulator/desktop.py"
+
+[tasks."baremetal:desktop:check"]
+description = "Exercise Home and menu selection and export native RGB565 previews"
+depends = ["baremetal:desktop:build"]
+run = "uv run --python 3.13 --with pillow==11.3.0 python baremetal/simulator/desktop.py --check"

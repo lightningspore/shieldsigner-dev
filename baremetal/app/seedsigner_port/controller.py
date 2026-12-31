@@ -41,7 +41,7 @@ class Controller(_dependency('seedsigner.models.singleton', 'Singleton')):
     rather than at the top in order avoid circular imports.
     """
 
-    VERSION = 'SeSi-0.8.7+ShSi-B13'
+    VERSION = '0.8.8-dev+3e877100'
     RELEASE_BLOCK_HEIGHT = 963408
     RELEASE_BLOCK_TIME = 1787616000
     SECONDS_PER_BLOCK = 600

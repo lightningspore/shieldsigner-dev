@@ -67,6 +67,57 @@ class SettingsEntryUpdateSelectionScreen:
         return result(renderer.session.wait(), len(cfg['button_list']))
 
 
+class Version:
+    """Frozen development build. The timestamp identifies the application source."""
+
+    @staticmethod
+    def is_release_image():
+        return False
+
+    @staticmethod
+    def get_version_name():
+        from seedsigner_port.view_settings import APP_VERSION
+
+        return APP_VERSION
+
+    @staticmethod
+    def get_version_fork():
+        return '3rdIteration'
+
+    @staticmethod
+    def get_short_commit_hash():
+        from seedsigner_port.view_settings import APP_COMMIT
+
+        return APP_COMMIT[:8]
+
+    @staticmethod
+    def get_version_timestamp():
+        from seedsigner_port.view_settings import APP_SOURCE_TIME
+
+        return APP_SOURCE_TIME
+
+
+class VersionScreen:
+    def __init__(self, version_name, version_fork, version_timestamp, short_commit_hash):
+        self.config = {
+            'top_nav': {
+                'title': _('Version'),
+                'show_back_button': True,
+                'show_power_button': False,
+            },
+            'version_name': version_name,
+            'version_fork': version_fork,
+            'short_commit_hash': short_commit_hash,
+            'version_timestamp': _('Source') + '  ' + version_timestamp,
+        }
+
+    def display(self):
+        from seedsigner_port.renderer import Renderer
+
+        session = Renderer.get_instance().session
+        return result(session.run('version_screen', self.config), 0)
+
+
 # No pretending that OS/hardware utility screens exist. Original source menus can
 # retain their choices while unported providers fail before invoking OS commands.
 def __getattr__(name):

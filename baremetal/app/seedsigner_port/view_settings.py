@@ -2,6 +2,10 @@
 # Generated original settings Views; unported OS/hardware utilities stay unavailable.
 from seedsigner_port.decode_platform import dependency as _dependency, FeatureUnavailable
 
+APP_VERSION = '0.8.8-dev'
+APP_COMMIT = '3e87710066b7aa65ef4e46965605ede9e7202c00'
+APP_SOURCE_TIME = '2026-12-24 13:31 UTC'
+
 
 def _make_SettingsMenuView():
 
@@ -1452,6 +1456,7 @@ _FACTORIES = {
 }
 _SUPPORTED = (
     'SettingsMenuView',
+    'VersionView',
     'LoadBackupFilesSettingsView',
     'LocaleSelectionView',
     'SettingsEntryUpdateSelectionView',

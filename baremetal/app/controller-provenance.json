@@ -4,10 +4,11 @@
     "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "sourceSha256": "0536974cae2f28d212ec9b32e04c0f4befa3e5758371b1cf2e3991b02ee8e741",
-  "outputSha256": "38a1d40cd1c74c91837f86db358cb1ae084958f9c4906217111dc800d11f9aa7",
+  "outputSha256": "c1cee89c31a22e69fd5f0ae2710c28287310f4d392da8c9f0dfe0799963baae5",
   "boundaries": [
     "Synchronous real native services/storage instead of OS/background import/RNG threads",
     "Camera owned persistent native stream",
+    "Development splash identifies the reviewed base and pinned application commit.",
     "Actual original splash/development warning via native screens",
     "Original foreground dispatch/history/error cleanup loop retained; smartcard menu branch omitted per scope",
     "Cooperative actual inactivity timer; original wipe cleanup then NativeIdleWipe unwind",

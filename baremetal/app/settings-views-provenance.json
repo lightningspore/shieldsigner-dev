@@ -4,7 +4,7 @@
     "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "sourceSha256": "4b586cfb514ef2f89ff5f893c272b123be22a46a421ff1f127f4c267528c1d6e",
-  "outputSha256": "11487c96224f5c34ee5dcf801ccd3a21b94105c682a9a5ed6674269876abb57e",
+  "outputSha256": "fbac01fd753f4877da502dc79d7f1954c2cfdf1c1f9aa34ed390d88718354560",
   "classes": [
     "SettingsMenuView",
     "LoadBackupFilesSettingsView",
@@ -27,12 +27,14 @@
   ],
   "supported": [
     "SettingsMenuView",
+    "VersionView",
     "LoadBackupFilesSettingsView",
     "LocaleSelectionView",
     "SettingsEntryUpdateSelectionView",
     "SettingsSelectionRequiredWarningView"
   ],
   "changes": [
+    "Version shows the locked application revision and its UTC commit time.",
     "Original menu/selection/multiselect-required business logic retained.",
     "PIL button scroll metadata replaced by real native scroll snapshot.",
     "Explicit native settings list/selection facades; no OS utility stubs."

@@ -4,6 +4,8 @@
 import pyformat  # noqa: F401  (formats generated Python on write)
 import ast, hashlib, json, subprocess
 from pathlib import Path
+from datetime import UTC, datetime
+from app_version import app_version
 from view_source_port import LazyPort
 
 root = Path(__file__).resolve().parents[1]
@@ -14,6 +16,8 @@ assert (
     subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
     == lock['commit']
 )
+epoch = subprocess.check_output(['git', 'show', '-s', '--format=%ct', lock['commit']], cwd=source)
+source_time = datetime.fromtimestamp(int(epoch), UTC).strftime('%Y-%m-%d %H:%M UTC')
 path = source / 'src/seedsigner/views/settings_views.py'
 raw = path.read_bytes()
 assert raw == subprocess.check_output(
@@ -53,6 +57,7 @@ for n in tree.body:
     )
 supported = [
     'SettingsMenuView',
+    'VersionView',
     'LoadBackupFilesSettingsView',
     'LocaleSelectionView',
     'SettingsEntryUpdateSelectionView',
@@ -76,6 +81,8 @@ def __getattr__(name):return _resolve(name)
 out = root / 'app/seedsigner_port/view_settings.py'
 out.write_text(
     header
+    + f"APP_VERSION = {app_version(lock)!r}\n"
+    + f"APP_COMMIT = {lock['commit']!r}\nAPP_SOURCE_TIME = {source_time!r}\n"
     + ast.unparse(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])))
     + '\n'
     + footer
@@ -89,6 +96,7 @@ out.write_text(
             'classes': list(classes),
             'supported': supported,
             'changes': [
+                'Version shows the locked application revision and its UTC commit time.',
                 'Original menu/selection/multiselect-required business logic retained.',
                 'PIL button scroll metadata replaced by real native scroll snapshot.',
                 'Explicit native settings list/selection facades; no OS utility stubs.',

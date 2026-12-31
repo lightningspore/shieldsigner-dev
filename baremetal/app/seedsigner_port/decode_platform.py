@@ -64,6 +64,7 @@ def dependency(module, attribute=None):
         'seedsigner.models.decode_qr': 'seedsigner_port.decode_qr',
         'seedsigner.hardware.buttons': 'seedsigner_port.hardware_buttons',
         'seedsigner.hardware.camera': 'seedsigner_port.app_services',
+        'seedsigner.helpers.version': 'seedsigner_port.settings_screens',
         'seedsigner.helpers.l10n': 'seedsigner_port.localization',
         'seedsigner.helpers.seedsigner_os': 'seedsigner_port.app_services',
         'seedsigner.models.settings_definition': 'seedsigner_port.settings_schema',

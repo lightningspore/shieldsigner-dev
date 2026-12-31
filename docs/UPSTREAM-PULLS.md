@@ -46,6 +46,8 @@ Investigate a failed ancestry check before proceeding. A shallow clone can lack 
 3. **Prepare the isolated build.** Run the source fetcher after setting the trial lock. Follow [bare-metal setup](../baremetal/README.md) for ignored toolchains and pinned dependency archives. Keep credits and license snapshots. Use the `prepare_*.py` generators for the affected modules. Review both the output and its provenance JSON. Re-run generation and check for unexpected changes. A failed generator may already have written some outputs.
 4. **Review UI semantics.** Trace each new view through its screen arguments, the two local adapters, the LVGL builder and return event. Test refusal, warning, cancel and approval independently. If the screen pin changes, check both patch series in `firmware/lvgl-app/patches` and `baremetal/patches/landscape.patch`. Keep the square Mini and landscape Pico profiles working.
 
+Check the application label in [app_version.py](../baremetal/tools/app_version.py) when changing the pin. The fork can retain an old release string after merging a newer SeedSigner base. Unreviewed pins show `dev` with the locked commit. Regenerate both controller and settings views, then run [settings_version_gate.py](../baremetal/micropython/settings_version_gate.py) on the development board to check the splash label, menu selection and Back event.
+
 For controller, settings and transaction review changes, the following is a starting sequence. Check the affected modules for additional generators and fixtures.
 
 ```sh

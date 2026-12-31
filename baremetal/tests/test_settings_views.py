@@ -185,6 +185,29 @@ class SettingsViewTests(unittest.TestCase):
             value,
         )
 
+    def test_version_routes_to_pinned_application_and_back(self):
+        menu = view_settings.SettingsMenuView
+        self.result(view_settings, 'SettingsMenuView', {}, 1000)
+        index = HarnessView.calls[-1][1]['button_data'].index(menu.VERSION)
+        self.assertEqual(
+            self.result(view_settings, 'SettingsMenuView', {}, index)[0], 'VersionView'
+        )
+        self.assertEqual(self.result(view_settings, 'VersionView', {}, 1000)[0], 'SettingsMenuView')
+        name, kwargs = HarnessView.calls[-1]
+        self.assertEqual(name, 'VersionScreen')
+        cfg = settings_screens.VersionScreen(**kwargs).config
+        lock = json.loads((root.parent / 'firmware/lvgl-app/sources.lock.json').read_text())
+        self.assertEqual(cfg['short_commit_hash'], lock['application']['commit'][:8])
+        tree = ast.parse((root / 'app/seedsigner_port/controller.py').read_text())
+        (splash,) = [
+            ast.literal_eval(n.value)
+            for n in ast.walk(tree)
+            if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == 'VERSION'
+        ]
+        self.assertEqual(splash, cfg['version_name'] + '+' + cfg['short_commit_hash'])
+        self.assertTrue(cfg['version_timestamp'].endswith(' UTC'))
+        self.assertTrue(cfg['top_nav']['show_back_button'])
+
     def test_fixed_platform_change_fails_before_mutation(self):
         from seedsigner_port.settings_platform import UnsupportedSettingsAction
 

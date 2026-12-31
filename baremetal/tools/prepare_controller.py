@@ -3,12 +3,19 @@
 
 import pyformat  # noqa: F401  (formats generated Python on write)
 import ast, hashlib, json, copy
+from app_version import app_version
 from prepare_views import LazyPort, root, source, lock
 
 path = source / 'src/seedsigner/controller.py'
 raw = path.read_bytes()
 tree = ast.parse(raw)
 controller = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'Controller')
+(version,) = [
+    n
+    for n in controller.body
+    if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == 'VERSION'
+]
+version.value = ast.Constant(app_version(lock) + '+' + lock['commit'][:8])
 methods = {n.name: n for n in controller.body if isinstance(n, ast.FunctionDef)}
 configure = '''
 @classmethod
@@ -166,6 +173,7 @@ out.write_text(
             'boundaries': [
                 'Synchronous real native services/storage instead of OS/background import/RNG threads',
                 'Camera owned persistent native stream',
+                'Development splash identifies the reviewed base and pinned application commit.',
                 'Actual original splash/development warning via native screens',
                 'Original foreground dispatch/history/error cleanup loop retained; smartcard menu branch omitted per scope',
                 'Cooperative actual inactivity timer; original wipe cleanup then NativeIdleWipe unwind',

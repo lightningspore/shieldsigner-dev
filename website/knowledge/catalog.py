@@ -19,6 +19,7 @@ GUIDES = [
 ("multisig-practice", "docs/MULTISIG-PRACTICE.md", "Use", "Practice multisig & missing-key recovery", "A 2-of-3 laboratory plan, descriptor backups, all signing pairs and recovery with a key unavailable."),
 ("useful-sources", "docs/USEFUL-SOURCES.md", "Sources", "Useful upstream sources", "Reviewed primary sources for hardware profiles, QR formats, smartcards and recovery."),
 ("enclosure", "docs/ENCLOSURE.md", "Build", "Print and assemble the enclosure", "Flat prints, camera fit, button mechanisms, fasteners and exploded 3D assembly."),
+("mini-one-screw", "enclosure/INSTALL.md", "Build", "Mini case with one screw size", "Fit the deeper Mini case with 23 identical M2.5 × 6 mm screws and four threaded LCD spacers."),
 ("modular-assembly", "docs/MODULAR-ASSEMBLY.md", "Build", "Assemble the modular carrier", "JLC quote, through-hole headers, mounting and staged bring-up."),
 ("modular-bom", "variants/lcd-module-2.8/manufacturing/BOM.md", "Build", "Modular carrier BOM", "44 SMT placements / 18 SKUs with values, ratings and dated JLC sourcing."),
 ("self-assembly", "docs/SELF-ASSEMBLY.md", "Build", "Optional DigiKey self-assembly", "Separate commodity substitutions and purchase CSV; JLC remains the primary assembly path."),

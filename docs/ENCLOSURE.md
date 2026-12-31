@@ -2,6 +2,12 @@
 
 This prototype case fits the 160 × 70 mm pill carrier with the eight-pin HOTHMI display and socket-mounted Luckfox Mini. The outside is 176 × 82 mm, with a removable rear service cover. Digital fit and slicing checks cover the current CAD assembly; verify the purchased camera and a first print before assembling the full device.
 
+## Which print kit do you have?
+
+**For the deeper Mini case with one screw size**, follow the [M2.5 × 6 installation guide](../enclosure/INSTALL.md) instead of the hardware list below. This experimental version provides 24.4 mm from carrier underside to flat floor. Build it with `mise run enclosure:one-screw`. Its two tall closure posts reach all the way up to the bezel. Use the matching plate and hardware together.
+
+The original download plate, viewer and instructions below cover the standard Mini case. It has 19.4 mm from the underside of the carrier to the flat floor and uses five screw sizes. With the nominal 16.22 mm Mini assembly, it leaves 3.18 mm of floor clearance. The modeled USB plug has just 0.65 mm of extra clearance at the opening.
+
 ## PCB assembly fit model
 
 The [full PCB fit kit](../hardware/FIT-MODEL.md) includes a case-aligned STEP assembly, standard-unit GLBs, and case STL parts already positioned for assembly. The website's **PCB assembly** view removes the shell; **Case fit** makes it transparent. Hide the display or Luckfox body to inspect mating headers.
@@ -27,9 +33,15 @@ The portable 3MF contains these 15 independent objects. Start with the P1S, 0.4 
 
 The shells use 2.4 mm faces, vertical walls and a 45° transition into the locating lip. Printed holes may need gentle deburring. Keep the 0.3 mm radial lip clearance and 0.3 mm radial button clearance free of paint or adhesive. Print the small camera pieces first and test the camera fit before committing to the large shells. The optional button-fit coupon has 7.2, 7.4 and 7.6 mm holes from left to right; test a button in the middle hole before printing the bezel.
 
+## LCD window fit
+
+The eight-pin HOTHMI display sits **behind the bezel** on four 12 mm spacers. Only the image needs to show through the window. The [module drawing, page 5](../reference/pdfs/HOTHMI-HTM-TFT028A16-SPI.pdf) gives a 57.6 × 43.2 mm active area and a 59.6 × 45.2 mm viewing area. The 58.6 × 44.2 mm window leaves 0.5 mm around the pixels on each side while covering the outer 0.5 mm of the viewing area. The frame stays inside the case.
+
+With the LCD seated on all four spacers, the model leaves 0.9 mm between the screen plane and the inside face of the bezel. Dry-fit the bezel with the power off. The seam should close without pressing on the display. If it rocks or leaves a gap, check the spacer height, header seating and screw heads before tightening. Once seated, look straight at a full-screen image and check all four edges. If an edge is hidden, check the module type and alignment before enlarging the window.
+
 ## Fasteners
 
-These quantities replace the standalone LCD screw arrangement when installing this case. Lengths are nominal; check actual head geometry and screw engagement before tightening.
+For the standard base, set aside **23 machine screws and four threaded spacers**. These replace the standalone LCD screw arrangement. Measure countersunk screws end to end, including the flat head. Measure pan-head screws from under the head to the tip. Use 90° countersunk heads. The modeled M2.5 and M2 countersunk heads are 5 mm and 4 mm across respectively.
 
 | Hardware | Quantity | Use |
 |---|---:|---|
@@ -40,7 +52,27 @@ These quantities replace the standalone LCD screw arrangement when installing th
 | M2 × 10 pan-head screw | 4 | Camera clamp and tray into base posts |
 | M2 × 6 countersunk screw | 4 | Rear service cover |
 
+Use M2.5 × 0.45 and M2 × 0.4 threads. Check that the spacers accept the long screws from below. Through-threaded brass spacers are a good choice. The optional `lcd-standoffs-fit-test.stl` contains four unthreaded 12 mm height gauges for dry fitting only. Generate these separately with `mise run enclosure:lcd-gauges`.
+
 The three long base screws engage the LCD spacers by approximately 6.6 mm. The LCD top screws engage about 2.4 mm, leaving about 3 mm between opposing screw tips in each 12 mm spacer. Do not add thick washers without recalculating engagement. Printed M2 pilots are 1.6 mm; shell closure pilots are 2.1 mm. Form or tap plastic threads slowly, stopping if a post starts to split or the screw bottoms out.
+
+## LCD fastener map
+
+Look at the **display side** with the five-button cluster on your left and the Luckfox USB opening at the top. All four holes get a 12 mm spacer and an M2.5 × 4 pan-head screw from the LCD side. The map shows the screw that enters each spacer **from below**.
+
+```text
+                     Luckfox USB / microSD
+              H701                         H702
+       M2.5 × 4 from carrier       M2.5 × 30 from base
+
+  5 buttons                  LCD                     3 buttons
+
+              H703                         H704
+       M2.5 × 30 from base         M2.5 × 30 from base
+                       Carrier USB / card
+```
+
+Use the two remaining M2.5 × 30 countersunk screws at the far left and right ends of the bezel.
 
 ## Why one base post is absent
 
@@ -60,11 +92,12 @@ Route the matching Luckfox ribbon with power off, away from screw tips and the c
 
 1. Deburr the printed parts. Test the locating lip, button sliding fit and camera tray separately. Keep electronics and power disconnected while forming plastic threads; remove all debris afterward.
 2. Place the camera in its tray with the lens facing the rear opening. Fit the clamp and four M2 × 10 screws. Tighten only enough to retain the board without bending it. Confirm the lens and ribbon exit remain clear.
-3. Fit all four LCD spacers to the carrier. Secure the upper-left spacer with the short M2.5 × 4 underside screw. Install the carrier on the three base posts and secure it from underneath with three M2.5 × 30 countersunk screws.
-4. Connect the camera ribbon and install the Luckfox in its sockets. Verify USB plug and microSD access through the service opening. Place the LCD on its four spacers, mate the eight-pin connector and secure it with four M2.5 × 4 screws.
-5. With the bezel upside down, insert eight buttons from inside. Fit the two retaining plates with five M2 × 5 screws. Each button must slide freely and remain captured when the bezel is turned over.
-6. Lower the bezel onto the base without trapping the ribbon. Check every button before installing the two M2.5 × 30 closure screws. Fit the rear service cover with four M2 × 6 countersunk screws.
-7. Confirm card insertion, USB connections, microSD service and a clear camera image. Run the [modular bring-up procedure](MODULAR-ASSEMBLY.md) with disposable test data.
+3. With the carrier out of the case, install the H701 spacer using one M2.5 × 4 pan-head screw from the underside. Fit the Mini on the rear of the carrier, with the microSD slot facing outward. If it is already soldered in place, check access to the H701 screw and clearance around the solder joints. Do not bend the header rows to make room.
+4. Connect the camera ribbon while you can still reach its latch. Lower the carrier onto all three posts. Check that it rests flat without pressure on the Mini or ribbon. Test USB plug and microSD insertion with power disconnected. If anything binds, lift the carrier out and correct the interference.
+5. Hold the remaining three spacers over H702–H704. Start the three M2.5 × 30 countersunk screws from the back of the base, through the carrier and into the spacers. Tighten evenly. Seat the LCD on all four spacers, mate its eight-pin header and install four M2.5 × 4 pan-head screws from the front.
+6. With the bezel upside down, insert eight buttons from inside. Fit three M2 × 5 pan-head screws on the five-button retainer and two on the three-button retainer. Each button must slide freely and stay captured when the bezel is turned over.
+7. Lower the bezel onto the base without trapping the ribbon. Check the seam, screen clearance and every button before installing the two M2.5 × 30 closure screws. Fit the rear service cover with four M2 × 6 countersunk screws.
+8. Confirm card insertion, USB connections, microSD service and a clear camera image. Run the [modular bring-up procedure](MODULAR-ASSEMBLY.md) with disposable test data.
 
 Revision 0.0.6-dev uses the [C&K switch drawing](../reference/pdfs/CK-PTS636.pdf): 2.5 ±0.2 mm height and nominal 0.25 mm travel. The SCAD measured-height parameter sets a 0.15 mm rest gap, with a 0.40 mm stop. Its conservative 2.7 mm default avoids preload but shorter switches may not actuate: measure each soldered switch, generate the matching plunger with `-D button_switch_height=...`, and test the coupon. Actual print, solder and travel tolerances still require adjustment. The published 0.0.1-dev enclosure belongs to the older PCB; do not mix release files.
 

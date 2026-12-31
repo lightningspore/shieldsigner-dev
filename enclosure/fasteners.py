@@ -1,5 +1,6 @@
 """Nominal screw envelopes and engagement arithmetic (threads are not modeled)."""
 import trimesh
+from case_variant import one_screw
 import numpy as np
 
 def cylinder(d,z0,z1,x,y):
@@ -16,13 +17,41 @@ def screw(name,x,y,seat,length,diameter,direction,countersunk=False):
         head.apply_translation([x,y,seat])
         shaft=cylinder(diameter,min(inner,tip),max(inner,tip),x,y)
     else:
-        outer=seat-direction*1.5
-        head=cylinder(diameter*1.9,min(seat,outer),max(seat,outer),x,y)
+        outer=seat-direction*(2.1 if one_screw else 1.5)
+        head=cylinder(5 if one_screw else diameter*1.9,min(seat,outer),max(seat,outer),x,y)
         shaft=cylinder(diameter,min(seat,tip),max(seat,tip),x,y)
     mesh=trimesh.util.concatenate([head,shaft]);mesh.visual.vertex_colors=[100,105,110,255]
     return name,mesh
 
+# Each record specifies the seating plane, screw direction and beginning of
+# engagement. All heads are modeled as 5 x 2.1 mm cylinders for fit checks.
+def common_screws():
+    parts, zones = {}, {}
+    def add(label,x,y,seat,direction,start):
+        name,mesh = screw(f'{label} M2.5x6',x,y,seat,6,2.5,direction)
+        tip = seat + 6*direction
+        assert 2.3 < (tip-start)*direction < 4.5
+        parts[name] = mesh
+        zones[name] = (min(start,tip),max(start,tip),2.5)
+    for i,(x,y) in enumerate([(-35.25,23.9),(47.25,23.9),(-35.25,-23.9),(47.25,-23.9)]):
+        add(f'LCD top {i+1}',x,y,13.6,-1,12)
+        add(f'Base {i}' if i else 'Carrier underside',x,y,-3.6 if i else -1.6,1,0)
+    for x in (-83.6,83.6):
+        add(f'Closure {x}',x,0,21,-1,18.6)
+    for i,(x,y) in enumerate([(-67.2,7.7),(-67.2,-7.7),(-51.8,7.7),(66.5,7),(66.5,-7)]):
+        add(f'Retainer {i+1}',x,y,14,1,16.8)
+    for x in (-15.5,15.5):
+        for y in (-15.5,15.5):
+            add(f'Camera {x},{y}',7+x,17+y,-14.8,-1,-17.2)
+    for x in (-14,14):
+        for y in (-14,14):
+            add(f'Service {x},{y}',-34+x,22+y,-30.4,1,-28.4)
+    assert len(parts)==23
+    return parts,zones
+
 def assembly():
+    if one_screw:
+        return common_screws()[0]
     parts={}
     for i,(x,y) in enumerate([(-35.25,23.9),(47.25,23.9),(-35.25,-23.9),(47.25,-23.9)]):
         parts.update([screw(f'LCD top M2.5x4 {i+1}',x,y,13.6,4,2.5,-1)])
@@ -39,5 +68,5 @@ def assembly():
     assert abs((12-(6.6+2.4))-3)<1e-6
     assert 21-30>-11.6 # Closure tip remains inside pilot depth.
     assert 15.15+5<21 # Retainer screws do not puncture front face.
-    assert -9.8-10>-21 # Camera screws do not puncture rear floor.
+    assert -9.8-10 > -21 # Camera screws do not puncture rear floor.
     return parts

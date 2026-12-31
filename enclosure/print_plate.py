@@ -1,15 +1,16 @@
 """Create a vendor-neutral 3MF with fifteen independently placed print objects."""
-from pathlib import Path
+from case_variant import legacy_guides, out
 import xml.etree.ElementTree as ET
 import zipfile
 import trimesh
 import numpy as np
 
-root=Path(__file__).resolve().parents[1];out=root/'dist/enclosure'
 placements=[('base',128,62),('bezel',128,152),('camera-tray',30,222),
             ('camera-clamp',70,222),('service-cover',110,222),
             ('retainer-left',155,222),('retainer-right',190,222)]
 placements += [('button',211+13*(i%3),207+13*(i//3)) for i in range(8)]
+if legacy_guides:
+    placements = [('retainer-right',119,128)] + [('button',140,115+13*i) for i in range(3)]
 ns='http://schemas.microsoft.com/3dmanufacturing/core/2015/02'
 ET.register_namespace('',ns)
 def e(parent,tag,**attrs):return ET.SubElement(parent,f'{{{ns}}}{tag}',attrs)
@@ -32,4 +33,4 @@ with zipfile.ZipFile(out/'print-plate.3mf','w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('3D/3dmodel.model',ET.tostring(model,encoding='utf-8',xml_declaration=True))
     z.writestr('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
     z.writestr('_rels/.rels','<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
-print('Validated fifteen independent objects; P1S exclusion clear; 2 mm minimum bounding-box spacing')
+print(f'Validated {len(placements)} independent objects; P1S exclusion clear; 2 mm minimum bounding-box spacing')

@@ -15,9 +15,11 @@ for name in reports:
 slice_report=json.loads((out/'slice-check.json').read_text())
 assert slice_report['bed_mm']==[256,256] and sum(p['objects'] for p in slice_report['plates'])==15
 assert all(not p['support'] for p in slice_report['plates'])
-assert 'button-fit-coupon' in json.loads((out/'mesh-check.json').read_text())
+print_meshes=json.loads((out/'mesh-check.json').read_text())
+assert 'button-fit-coupon' in print_meshes
 with ZipFile(out/'shieldsigner-enclosure-print.zip','w',ZIP_DEFLATED) as archive:
-    for path in sorted(out.glob('*.stl')):archive.write(path,'print/'+path.name)
+    # Local fit gauges and experimental STLs are outside the released set.
+    for name in sorted(print_meshes):archive.write(out/f'{name}.stl', f'print/{name}.stl')
     archive.write(out/'print-plate.3mf','print/print-plate.3mf')
     for name in ['case.scad','print-profile.json']:archive.write(root/'enclosure'/name,'enclosure/'+name)
     archive.write(root/'docs/ENCLOSURE.md','docs/ENCLOSURE.md')

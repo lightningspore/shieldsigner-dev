@@ -4,10 +4,11 @@ import json
 import subprocess
 import zipfile
 import xml.etree.ElementTree as ET
+from case_variant import legacy_guides, out
 
 root=Path(__file__).resolve().parents[1]
 profiles=Path('/Applications/BambuStudio.app/Contents/Resources/profiles/BBL')
-cache=root/'.tools/enclosure/slicer';cache.mkdir(parents=True,exist_ok=True)
+cache=root/'.tools'/out.name/'slicer';cache.mkdir(parents=True,exist_ok=True)
 def resolve(path,seen=()):
     data=json.loads(path.read_text());parent=data.get('inherits');base={}
     if parent:
@@ -20,11 +21,12 @@ sources={'process':root/'enclosure/print-profile.json',
          'machine':profiles/'machine/Bambu Lab P1S 0.4 nozzle.json',
          'filament':profiles/'filament/Bambu PLA Basic @BBL P1S 0.4 nozzle.json'}
 for name,path in sources.items():(cache/f'{name}.json').write_text(json.dumps(resolve(path),indent=2)+'\n')
-target=root/'dist/enclosure/print-plate-P1S.3mf'
+source = out / 'print-plate.3mf'
+target = out / f'{source.stem}-P1S.3mf'
 command=['/Applications/BambuStudio.app/Contents/MacOS/BambuStudio',
          '--load-settings',f'{cache}/process.json;{cache}/machine.json',
          '--load-filaments',str(cache/'filament.json'),'--arrange','1','--orient','0',
-         '--slice','0','--export-3mf',str(target),str(root/'dist/enclosure/print-plate.3mf')]
+         '--slice','0','--export-3mf',str(target),str(source)]
 with (cache/'slice.log').open('w') as log:subprocess.run(command,cwd=cache,stdout=log,stderr=subprocess.STDOUT,check=True)
 with zipfile.ZipFile(target) as archive:
     settings=json.loads(archive.read('Metadata/project_settings.config'))
@@ -42,8 +44,8 @@ with zipfile.ZipFile(target) as archive:
         gcode=archive.read(f"Metadata/plate_{metadata['index']}.gcode")
         assert len(gcode)>10000
         plates.append({'index':metadata['index'],'objects':len(objects),'estimated_seconds':metadata['prediction'],'support':False})
-    assert count==15,count
+    assert count == (4 if legacy_guides else 15) and len(plates)==1,plates
 report={'printer':'P1S 0.4','material':'PLA','bed_mm':[256,256], 'plates':plates,
         'log_messages':(cache/'slice.log').read_text().splitlines()}
-(root/'dist/enclosure/slice-check.json').write_text(json.dumps(report,indent=2)+'\n')
+(out/'slice-check.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2))

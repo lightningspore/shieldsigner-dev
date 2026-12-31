@@ -161,6 +161,42 @@ run = "uv run --python 3.11 --with cadquery==2.8.0 python scripts/model-pill-dis
 description = "Render draft enclosure STL meshes and validate manifoldness, bed bounds and print Z"
 run = "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/build.py"
 
+[tasks."enclosure:lcd-gauges"]
+description = "Render four temporary unthreaded LCD height gauges for dry fitting"
+run = 'mkdir -p dist/enclosure-tests && "${OPENSCAD:-openscad}" -o dist/enclosure-tests/lcd-standoffs-fit-test.stl enclosure/lcd-standoffs-fit-test.scad'
+
+[tasks."enclosure:button-trial"]
+description = "Print three guided buttons and the original M2 right retainer for a fit test"
+run = [
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/build.py --legacy-guides",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/print_plate.py --legacy-guides",
+]
+
+[tasks."enclosure:button-trial:verify"]
+description = "Check the guided retrofit against original screws and native hardware, then test-slice"
+depends = ["enclosure:button-trial"]
+run = [
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_fasteners.py --legacy-guides",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_buttons.py --legacy-guides",
+  "uv run --python 3.11 python enclosure/slice.py --legacy-guides",
+]
+
+[tasks."enclosure:one-screw"]
+description = "Build the 5 mm deeper Mini enclosure using only M2.5 x 6 pan head screws"
+run = [
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/build.py --one-screw",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/print_plate.py --one-screw",
+]
+
+[tasks."enclosure:one-screw:verify"]
+description = "Verify all 23 identical fasteners, button travel and P1S slicing"
+depends = ["enclosure:one-screw"]
+run = [
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_fasteners.py --one-screw",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_buttons.py --one-screw",
+  "uv run --python 3.11 python enclosure/slice.py --one-screw",
+]
+
 [tasks."enclosure:fit"]
 description = "Check native hardware against printed parts and export assembled/exploded GLBs (requires hardware mesh cache)"
 run = ["uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_hardware.py", "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/preview_assembly.py"]

@@ -33,6 +33,7 @@ class StartupDriver:
         elif builder == 'main_menu_screen':
             import hashlib
 
+            assert controller.sign_message_data is None
             print('@@BOOT_HOME', hashlib.sha256(ui.framebuffer()).hexdigest())
             raise StopFlowBasedTest()
         else:
@@ -44,6 +45,7 @@ driver = StartupDriver()
 Renderer.configure_instance(backend=driver)
 Controller._instance = None
 controller = Controller.get_instance()
+controller.sign_message_data = {'message': 'public cleanup probe'}
 from seedsigner_port import boot
 
 before_starts = boot.starts

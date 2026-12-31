@@ -236,6 +236,7 @@ class Controller(_dependency('seedsigner.models.singleton', 'Singleton')):
                     self.psbt_seed = None
                     self.psbt_sign_with_satochip = False
                     self.sign_message_with_satochip = False
+                    self.sign_message_data = None
                     self.image_entropy_preview_frames = None
                     self.image_entropy_final_image = None
                     self.password_generator_entropy_cache = None

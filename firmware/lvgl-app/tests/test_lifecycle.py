@@ -55,3 +55,24 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Unreviewed'):install_start_route(Controller)
         self.assertIs(Controller.start,original)
         self.assertNotIn('_LVGLWipeInterrupted',original.__globals__)
+
+    def test_pending_message_cleared_only_on_home(self):
+        from lifecycle import quiet_wipe_route
+        source = """def start(self, next_destination):
+    try:
+        if next_destination.View_cls == MainMenuView:
+            self.sign_message_with_satochip = False
+    except BaseException as e:
+        next_destination = self.handle_exception(e)
+"""
+        home = object()
+        namespace = dict(MainMenuView=home, _LVGLWipeInterrupted=WipeInterrupted)
+        run = quiet_wipe_route(source, namespace, backport_home=True)
+        controller = SimpleNamespace(sign_message_data='public fixture')
+        run(controller, SimpleNamespace(View_cls=object()))
+        self.assertEqual(controller.sign_message_data, 'public fixture')
+        run(controller, SimpleNamespace(View_cls=home))
+        self.assertIsNone(controller.sign_message_data)
+        updated = source.replace(' = False', ' = False\n            self.sign_message_data = None')
+        with self.assertRaisesRegex(ValueError, 'retire'):
+            quiet_wipe_route(updated, namespace, backport_home=True)

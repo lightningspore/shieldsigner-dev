@@ -10,8 +10,8 @@ from transport import NativeHost
 class WipeInterrupted(Exception):pass
 
 
-def quiet_wipe_route(source,namespace):
-    """Add only an expected-wipe catch before the original broad error handler."""
+def quiet_wipe_route(source,namespace, *, backport_home=False):
+    """Adapt the expected-wipe catch and optionally backport Home cleanup."""
     import ast,copy,textwrap
     tree=ast.parse(textwrap.dedent(source));matches=0
     for node in ast.walk(tree):
@@ -22,6 +22,9 @@ def quiet_wipe_route(source,namespace):
                 route=ast.ExceptHandler(type=ast.Name(id='_LVGLWipeInterrupted',ctx=ast.Load()),name='e',body=[copy.deepcopy(handler.body[-1])])
                 node.handlers.insert(index,route);matches+=1;break
     if matches!=1 or len(tree.body)!=1 or not isinstance(tree.body[0],ast.FunctionDef) or tree.body[0].name!='start':raise ValueError('Unexpected Controller.start shape')
+    if backport_home:
+        from home_cleanup import clear_pending_message
+        clear_pending_message(tree.body[0])
     tree.body[0].decorator_list=[];ast.fix_missing_locations(tree)
     local={};exec(compile(tree,'<guarded LVGL wipe route>','exec'),namespace,local)
     return local['start']
@@ -38,7 +41,7 @@ def install_start_route(controller_class):
     namespace=original_start.__globals__
     if '_LVGLWipeInterrupted' in namespace:raise ValueError('LVGL wipe route already installed')
     namespace['_LVGLWipeInterrupted']=WipeInterrupted
-    try:replacement=quiet_wipe_route(adapter_source(original_start),namespace)
+    try:replacement=quiet_wipe_route(adapter_source(original_start),namespace,backport_home=True)
     except BaseException:
         del namespace['_LVGLWipeInterrupted'];raise
     controller_class.start=replacement

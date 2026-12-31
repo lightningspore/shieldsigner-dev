@@ -4,8 +4,9 @@
     "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
   },
   "sourceSha256": "2c080563d12cef837f25799a7139277ad7c3756a05329822f81d961c2e7e031e",
-  "outputSha256": "83d65d8218eac46e27574df27433a82890b7474052b56b691e5e99fdeafed445",
+  "outputSha256": "38a1d40cd1c74c91837f86db358cb1ae084958f9c4906217111dc800d11f9aa7",
   "boundaries": [
+    "B13 backport from d863d16: release pending message data on returning Home",
     "Synchronous real native services/storage instead of OS/background import/RNG threads",
     "Camera owned persistent native stream",
     "Actual original splash/development warning via native screens",

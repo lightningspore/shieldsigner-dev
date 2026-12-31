@@ -13,10 +13,21 @@ root = Path(__file__).resolve().parents[1]
 src = root.parent / 'dist/firmware/sources/lvgl/application/src/seedsigner/models'
 parser = ast.parse((src / 'psbt_parser.py').read_text())
 g = {'BytesIO': BytesIO, 'PSBT': PSBT, 'Transaction': Transaction}
-nodes = [ast.ImportFrom(module='__future__', names=[ast.alias(name='annotations')], level=0)] + [
-    n
-    for n in parser.body
-    if isinstance(n, ast.ClassDef) and n.name in ('RejectCode', 'InvalidPSBTError')
+# Include the original exception factory and mapping used by InvalidPSBTError.__new__.
+start = next(
+    i
+    for i, n in enumerate(parser.body)
+    if isinstance(n, ast.ClassDef) and n.name == 'InvalidPSBTError'
+)
+end = next(
+    i
+    for i, n in enumerate(parser.body)
+    if isinstance(n, ast.For) and ast.unparse(n.iter) == '_UPSTREAM_ERROR_CLASSES.items()'
+)
+nodes = [
+    ast.ImportFrom(module='__future__', names=[ast.alias(name='annotations')], level=0),
+    next(n for n in parser.body if isinstance(n, ast.ClassDef) and n.name == 'RejectCode'),
+    *parser.body[start : end + 1],
 ]
 exec(
     compile(
@@ -95,6 +106,8 @@ for name, raw in cases:
         serialized = p.serialize().hex()
     except g['InvalidPSBTError'] as e:
         expected = 'reject:' + e.code
+    except (NameError, AttributeError, TypeError):
+        raise  # Never record a broken reference harness as an expected rejection.
     except Exception as e:
         expected = 'error:' + type(e).__name__
     receipt.append({'name': name, 'rawHex': raw.hex(), 'expected': expected})

@@ -14,7 +14,7 @@ implementation notes and earlier acceptance limits are preserved in the
 
 | Input | Pinned commit prefix | Role |
 |---|---|---|
-| `3rdIteration/seedsigner` | `efdd1cfd14e8` | Original ShieldSigner application behavior |
+| `3rdIteration/seedsigner` | `3e87710066b7` | Original ShieldSigner application behavior |
 | `kdmukai/seedsigner-lvgl-screens` | `33ddc0763c31` | Portable screen builders |
 | `lvgl/lvgl` | `85aa60d18b3d` | Native widget/rendering library |
 | `kdmukai/seedsigner-raspi-lvgl` | `1cb456500e6a` | Reference bindings |
@@ -31,6 +31,7 @@ Reference inputs do not imply their entire runtime or hardware stack was adopted
 | Frontend | Native C/C++ LVGL process, framed pipes and typed results replace PIL widget construction for supported screens | Python Controller/Views/models remain authoritative; [coverage](COVERAGE.md) records scoped paths |
 | Display | 9,600-byte partial draw buffer and installed Rust LCD/frontend boundary | Physical UI confirmed; every screen/performance case is not globally qualified |
 | Screen contracts | Bridges preserve class identity, argument initialization, scroll state, direct calls and result shapes | Source guards and host/hardware fixtures reject unsupported/mismatched paths |
+| Transaction review | Scrollable lists show change warnings, signer paths and burn amounts. OP_RETURN previews count omitted bytes. | [Pico validation and remaining Linux checks](../../docs/UPSTREAM-PULLS.md#review-record-2026-12-31) |
 | Keyboard/passphrase | Patches preserve KEY3 Save/top-nav behavior and exact passphrase bytes, including embedded NUL handling | Original Seed model owns normalization/derivation; passphrase is not generic trimmed text |
 | Scaffold | Explicit list capacity raised from 32 to 128 | Fork Advanced menu needs 43 settings plus actions; order/index preserved |
 | Camera/QR | Rust camera owner, preview transport and native ZXing-C++ QR reader feed the original decoder | Current image scanned on hardware; wallet payload acceptance remains scoped |

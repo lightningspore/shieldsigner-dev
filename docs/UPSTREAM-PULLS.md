@@ -49,13 +49,17 @@ Investigate a failed ancestry check before proceeding. A shallow clone can lack 
 For controller, settings and transaction review changes, the following is a starting sequence. Check the affected modules for additional generators and fixtures.
 
 ```sh
+(
+set -e
 mise run baremetal:app:settings:prepare
 mise run baremetal:psbt:framing:prepare
-for part in app_core controller app_screens seed embit_utils settings_views psbt_review psbt_views
+for part in app_core controller app_screens seed embit_models embit_utils settings_views psbt_review psbt_views psbt_review_gate psbt_flow_gate
 do
-  mise exec -- uv run --python 3.13 python "baremetal/tools/prepare_${part}.py" || break
+  mise exec -- uv run --python 3.13 --with embit==0.8.0 python "baremetal/tools/prepare_${part}.py"
 done
+mise run lvgl:app:inventory
 git diff --stat
+)
 ```
 
 ## Test and roll back
@@ -72,10 +76,17 @@ Review changed PNGs before touching the baseline. Load the matching image into R
 
 Record passed and failed checks, skipped coverage, image SHA and target. Commit the reviewed source changes, regenerated files and receipts together. Exclude caches, private bench configuration and sensitive logs. If a candidate fails, keep the previous pin in the main checkout, reload the previous verified RAM image if necessary and preserve the trial diff for follow-up. For a merged regression, revert the integration commits and rebuild from the restored pins.
 
-## Review record · 2026-12-31
+## Review record 2026-12-31
 
-- **Base retained.** Release `SeSi-0.8.7+ShSi-B13` at `efdd1cfd`. The [candidate comparison](https://github.com/3rdIteration/seedsigner/compare/efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f...3e87710066b7aa65ef4e46965605ede9e7202c00) spans eight first-parent commits, 16 application-tree changes and 14 of 53 guarded inputs. Screen library main matched `33ddc076`.
-- **Backport applied.** Home clears pending message data on both paths. When adopting the [0.8.8 merge](https://github.com/3rdIteration/seedsigner/pull/489), remove the shared B13 helper and its calls once upstream supplies the same cleanup. Keep the behavior tests.
-- **PSBT migration remains open.** Generate framing before review to refresh shared rejection codes. The screen-default generator encounters a class constant in `render_change_as`. A trial resolving the constant locally allowed generation. Both adapters still read `is_change_addr_verified`. Implement and test all three display states, the address-index warning, per-signer paths and descriptor verification. The approval Back test also needs the new settings dependency.
-- **Settings and translations remain open.** Entries rose from 60 to 63. Check `msig_key_paths`, `op_return_burn` and `blind_passphrase`, including stored-settings migration and passphrase visibility. Review the translation gitlink, dependency bounds and SeedKeeper changes. Document any unsupported routes explicitly.
-- **B13 validation.** The backport passed 173 bare-metal host tests and 255 Linux adapter tests. The full Pico RAM build passed the startup probe with a pending public message, screensaver recovery and nine desktop comparisons. The interactive app was restarted. No Linux image or development-branch firmware was deployed.
+- **Updated from** release `SeSi-0.8.7+ShSi-B13` at `efdd1cfd`. The [candidate comparison](https://github.com/3rdIteration/seedsigner/compare/efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f...3e87710066b7aa65ef4e46965605ede9e7202c00) spans eight first-parent commits, 16 application-tree changes and 14 of 53 guarded inputs. Screen library main matched `33ddc076`.
+- **New pin** is dev at `3e87710066b7aa65ef4e46965605ede9e7202c00`, including the [0.8.8 merge](https://github.com/3rdIteration/seedsigner/pull/489). B13 remains the latest published ShieldSigner tag at review time. The controller now owns Home cleanup. The translations gitlink moved to `cd2c9fb3588606470e865478c9f91243fe0b6bce`.
+- **Host checks** passed all 53 source guards, 173 bare-metal tests, 255 Linux adapter tests, desktop checks and repeat generation. The original parser and port agreed on 60 parsed and 108 rejected public cases.
+- **Full-size Pico** ran RAM image `27613e52935986a950d55c9dc5562a3e4d2c2c9c57f4d5e522f552f88fd8894a`. Startup, Home cleanup, screensaver recovery and nine desktop comparisons passed. The settings schema and RAM store tests loaded 63 entries. The new selectors default to Block for unusual multisig paths and OP_RETURN burns, and Auto for hidden passphrases.
+- **Public transactions** passed 15 framing cases, numeric SeedQR, 166 review cases and eight signing cases. Two timestamp cases reported the expected unavailable clock. Back left the fixture unsigned. Approval produced a signed QR decoded from the framebuffer.
+- **Screen checks** used [upstream_review_gate.py](../baremetal/micropython/upstream_review_gate.py) with the USB console on a fresh development boot. Look for `@@UPSTREAM_REVIEW_PASS`. The gate uses public keys and simulated input/change ownership outcomes to check descriptor routing, exercises passphrase and key-path policy, and renders the safety menu and three pickers. The six desktop frames below matched the Pico framebuffer hashes. These are test inputs with placeholder titles.
+
+![Hidden passphrase, three change states, transaction math and binary OP_RETURN](../baremetal/docs/images/upstream-review-3e877100.png)
+
+For repeat runs, use the same bench transport for `settings_schema_gate.py`, `psbt_framing_gate.py`, `psbt_review_gate.py` (allow 160 seconds), `psbt_flow_gate.py`, `upstream_review_gate.py` and finally `settings_store_gate.py`. The store test changes RAM settings. Reload the clean autostart image afterward.
+
+**Remaining work** includes persistent settings migration, Linux image and locale builds, Linux device tests and physical SeedKeeper operations. The RAM build has smart-card interfaces disabled. These checks cover public fixtures only.

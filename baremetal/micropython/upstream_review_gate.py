@@ -136,5 +136,63 @@ show(
     burn_amount=50,
 )
 show('PSBTOpReturnScreen', 'bytes omitted', op_return_data=b'\xff' * 120, burn_amount=50)
+from seedsigner_port import view_settings
+from seedsigner_port.settings_store import Settings
+
+
+class Rendered(Exception):
+    pass
+
+
+def capture(cls, **args):
+    if cls.__name__ == 'SettingsButtonListScreen':
+        builder, cfg = configuration('ButtonListScreen', args)
+    else:
+        builder, cfg = cls(**args).configuration()
+    labels = cfg['button_list']
+    assert [row['label'] for row in labels] == expected_labels
+    ui.render(builder, json.dumps(cfg))
+    print('@@PASS settings', labels)
+    raise Rendered()
+
+
+for entry, default, expected_labels in (
+    (None, None, ['Change Gap Limit', 'Max Fee Rate', 'Unusual Multisig Paths', 'OP_RETURN Burn']),
+    ('msig_key_paths', 'block', ['Block', 'Warn', 'Off']),
+    ('op_return_burn', 'block', ['Block', 'Warn']),
+    ('blind_passphrase', 'auto', ['Off', 'Auto', 'On']),
+):
+    if entry:
+        assert Settings.get_instance().get_value(entry) == default
+        view = view_settings.SettingsEntryUpdateSelectionView(entry)
+    else:
+        view = view_settings.SettingsMenuView(visibility=C.VISIBILITY__PSBT_SAFETY)
+    view.run_screen = capture
+    try:
+        view.run()
+    except Rendered:
+        continue
+    raise AssertionError('Expected settings screen')
+
+
+class Paths:
+    has_nonstandard_key_paths = True
+    inputs_match_descriptor = False
+    key_paths_acknowledged = False
+    key_path_irregularity = PSBTParser.KEY_PATHS__NONSTANDARD
+
+
+def policy():
+    return view_psbt.key_path_review_policy(Paths, Settings.get_instance())
+
+
+assert policy() == 'block'
+Paths.key_path_irregularity = PSBTParser.KEY_PATHS__MIXED_ACCOUNTS
+assert policy() == 'warn'
+Paths.key_paths_acknowledged = True
+assert policy() is None
+Paths.key_paths_acknowledged = False
+Paths.inputs_match_descriptor = True
+assert policy() is None
 ui.overlays(5)
 print('@@UPSTREAM_REVIEW_PASS')

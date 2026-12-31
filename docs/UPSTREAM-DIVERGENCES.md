@@ -4,13 +4,15 @@ This log separates upstream application behavior, our production integration and
 
 See [Updating the ShieldSigner application](UPSTREAM-PULLS.md) for the comparison, regeneration and rollback procedure.
 
-The B13 controller adapters backport [pending-message cleanup](https://github.com/3rdIteration/seedsigner/commit/f5de0d3c8e63da9df11d4ddb6b11972e0446c7f1) on Home through `firmware/lvgl-app/python/home_cleanup.py`. Retire this helper when the pinned controller performs the cleanup itself. Releasing the reference does not establish memory zeroization.
+The pinned controller now clears pending message data on Home. Both ports use the [upstream cleanup](https://github.com/3rdIteration/seedsigner/commit/f5de0d3c8e63da9df11d4ddb6b11972e0446c7f1). The B13 helper has been removed. Releasing the reference does not establish memory zeroization.
+
+The native ports use scrollable lists for distant or unverified change, cosigner paths and burned amounts. Hidden passphrases show a character count and fingerprints. MicroPython preserves rejection codes and uses explicit exception subclasses for the three descriptor failures caught by the Views. See the [device checks and limits](UPSTREAM-PULLS.md#review-record-2026-12-31).
 
 ## Pinned sources
 
 | Layer | Source and revision |
 |---|---|
-| Application build input | `3rdIteration/seedsigner` at `efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f` |
+| Application build input | `3rdIteration/seedsigner` at `3e87710066b7aa65ef4e46965605ede9e7202c00` |
 | OS build input | `3rdIteration/seedsigner-os` at `e7589465aff172f4f510ad46d18776ccc8d2c203` |
 | Luckfox SDK | `3rdIteration/luckfox-pico` at `0b5c1f30ca6333b7ec5af70d26511da9ef8d39af` |
 | Earlier SeedSigner reference | `SeedSigner/seedsigner` at `b2199c68b475eab0035b863b156f149757a1b4a6` (not the direct application build input) |

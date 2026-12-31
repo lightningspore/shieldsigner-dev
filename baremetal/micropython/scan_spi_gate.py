@@ -12,7 +12,7 @@ for invalid in (9999999, 15000001):
         pass
 
 frame = bytearray(bytes([128]) * 460800)
-baseline = display.spi_limit(10000000)
+baseline = display.spi_limit(15000000)
 before = ui.scan_dma()
 assert not before['busy'] and not before['error']
 try:
@@ -49,7 +49,8 @@ try:
     finally:
         ui.scan_end()
 finally:
-    assert display.spi_limit(10000000) == baseline
+    restored = display.spi_limit(15000000)
+    assert restored == baseline
 after = ui.scan_dma()
 assert not after['busy'] and not after['error'] and not after['restore_pending']
 assert after['submitted'] == after['completed'] == before['completed'] + 61

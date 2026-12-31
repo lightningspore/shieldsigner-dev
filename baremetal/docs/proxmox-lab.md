@@ -408,8 +408,8 @@ PSBTSelectSeedView. A clean RAM reload restores interactive startup.
 ### Scan performance and focus follow-up
 
 See [the scan timing and focus procedure](app/scan.md#full-size-preview-timing--2026-12-30).
-The first full-width timing build used 4 MHz. The current full-size display
-target is 10 MHz. A visible live preview and LCD writes do not establish
+The first full-width timing build used 4 MHz. The next full-size display
+target was 10 MHz. See the [current full Pico default](app/scan.md#full-pico-default-after-visual-check--2026-12-31). A visible live preview and LCD writes do not establish
 SPI signal margin. Use public fixtures only.
 
 During a follow-up after the long focus sessions, the board returned to

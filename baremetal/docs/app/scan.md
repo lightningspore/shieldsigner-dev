@@ -75,7 +75,7 @@ SD app/assets storage and complete SeedSigner workflows remain outstanding.
 
 ## Full-size preview timing · 2026-12-30
 
-The J701 display now uses the [documented 10 MHz SPI profile](../../../docs/MODULE-PINOUT-AUDIT.md).
+These earlier J701 measurements used the [documented 10 MHz SPI profile](../../../docs/MODULE-PINOUT-AUDIT.md).
 The 320×240 RGB565 panel takes at least 122.88 ms for one full pixel
 transfer at this rate. A 10–15 fps full-screen preview is outside this
 budget. Camera acquisition, QR processing and LCD refresh have different
@@ -339,14 +339,13 @@ After `ui.init()`, `display.spi_limit(hz)` accepts a ceiling from
 pending DMA transfer, then selects the smallest even divisor that keeps
 the clock within the requested ceiling. The return value is the computed
 rate in Hz. The next transfer programs the divider. The change affects
-commands, synchronous pixels and DMA pixels. Display initialization
-restores the 10 MHz ceiling. The PLL and pin drive settings are unchanged.
+commands, synchronous pixels and DMA pixels. This initial sweep image
+used a 10 MHz startup ceiling. The PLL and pin drive settings are unchanged.
 
 The [ST7789V timing table, page 43](https://dl.espressif.com/dl/schematics/ST7789V_SPEC_V1.0.pdf#page=43)
 specifies a minimum 66 ns four-wire write cycle. The 15 MHz ceiling
 uses that as a reference. The exact fitted panel revision, physical
-clock waveform, setup and hold margins and visible pixel integrity
-remain unverified. The SPI interface is transmit only.
+clock waveform and setup and hold margins remain unverified. The SPI interface is transmit only.
 
 Run [scan_spi_gate.py](../../micropython/scan_spi_gate.py) through the
 USB console. The 199.2 MHz source produced the following timings for
@@ -366,12 +365,13 @@ the last transfer. Out-of-range requests were rejected.
 For the optical comparison use the public 6 FPS ur-psbt target above.
 Prepend the following lines to optical_scan_gate.py and alternate the
 limit between 10000000 and 15000000 in AB, BA pairs. Restore the
-10000000 limit after the scan. Both modes use DMA.
+startup limit after the scan (10000000 on the sweep image). Both modes use DMA.
 
 ```python
 CASE = 'ur-psbt'
 FORCE_SYNC = False
 import display, ui
+
 ui.init()
 print('@@CLOCK', display.spi_limit(15000000))
 ```
@@ -385,7 +385,7 @@ output counts and seed-selection route. Each set contains six runs.
 | 14.229 MHz | 96 | 7.60 | 19.31 | 3238 ms | 2921–3922 ms |
 
 The higher clock gave about 25% more live preview updates per second.
-The data do not establish faster transaction completion. Keep 10 MHz
+The data do not establish faster transaction completion. The sweep build retained 10 MHz
 as the startup ceiling pending a visual check on the assembled board.
 
 For sustained operation, run [scan_dma_soak.py](../../micropython/scan_dma_soak.py)
@@ -402,3 +402,23 @@ Across the sweep, optical scans and sustained runs, the DMA counters
 ended at 752 submitted and 752 completed, with no error, busy flag
 or pending restore. The two sustained runs sampled different numbers
 of source fragments because they took different amounts of time.
+
+### Full Pico default after visual check · 2026-12-31
+
+The builder reported that the display looked good at 14.23 MHz on
+the assembled prototype. The bare-metal full Pico now initializes
+with a 15 MHz ceiling, giving 14.229 MHz at the observed 199.2 MHz
+source with divider 14. Other board profiles and the Linux FOX_22
+configuration are unchanged. This visual check covers one unit.
+
+After UI initialization, use `display.spi_limit(10000000)` for a
+temporary fallback to 9.96 MHz and `display.spi_limit(15000000)` to
+restore the faster setting. Both SPI test scripts restore the faster
+setting when finished. Check `display.status()['spi_divisor']` after
+the next display write to verify the programmed divider.
+
+RAM build `14bd8bba4931ec85aef62abc7651666acf64ad7be819c7034ea99830083f3c92`
+passed the autostart warning and interrupt gate. The SPI divider read
+14 before any clock override. The mounted camera recovered all 24 words
+of the public SeedQR and reached SeedFinalizeView in 1340 ms. The
+divider remained 14 after the scan.

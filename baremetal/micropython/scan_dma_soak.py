@@ -33,7 +33,7 @@ try:
     finally:
         ui.scan_end()
 finally:
-    display.spi_limit(10000000)
+    display.spi_limit(15000000)
 
 after = ui.scan_dma()
 print(

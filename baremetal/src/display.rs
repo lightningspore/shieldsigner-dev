@@ -103,7 +103,8 @@ pub fn init(software_spi: bool) -> Result<(), &'static str> {
     let source = unsafe { crate::spi::init_tx_only()? };
     #[cfg(feature = "full-pico-lcd")]
     SPI_SOURCE.store(source, Ordering::Relaxed);
-    let divisor = spi_divisor(source, 10_000_000);
+    // J701: 199.2 MHz / 14 on the mounted full Pico. Keep other profiles unchanged.
+    let divisor = spi_divisor(source, if FULL { 15_000_000 } else { 10_000_000 });
     DIVISOR.store(divisor, Ordering::Relaxed);
     if software_spi {
         unsafe {

@@ -3,6 +3,18 @@
 from seedsigner_port.decode_platform import dependency as _dependency, FeatureUnavailable
 from seedsigner_port.navigation import Destination
 
+BLIND_SEEDKEEPER_LABEL_PREFIX = 'blind:'
+
+
+def parse_blind_seedkeeper_label(label):
+    """
+    Returns (display_name, requested_blind) for a SeedKeeper secret label, stripping
+    the BLIND_SEEDKEEPER_LABEL_PREFIX (case-insensitive) when present.
+    """
+    if label.lower().startswith(BLIND_SEEDKEEPER_LABEL_PREFIX.lower()):
+        return (label[len(BLIND_SEEDKEEPER_LABEL_PREFIX) :], True)
+    return (label, False)
+
 
 def _make_SeedsMenuView():
 
@@ -1889,6 +1901,11 @@ def _make_SeedAddPassphraseView():
                             _resolve('SeedAddPassphraseView')
                         )
                 raise
+            self.seed.passphrase_origin = _dependency(
+                'seedsigner.models.seed', 'Seed'
+            ).PASSPHRASE_ORIGIN__MANUAL
+            self.seed.passphrase_source_name = None
+            self.seed.passphrase_source_requests_blind = False
             if 'is_back_button' in ret_dict:
                 if isinstance(self.seed, _dependency('seedsigner.models.seed', 'AezeedSeed')):
                     return _dependency('seedsigner_port.navigation', 'Destination')(
@@ -2000,6 +2017,11 @@ def _make_SeedScanPassphraseView():
             _dependency('seedsigner_port.clock', None).sleep(0.1)
             if decoder.is_complete:
                 passphrase = self.seed.passphrase_display + decoder.get_passphrase()
+                self.seed.passphrase_origin = _dependency(
+                    'seedsigner.models.seed', 'Seed'
+                ).PASSPHRASE_ORIGIN__QR
+                self.seed.passphrase_source_name = None
+                self.seed.passphrase_source_requests_blind = False
                 if isinstance(self.seed, _dependency('seedsigner.models.seed', 'Slip39Seed')):
                     self.controller.storage.get_pending_seed().set_slip39_passphrase(passphrase)
                     return _dependency('seedsigner_port.navigation', 'Destination')(
@@ -2160,6 +2182,8 @@ def _make_SeedLoadSeedKeeperPassphraseView():
                     .unhexlify(secret_dict['secret'])[1 : password_length + 1]
                     .decode()
                 )
+                selected_label = headers_parsed[selected_menu_num][1]
+                display_name, requested_blind = parse_blind_seedkeeper_label(selected_label)
             except FeatureUnavailable:
                 raise
             except Exception as e:
@@ -2180,6 +2204,11 @@ def _make_SeedLoadSeedKeeperPassphraseView():
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'BackStackView')
                 )
+            self.seed.passphrase_origin = _dependency(
+                'seedsigner.models.seed', 'Seed'
+            ).PASSPHRASE_ORIGIN__SEEDKEEPER
+            self.seed.passphrase_source_name = display_name if display_name else None
+            self.seed.passphrase_source_requests_blind = requested_blind
             if isinstance(self.seed, _dependency('seedsigner.models.seed', 'Slip39Seed')):
                 self.seed.set_slip39_passphrase(secret_passphrase)
                 if len(self.seed.passphrase) > 0:
@@ -2247,6 +2276,36 @@ def _make_SeedReviewPassphraseView():
             super().__init__()
             self.seed = self.controller.storage.get_pending_seed()
 
+        @staticmethod
+        def _should_blind(seed, blind_setting):
+            if (
+                seed.passphrase_origin
+                == _dependency('seedsigner.models.seed', 'Seed').PASSPHRASE_ORIGIN__MANUAL
+            ):
+                return False
+            if (
+                blind_setting
+                == _dependency('seedsigner.models.settings', 'SettingsConstants').OPTION__DISABLED
+            ):
+                return False
+            if (
+                blind_setting
+                == _dependency('seedsigner.models.settings', 'SettingsConstants').OPTION__ENABLED
+            ):
+                return True
+            if (
+                blind_setting
+                == _dependency(
+                    'seedsigner.models.settings', 'SettingsConstants'
+                ).BLIND_PASSPHRASE__AUTO
+            ):
+                return (
+                    seed.passphrase_origin
+                    == _dependency('seedsigner.models.seed', 'Seed').PASSPHRASE_ORIGIN__SEEDKEEPER
+                    and seed.passphrase_source_requests_blind
+                )
+            return False
+
         def run(self):
             network = self.settings.get_value(
                 _dependency('seedsigner.models.settings', 'SettingsConstants').SETTING__NETWORK
@@ -2263,11 +2322,19 @@ def _make_SeedReviewPassphraseView():
             else:
                 self.seed.set_passphrase(passphrase)
             button_data = [self.DONE, self.EDIT, self.SCAN]
+            blind_setting = self.settings.get_value(
+                _dependency(
+                    'seedsigner.models.settings', 'SettingsConstants'
+                ).SETTING__BLIND_PASSPHRASE
+            )
+            should_blind = self._should_blind(self.seed, blind_setting)
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens', 'seed_screens').SeedReviewPassphraseScreen,
                 fingerprint_without=fingerprint_without,
                 fingerprint_with=fingerprint_with,
                 passphrase=self.seed.passphrase_display,
+                should_blind=should_blind,
+                passphrase_source_name=self.seed.passphrase_source_name if should_blind else None,
                 button_data=button_data,
             )
             if selected_menu_num == _dependency('seedsigner.gui.screens', 'RET_CODE__BACK_BUTTON'):
@@ -6247,11 +6314,62 @@ def _make_SeedAddressVerificationView():
 def _make_SeedAddressVerificationSuccessView():
 
     class SeedAddressVerificationSuccessView(_dependency('seedsigner.views.view', 'View')):
+        MAX_COSIGNER_PATH_ROWS = 3
+        MULTISIG_POLICY_TYPES = {
+            _dependency('seedsigner.models.settings', 'SettingsConstants').NATIVE_SEGWIT: 'p2wsh',
+            _dependency(
+                'seedsigner.models.settings', 'SettingsConstants'
+            ).NESTED_SEGWIT: 'p2sh-p2wsh',
+        }
+
         def __init__(self, seed):
             super().__init__()
             self.seed = seed
             if self.seed is not None:
                 self.seed = seed
+
+        @classmethod
+        def cosigner_path_rows(cls, descriptor, script_type):
+            """
+            One (label, is_non_standard) row per distinct cosigner account path in a
+            multisig descriptor, or None if every cosigner shares one path -- the
+            single path row then says it all.
+
+            Cosigners needn't share an account: a managed-multisig provider may keep
+            its key at m/48'/1'/778'/2' next to the user's m/48'/1'/0'/2' (issue #477),
+            and showing only one of them would misdescribe the wallet. A path held by
+            one cosigner is labelled with its fingerprint, one held by several with
+            how many ("2x"). Past MAX_COSIGNER_PATH_ROWS the last row counts the rest.
+            """
+            origins = []
+            for key in descriptor.keys:
+                if key.origin is None:
+                    return None
+                origins.append((key.fingerprint.hex(), tuple(key.origin.derivation)))
+            if len({derivation for _, derivation in origins}) < 2:
+                return None
+            fingerprints_by_path = {}
+            for fingerprint, derivation in origins:
+                fingerprints_by_path.setdefault(derivation, []).append(fingerprint)
+            policy_type = cls.MULTISIG_POLICY_TYPES.get(script_type)
+            rows = []
+            for derivation, fingerprints in fingerprints_by_path.items():
+                path = _dependency('embit', 'bip32').path_to_str(list(derivation)).replace('h', "'")
+                is_standard = policy_type is not None and _dependency(
+                    'seedsigner.models.psbt_parser', 'PSBTParser'
+                ).is_standard_multisig_prefix(derivation, policy_type)
+                if len(fingerprints) == 1:
+                    label = '{0}: {1}'.format(fingerprints[0], path)
+                else:
+                    label = '{0}x {1}'.format(len(fingerprints), path)
+                rows.append((label, not is_standard))
+            if len(rows) > cls.MAX_COSIGNER_PATH_ROWS:
+                remaining = len(rows) - (cls.MAX_COSIGNER_PATH_ROWS - 1)
+                rows = rows[: cls.MAX_COSIGNER_PATH_ROWS - 1]
+                rows.append(
+                    (_dependency('gettext', 'gettext')('+{} more').format(remaining), False)
+                )
+            return rows
 
         def run(self):
             derivation_path = self.controller.unverified_address.get('derivation_path')
@@ -6274,6 +6392,34 @@ def _make_SeedAddressVerificationSuccessView():
                 if script_type
                 else None
             )
+            cosigner_paths = None
+            descriptor = self.controller.multisig_wallet_descriptor
+            if (
+                self.controller.unverified_address.get('sig_type')
+                == _dependency('seedsigner.models.settings', 'SettingsConstants').MULTISIG
+                and descriptor is not None
+                and descriptor.is_basic_multisig
+            ):
+                cosigner_paths = self.cosigner_path_rows(descriptor, script_type)
+                if (
+                    cosigner_paths is None
+                    and descriptor.keys
+                    and (descriptor.keys[0].origin is not None)
+                ):
+                    derivation_path = (
+                        _dependency('embit', 'bip32')
+                        .path_to_str(descriptor.keys[0].origin.derivation)
+                        .replace('h', "'")
+                    )
+                    policy_type = self.MULTISIG_POLICY_TYPES.get(script_type)
+                    is_non_standard = not (
+                        policy_type
+                        and _dependency(
+                            'seedsigner.models.psbt_parser', 'PSBTParser'
+                        ).is_standard_multisig_prefix(
+                            tuple(descriptor.keys[0].origin.derivation), policy_type
+                        )
+                    )
             self.run_screen(
                 _dependency(
                     'seedsigner.gui.screens', 'seed_screens'
@@ -6286,6 +6432,7 @@ def _make_SeedAddressVerificationSuccessView():
                 derivation_path=derivation_path,
                 script_type_display=script_type_display,
                 is_non_standard=is_non_standard,
+                cosigner_paths=cosigner_paths,
             )
             return _dependency('seedsigner_port.navigation', 'Destination')(
                 _dependency('seedsigner.views.view', 'MainMenuView')
@@ -6509,6 +6656,100 @@ def _make_LoadMultisigWalletDescriptorView():
     return LoadMultisigWalletDescriptorView
 
 
+def _make_UnsupportedMultisigDescriptorView():
+
+    class UnsupportedMultisigDescriptorView(_dependency('seedsigner.views.view', 'View')):
+        """
+        Reached when the user loads an unsupported multisig descriptor (e.g. one that uses
+        multi() instead of sortedmulti()). It might come from an honest wallet or it could be
+        malicious, but we can't tell which. Either way, SeedSigner won't verify addresses
+        with it.
+        """
+
+        OK = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('OK')
+
+        def run(self):
+            self.run_screen(
+                _dependency('seedsigner.gui.screens', 'WarningScreen'),
+                title=_dependency('gettext', 'gettext')('Caution'),
+                status_headline=_dependency('gettext', 'gettext')('Unsupported Descriptor'),
+                text=_dependency('gettext', 'gettext')(
+                    "This device can't verify addresses with this descriptor."
+                ),
+                button_data=[self.OK],
+            )
+            return _dependency('seedsigner_port.navigation', 'Destination')(
+                _dependency('seedsigner.views.view', 'BackStackView')
+            )
+
+    return UnsupportedMultisigDescriptorView
+
+
+def _make_VerifyMultisigWalletDescriptorView():
+
+    class VerifyMultisigWalletDescriptorView(_dependency('seedsigner.views.view', 'View')):
+        """
+        Reached when the user loads a multisig descriptor. If we're in the middle of the psbt
+        review flow, we check the descriptor against the psbt and report any problem with it.
+        If there is no psbt, we only check that the descriptor is in a supported form. If it
+        passes, we move on to present the descriptor details.
+        """
+
+        def run(self):
+            failure_destination = None
+            psbt_parser = self.controller.psbt_parser
+            descriptor = self.controller.multisig_wallet_descriptor
+            if psbt_parser is not None and psbt_parser.is_multisig:
+                try:
+                    psbt_parser.verify_multisig_descriptor(
+                        self.controller.multisig_wallet_descriptor
+                    )
+                except _dependency(
+                    'seedsigner.models.psbt_parser', 'PSBTUnsupportedMultisigDescriptorError'
+                ):
+                    failure_destination = _dependency('seedsigner_port.navigation', 'Destination')(
+                        _resolve('UnsupportedMultisigDescriptorView'), skip_current_view=True
+                    )
+                except _dependency(
+                    'seedsigner.models.psbt_parser', 'PSBTInputDescriptorMismatchError'
+                ):
+                    failure_destination = _dependency('seedsigner_port.navigation', 'Destination')(
+                        _dependency(
+                            'seedsigner.views.psbt_views', 'PSBTInputDescriptorMismatchView'
+                        ),
+                        skip_current_view=True,
+                    )
+                except _dependency(
+                    'seedsigner.models.psbt_parser', 'PSBTChangeDescriptorMismatchError'
+                ) as e:
+                    change_data = psbt_parser.get_change_data(e.change_num)
+                    is_change = _dependency(
+                        'seedsigner.models.psbt_parser', 'PSBTParser'
+                    ).is_change_branch(change_data['verified_derivation_path'])
+                    failure_destination = _dependency('seedsigner_port.navigation', 'Destination')(
+                        _dependency(
+                            'seedsigner.views.psbt_views', 'PSBTAddressVerificationFailedView'
+                        ),
+                        view_args=dict(is_change=is_change, is_multisig=True),
+                        clear_history=True,
+                    )
+            elif descriptor.is_basic_multisig:
+                if not _dependency(
+                    'seedsigner.helpers', 'embit_utils'
+                ).is_supported_multisig_descriptor(descriptor):
+                    failure_destination = _dependency('seedsigner_port.navigation', 'Destination')(
+                        _resolve('UnsupportedMultisigDescriptorView'), skip_current_view=True
+                    )
+            if failure_destination is not None:
+                self.controller.multisig_wallet_descriptor = None
+                return failure_destination
+            return _dependency('seedsigner_port.navigation', 'Destination')(
+                _resolve('MultisigWalletDescriptorView'), skip_current_view=True
+            )
+
+    return VerifyMultisigWalletDescriptorView
+
+
 def _make_MultisigWalletDescriptorView():
 
     class MultisigWalletDescriptorView(_dependency('seedsigner.views.view', 'View')):
@@ -6523,6 +6764,7 @@ def _make_MultisigWalletDescriptorView():
 
         def run(self):
             descriptor = self.controller.multisig_wallet_descriptor
+            psbt_parser = self.controller.psbt_parser
             fingerprints = []
             for key in descriptor.keys:
                 fingerprint = _dependency('binascii', 'hexlify')(key.fingerprint).decode()
@@ -6572,13 +6814,17 @@ def _make_MultisigWalletDescriptorView():
             )
             if selected_menu_num == _dependency('seedsigner.gui.screens', 'RET_CODE__BACK_BUTTON'):
                 self.controller.multisig_wallet_descriptor = None
+                if psbt_parser is not None:
+                    psbt_parser.verified_multisig_descriptor = None
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'BackStackView')
                 )
             elif button_data[selected_menu_num] == self.RETURN:
                 self.controller.resume_main_flow = None
                 psbt_parser = self.controller.psbt_parser
-                if psbt_parser and psbt_parser.unidentified_change_outputs:
+                if psbt_parser and (
+                    psbt_parser.unidentified_change_outputs or psbt_parser.has_nonstandard_key_paths
+                ):
                     self.controller.psbt_parser = None
                     return _dependency('seedsigner_port.navigation', 'Destination')(
                         _dependency('seedsigner.views.psbt_views', 'PSBTOverviewView'),
@@ -7344,6 +7590,8 @@ _FACTORIES = {
     'SeedExportXpubVerificationSuccessView': _make_SeedExportXpubVerificationSuccessView,
     'SeedExportXpubVerificationFailedView': _make_SeedExportXpubVerificationFailedView,
     'LoadMultisigWalletDescriptorView': _make_LoadMultisigWalletDescriptorView,
+    'UnsupportedMultisigDescriptorView': _make_UnsupportedMultisigDescriptorView,
+    'VerifyMultisigWalletDescriptorView': _make_VerifyMultisigWalletDescriptorView,
     'MultisigWalletDescriptorView': _make_MultisigWalletDescriptorView,
     'SeedSignMessageStartView': _make_SeedSignMessageStartView,
     'SeedSignMessageConfirmMessageView': _make_SeedSignMessageConfirmMessageView,

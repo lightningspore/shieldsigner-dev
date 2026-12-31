@@ -1,9 +1,9 @@
 {
-  "sourceSha256": "ab5bc31e372d2f008c1b0574c601801111b5f301422b89e2dcf256cd88985c7e",
-  "corpusTableSha256": "d70ec1169148d62e5e3ebf088d257f8b0f2593b5b2acee2c8e25263968922309",
-  "cases": 116,
-  "parsed": 45,
-  "rejected": 71,
+  "sourceSha256": "d611e12ab44bb5cfcb6667522367367f784c6267d5e85f87360ee0e91b91d28f",
+  "corpusTableSha256": "6345f4e5851da48ea5a9c0cdce8f58d451c60ea2d0cbba2b9b3e6c107ab621e0",
+  "cases": 168,
+  "parsed": 60,
+  "rejected": 108,
   "publicClock": 1787616000,
   "provider": "Unmodified original PSBTParser and CPython embit0.8.0; original corpus target table",
   "signingCases": 8,
@@ -40,7 +40,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -93,7 +94,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -146,7 +148,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -199,7 +202,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -299,7 +303,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -379,7 +384,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -432,7 +438,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -485,7 +492,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -694,7 +702,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -747,13 +756,13 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
           "op_return_payloads": [],
           "risk_warnings": [
-            "HIGH_FEE",
             "HIGH_FEE_RATE"
           ],
           "locktime": 0,
@@ -803,7 +812,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -943,7 +953,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -999,7 +1010,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1056,7 +1068,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1112,7 +1125,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1184,7 +1198,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1237,7 +1252,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1290,7 +1306,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1343,7 +1360,8 @@
                 2147483648,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1425,7 +1443,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1481,7 +1500,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1537,7 +1557,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1682,7 +1703,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1738,7 +1760,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1793,7 +1816,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1846,7 +1870,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1899,7 +1924,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -1955,7 +1981,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2011,7 +2038,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2067,7 +2095,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2122,7 +2151,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2177,7 +2207,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2392,7 +2423,8 @@
                 2147483650,
                 0,
                 1
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2419,61 +2451,8 @@
       "name": "TX-13.reorder",
       "wireHex": "70736274ff01008902000000017efe995fb74b27c07a645d985c6a3a69a18534828999ece07e21b3b4ca131a2a0000000000ffffffff025cc1000000000000220020d743972e734ed22f752610c9bc964fbb83772b567d67b2d9fb0dfba062e2be015cc10000000000002200208959bf58c735e2eb0181a54367737b141946f6ccaff20c30a7872db0bcc88404000000004f010488b21e042199640c8000000211285ffd1f2e45b8da2eb32d2c791eaa7d7653307ec72639013c1cba72c7f6370351796ed0144642a9b1432b992f7c2a5e232638f998bfce6c3e8c4a83398aba4a1428645006300000800000008000000080020000804f010488b21e041cf2971680000002bba0c7ca160a870efeb940ab90d0f4284fea1b5e0d2117677e823fc37e2d5763021a3bf5fbf737d0f36993fd46dc4913093beb532d654fe0dfd98bd27585dc9f291473c5da0a300000800000008000000080020000804f010488b21e04ee71f8c58000000238d3b00251a463b0ffe9b595d21752664c5a231c89fc2fb4f695ab90cdcd77dd030e435aae36818255097925c6d2cedae9867961a5ddcc2e80bd6a0d00687286c3143f635a63300000800000008000000080020000800001005e0200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01a0860100000000002200201491060cf72efef63aeb5289d01c554ed84e1316c6ad6808452b0ebdfff9e63800000000010569522103aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd2103481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe21024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb53ae220603aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd1c28645006300000800000008000000080020000800100000000000000220603481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe1c73c5da0a3000008000000080000000800200008001000000000000002206024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb1c3f635a6330000080000000800000008002000080010000000000000000010169522103225c057120ca87c0ede24d49228f2b2a38a78931d42b179064a2c6c2d481b3f621020555b91e0fe9cb299167abab8636d8c997f006380a00a70113ecacac3eb3173d21036d44438435158e6fc31c3dacbcdcdd7de60a216475148604de313b0f2a98519453ae220203225c057120ca87c0ede24d49228f2b2a38a78931d42b179064a2c6c2d481b3f61c286450063000008000000080000000800200008000000000010000002202020555b91e0fe9cb299167abab8636d8c997f006380a00a70113ecacac3eb3173d1c73c5da0a3000008000000080000000800200008000000000010000002202036d44438435158e6fc31c3dacbcdcdd7de60a216475148604de313b0f2a9851941c3f635a633000008000000080000000800200008000000000010000000000",
       "expected": {
-        "status": "parsed",
-        "review": {
-          "input_amount": 100000,
-          "fee_amount": 1000,
-          "spend_amount": 49500,
-          "change_amount": 49500,
-          "num_inputs": 1,
-          "policy": {
-            "type": "p2wsh",
-            "m": 2,
-            "n": 3,
-            "cosigners": [
-              "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
-              "xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6",
-              "xpub6FHZCoNb3tg3o1GAJQxSwgFNF8mLRtTk2GgkF7n5rwzoxBhUEdFWa8cyZRHqytAzKZWsKz8627cQEMCCfR5GDSv6yXegqirpgDUX41Pxybr"
-            ]
-          },
-          "destination_addresses": [
-            "bc1q39vm7kx8xh3wkqvp54pkwummzsv5dakv4leqcv98sukmp0xgsszqzauc52"
-          ],
-          "destination_amounts": [
-            49500
-          ],
-          "change_data": [
-            {
-              "output_index": 0,
-              "address": "bc1q6apewtnnfmfz7afxzryme9j0hwphw26k04nm9k0mpha6qchzhcqspc0ryc",
-              "amount": 49500,
-              "verified_derivation_path": [
-                2147483696,
-                2147483648,
-                2147483648,
-                2147483650,
-                0,
-                1
-              ]
-            }
-          ],
-          "op_return_amount": 0,
-          "op_return_payloads": [],
-          "risk_warnings": [],
-          "locktime": 0,
-          "locktime_is_enforced": false,
-          "is_high_fee": false,
-          "verified_input_prefixes": [
-            [
-              2147483696,
-              2147483648,
-              2147483648,
-              2147483650
-            ]
-          ],
-          "verified_max_input_index": 0,
-          "fee_rate": 4.975124378109452
-        }
+        "status": "reject",
+        "code": "UNSORTED_MULTISIG_KEYS"
       },
       "needsWallClock": false
     },
@@ -2671,7 +2650,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2726,7 +2706,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -2984,7 +2965,8 @@
                 2147483648,
                 0,
                 0
-              ]
+              ],
+              "address_index_beyond_window": false
             }
           ],
           "op_return_amount": 0,
@@ -3039,6 +3021,1220 @@
       "expected": {
         "status": "reject",
         "code": "WRONG_VERSION_FIELD"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_RUNESTONE",
+      "wireHex": "70736274ff0100860200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff03f8dcfa02000000001600149aa284277c13a82ec267b1191bc0b60f04558907f8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da692998300000000000000000c6a5d0900c0a23314140102030000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000000001011600149aa284277c13a82ec267b1191bc0b60f045589070001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a54000080000000800000008000000000010000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qn23ggfmuzw5zasn8kyv3hs9kpuz9tzg8jamuz6"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [
+            "5d00c0a2331414010203"
+          ],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 61.919504643962846
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_RUNESTONE_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010301fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff0001011600149aa284277c13a82ec267b1191bc0b60f0455890701041600149aa284277c13a82ec267b1191bc0b60f04558907010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa02000000000001040c6a5d0900c0a2331414010203010308000000000000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qn23ggfmuzw5zasn8kyv3hs9kpuz9tzg8jamuz6"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [
+            "5d00c0a2331414010203"
+          ],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 61.919504643962846
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_SMALLINT",
+      "wireHex": "70736274ff01007f0200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff03f8dcfa02000000001600141f099206743940a478118f567279190d8ceec1dff8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000000000000056a004f51600000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000000001011600141f099206743940a478118f567279190d8ceec1df0001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a54000080000000800000008000000000010000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qruyeypn589q2g7q33at8y7gepkxwaswldk6lej"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [
+            "004f5160"
+          ],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 64.72491909385113
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_SMALLINT_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010301fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff0001011600141f099206743940a478118f567279190d8ceec1df01041600141f099206743940a478118f567279190d8ceec1df010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa0200000000000104056a004f5160010308000000000000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qruyeypn589q2g7q33at8y7gepkxwaswldk6lej"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [
+            "004f5160"
+          ],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 64.72491909385113
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_MULTI_PUSH",
+      "wireHex": "70736274ff01008b0200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff03f8dcfa0200000000160014f258cdcaebda0e7ded9cef1547e8133b472e018df8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000000000000116a0568656c6c6f4d03006162634c0264650000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000000101160014f258cdcaebda0e7ded9cef1547e8133b472e018d0001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a54000080000000800000008000000000010000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1q7fvvmjhtmg88mmvuau2506qn8drjuqvdfrjf05"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [
+            "68656c6c6f6162636465"
+          ],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 60.06006006006006
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_MULTI_PUSH_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010301fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff000101160014f258cdcaebda0e7ded9cef1547e8133b472e018d0104160014f258cdcaebda0e7ded9cef1547e8133b472e018d010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa0200000000000104116a0568656c6c6f4d03006162634c026465010308000000000000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1q7fvvmjhtmg88mmvuau2506qn8drjuqvdfrjf05"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [
+            "68656c6c6f6162636465"
+          ],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 60.06006006006006
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_TRUNCATED_PUSH",
+      "wireHex": "70736274ff0100810200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff03f8dcfa02000000001600145ba218b88d6d261c1c548a18fa90e8eb4bcd0122f8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000000000000076a4dff006162630000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000000001011600145ba218b88d6d261c1c548a18fa90e8eb4bcd01220001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a54000080000000800000008000000000010000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MALFORMED_OP_RETURN"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_TRUNCATED_PUSH_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010301fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff0001011600145ba218b88d6d261c1c548a18fa90e8eb4bcd012201041600145ba218b88d6d261c1c548a18fa90e8eb4bcd0122010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa0200000000000104076a4dff00616263010308000000000000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MALFORMED_OP_RETURN"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_NON_PUSH",
+      "wireHex": "70736274ff0100820200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff03f8dcfa0200000000160014d0528e3269b6c934ab9d44608b4808a897d53d7cf8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000000000000086a0568656c6c6fac0000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000000101160014d0528e3269b6c934ab9d44608b4808a897d53d7c0001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a54000080000000800000008000000000010000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MALFORMED_OP_RETURN"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.OP_RETURN_NON_PUSH_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010301fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff000101160014d0528e3269b6c934ab9d44608b4808a897d53d7c0104160014d0528e3269b6c934ab9d44608b4808a897d53d7c010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa0200000000000104086a0568656c6c6fac010308000000000000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MALFORMED_OP_RETURN"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.STRAY_REDEEM_SCRIPT",
+      "wireHex": "70736274ff0100710200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff02f8dcfa0200000000160014e6eac91994212df699728f4218d6048b65a405bff8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c01040151220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000000101160014e6eac91994212df699728f4218d6048b65a405bf0001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "EXTRANEOUS_REDEEM_SCRIPT"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.STRAY_REDEEM_SCRIPT_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c01040151220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff000101160014e6eac91994212df699728f4218d6048b65a405bf0104160014e6eac91994212df699728f4218d6048b65a405bf010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "EXTRANEOUS_REDEEM_SCRIPT"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MISSING_REDEEM_SCRIPT",
+      "wireHex": "70736274ff0100730200000001a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef085260000000000ffffffff02f8dcfa020000000017a914a898026b48ee009d34867610fc45b74b8ce870ec87f8dcfa020000000017a914d28f8c8309322c085021f00861f27c973bff03b7870000000001fb04000000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae87220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a310000800000008000000080010000000000000000010017a914a898026b48ee009d34867610fc45b74b8ce870ec87000100160014f673fea66cb63170bcd84a646ce66cf0dddc9a322202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a310000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "MISSING_INPUT_SCRIPT"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MISSING_REDEEM_SCRIPT_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae87220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a3100008000000080000000800100000000000000010e20a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef08526010f0400000000011004ffffffff00010017a914a898026b48ee009d34867610fc45b74b8ce870ec87010417a914a898026b48ee009d34867610fc45b74b8ce870ec87010308f8dcfa0200000000000100160014f673fea66cb63170bcd84a646ce66cf0dddc9a322202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a3100008000000080000000800000000001000000010417a914d28f8c8309322c085021f00861f27c973bff03b787010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MISSING_INPUT_SCRIPT"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.WRONG_REDEEM_SCRIPT",
+      "wireHex": "70736274ff0100730200000001a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef085260000000000ffffffff02f8dcfa020000000017a914d2323256ed58d213cb87b26dc21bec6113e5671587f8dcfa020000000017a914d28f8c8309322c085021f00861f27c973bff03b7870000000001fb04000000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae870104160014e84ad3898df93739523e3f5a9694e9bc428ca3c2220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a310000800000008000000080010000000000000000010017a914d2323256ed58d213cb87b26dc21bec6113e5671587000100160014f673fea66cb63170bcd84a646ce66cf0dddc9a322202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a310000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "SCRIPT_HASH_MISMATCH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.WRONG_REDEEM_SCRIPT_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae870104160014e84ad3898df93739523e3f5a9694e9bc428ca3c2220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a3100008000000080000000800100000000000000010e20a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef08526010f0400000000011004ffffffff00010017a914d2323256ed58d213cb87b26dc21bec6113e5671587010417a914d2323256ed58d213cb87b26dc21bec6113e5671587010308f8dcfa0200000000000100160014f673fea66cb63170bcd84a646ce66cf0dddc9a322202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a3100008000000080000000800000000001000000010417a914d28f8c8309322c085021f00861f27c973bff03b787010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "SCRIPT_HASH_MISMATCH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MISSING_WITNESS_SCRIPT",
+      "wireHex": "70736274ff01008902000000015af6ac735855691391177a7ba4d1e8e0f9f89e8a68949dfe640b7dff4e9dc5400000000000ffffffff02ac840100000000002200202745600230cdbddf6d24c54ccdf81db55033e66d820d504d968acac8efb379f2ac84010000000000220020ff661437cf34cfe6b96f11d74812ff3ed4ac15101a1c190b7af487855cdfa154000000004f010488b21e041cf2971680000002bba0c7ca160a870efeb940ab90d0f4284fea1b5e0d2117677e823fc37e2d5763021a3bf5fbf737d0f36993fd46dc4913093beb532d654fe0dfd98bd27585dc9f291473c5da0a300000800000008000000080020000804f010488b21e042199640c8000000211285ffd1f2e45b8da2eb32d2c791eaa7d7653307ec72639013c1cba72c7f6370351796ed0144642a9b1432b992f7c2a5e232638f998bfce6c3e8c4a83398aba4a1428645006300000800000008000000080020000804f010488b21e04ee71f8c58000000238d3b00251a463b0ffe9b595d21752664c5a231c89fc2fb4f695ab90cdcd77dd030e435aae36818255097925c6d2cedae9867961a5ddcc2e80bd6a0d00687286c3143f635a633000008000000080000000800200008001fb04000000000001005e0200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000022002078db085b387eae30d4a5842e5142bfa6115709a5ac538387f0774fe0de7b27e9000000002206024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb1c3f635a63300000800000008000000080020000800100000000000000220603481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe1c73c5da0a300000800000008000000080020000800100000000000000220603aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd1c28645006300000800000008000000080020000800100000000000000000101695221020555b91e0fe9cb299167abab8636d8c997f006380a00a70113ecacac3eb3173d2103225c057120ca87c0ede24d49228f2b2a38a78931d42b179064a2c6c2d481b3f621036d44438435158e6fc31c3dacbcdcdd7de60a216475148604de313b0f2a98519453ae2202020555b91e0fe9cb299167abab8636d8c997f006380a00a70113ecacac3eb3173d1c73c5da0a300000800000008000000080020000800000000001000000220203225c057120ca87c0ede24d49228f2b2a38a78931d42b179064a2c6c2d481b3f61c286450063000008000000080000000800200008000000000010000002202036d44438435158e6fc31c3dacbcdcdd7de60a216475148604de313b0f2a9851941c3f635a633000008000000080000000800200008000000000010000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MISSING_INPUT_SCRIPT"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.FOREIGN_INPUT_BAD_SCRIPT",
+      "wireHex": "70736274ff01009c0200000002a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef085260000000000ffffffff684e5b65fad853164747ab3a8a6b0a982358abc0f940441f0d1dd324ac869cc10000000000ffffffff0278cdf5050000000017a9146485d4ba9900a7e2780d3a664d1cf46ed99f9eb08778cdf5050000000017a914d28f8c8309322c085021f00861f27c973bff03b7870000000001fb04000000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae8701041600145f7527a7051a8d5e3ab26c9405851eb3cee91b67220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a31000080000000800000008001000000000000000001012000e1f5050000000017a9146862927bf68ee897edc45b142f283c729d2d6cf087010416001473fa7507ace9ade5f3003ce314073683f6887c5b00010017a9146485d4ba9900a7e2780d3a664d1cf46ed99f9eb087000100160014f673fea66cb63170bcd84a646ce66cf0dddc9a322202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a310000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "SCRIPT_HASH_MISMATCH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MS_NESTED_HONEST",
+      "wireHex": "70736274ff01007e020000000155080774289eda9be8a9ad32253c57f83f80c6be79662cdab25503a0876daea40000000000ffffffff02ac8401000000000017a9145b9dea237ad6b7ff72318fdd3fbcb4881ebe879887ac84010000000000220020e7c6c30af5385c2bdc0bcd97221ea8d60d7b0a94d289672a0160c41d8409673d000000004f010488b21e041cf2971680000001ae2afa5bbcc9c85c2c9aefb0a89f27614878b1dfc7ac7c38d8614c64ffbfce70036da4c96b78e8ad5cc3556bb464e1ad05132cccb0098eda9337d3f882241796aa1473c5da0a300000800000008000000080010000804f010488b21e042199640c80000001b4c22019a8f2be95b79d7234810327003d397e8d9da7b94dd61bec394cc3e9f402d118626e733c06eb82cb575e524149ca517eab59e9cdb044a78032c64b0017371428645006300000800000008000000080010000804f010488b21e04ee71f8c580000001d0027a8150c883f80b2f3c08b82c96237f23ef6ebdb24d215f13ee0a3a6e477f03a5b271759d7e4404e8cd997662ac34ed7073a7810f3e0a07e65293b34aef0086143f635a6330000080000000800000008001000080000100530200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000017a9140ffea4caf6e0eb44fd00ab3f9d70d5018b2d2fc087000000000104220020caf9717636e07b02cda9731ef013031f9b571f02954d0e00f7e042bc4f99b8a8010569522102161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d210276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26782103be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d29553ae220602161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d1c3f635a6330000080000000800000008001000080010000000000000022060276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26781c28645006300000800000008000000080010000800100000000000000220603be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d2951c73c5da0a3000008000000080000000800100008001000000000000000001002200203329be94a495beea45cbcddfb8001d668f85ed48875787a06ca4dd03dda70f340101695221030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d2103aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48052103aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d53ae2202030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d1c73c5da0a300000800000008000000080010000800000000001000000220203aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48051c28645006300000800000008000000080010000800000000001000000220203aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d1c3f635a633000008000000080000000800100008000000000010000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 200000,
+          "fee_amount": 1000,
+          "spend_amount": 99500,
+          "change_amount": 99500,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2sh-p2wsh",
+            "m": 2,
+            "n": 3,
+            "cosigners": [
+              "xpub6DkFAXWQ2dHxnMKoSBogHrw1rgNJKR4umdbnNVNTYeCGcduxWnNUHgGptqEQWPKRmeW4Zn4FHSbLMBKEWYaMDYu47Ytg6DdFnPNt8hwn5mE",
+              "xpub6DnEBNkSJKBYPrWx37y4g5aeMWTdvqzpRqjkVZcif1qn76MbLC6ppoPJywRy99vFMYJCdVRbfpqaDHEvvkHan99G3UVVpFsXepeVXn79dHm",
+              "xpub6FHZCoNb3tg3mxjcXsQx1xLpNmod6woECf2fB4nQbe9NXbvha2ucpDpnGbTFF68KUMUr1hNQ9E5jVEvpT2kUkVmFVDrJawcbgXzDpJc2hkF"
+            ]
+          },
+          "destination_addresses": [
+            "bc1qulrvxzh48pwzhhqtektjy84g6cxhkz5562ykw2spvrzpmpqfvu7s0rw3jp"
+          ],
+          "destination_amounts": [
+            99500
+          ],
+          "change_data": [
+            {
+              "output_index": 0,
+              "address": "3A3Sb6iUgukFaNZEoVHkV2R679ed9g2B7t",
+              "amount": 99500,
+              "verified_derivation_path": [
+                2147483696,
+                2147483648,
+                2147483648,
+                2147483649,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483696,
+              2147483648,
+              2147483648,
+              2147483649
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 4.4543429844097995
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MS_NESTED_WRONG_WITNESS_SCRIPT",
+      "wireHex": "70736274ff01007e020000000155080774289eda9be8a9ad32253c57f83f80c6be79662cdab25503a0876daea40000000000ffffffff02ac8401000000000017a9145b9dea237ad6b7ff72318fdd3fbcb4881ebe879887ac84010000000000220020712c271bf8d26f4ba3f3a184f07a02b76c2af5de7b551864ea3150595a3ba74c000000004f010488b21e041cf2971680000001ae2afa5bbcc9c85c2c9aefb0a89f27614878b1dfc7ac7c38d8614c64ffbfce70036da4c96b78e8ad5cc3556bb464e1ad05132cccb0098eda9337d3f882241796aa1473c5da0a300000800000008000000080010000804f010488b21e042199640c80000001b4c22019a8f2be95b79d7234810327003d397e8d9da7b94dd61bec394cc3e9f402d118626e733c06eb82cb575e524149ca517eab59e9cdb044a78032c64b0017371428645006300000800000008000000080010000804f010488b21e04ee71f8c580000001d0027a8150c883f80b2f3c08b82c96237f23ef6ebdb24d215f13ee0a3a6e477f03a5b271759d7e4404e8cd997662ac34ed7073a7810f3e0a07e65293b34aef0086143f635a633000008000000080000000800100008001fb0400000000000100530200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000017a9140ffea4caf6e0eb44fd00ab3f9d70d5018b2d2fc087000000000104220020caf9717636e07b02cda9731ef013031f9b571f02954d0e00f7e042bc4f99b8a8010569512102161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d210276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26782103be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d29553ae220602161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d1c3f635a6330000080000000800000008001000080010000000000000022060276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26781c28645006300000800000008000000080010000800100000000000000220603be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d2951c73c5da0a3000008000000080000000800100008001000000000000000001002200203329be94a495beea45cbcddfb8001d668f85ed48875787a06ca4dd03dda70f340101695221030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d2103aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48052103aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d53ae2202030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d1c73c5da0a300000800000008000000080010000800000000001000000220203aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48051c28645006300000800000008000000080010000800000000001000000220203aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d1c3f635a633000008000000080000000800100008000000000010000000000",
+      "expected": {
+        "status": "reject",
+        "code": "SCRIPT_HASH_MISMATCH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MS_NESTED_WRONG_REDEEM_SCRIPT",
+      "wireHex": "70736274ff01007e020000000155080774289eda9be8a9ad32253c57f83f80c6be79662cdab25503a0876daea40000000000ffffffff02ac8401000000000017a9145b9dea237ad6b7ff72318fdd3fbcb4881ebe879887ac840100000000002200206a0244d4a7251dcba8b492c52b0580d9e63e7dac785809ffb237441592c76e64000000004f010488b21e041cf2971680000001ae2afa5bbcc9c85c2c9aefb0a89f27614878b1dfc7ac7c38d8614c64ffbfce70036da4c96b78e8ad5cc3556bb464e1ad05132cccb0098eda9337d3f882241796aa1473c5da0a300000800000008000000080010000804f010488b21e042199640c80000001b4c22019a8f2be95b79d7234810327003d397e8d9da7b94dd61bec394cc3e9f402d118626e733c06eb82cb575e524149ca517eab59e9cdb044a78032c64b0017371428645006300000800000008000000080010000804f010488b21e04ee71f8c580000001d0027a8150c883f80b2f3c08b82c96237f23ef6ebdb24d215f13ee0a3a6e477f03a5b271759d7e4404e8cd997662ac34ed7073a7810f3e0a07e65293b34aef0086143f635a633000008000000080000000800100008001fb0400000000000100530200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000017a9140ffea4caf6e0eb44fd00ab3f9d70d5018b2d2fc087000000000104220020f5a71edb8cb40b143facd80b9c68de84c476da4e112dea8db4d4deb1b3a8e6e6010569512102161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d210276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26782103be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d29553ae220602161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d1c3f635a6330000080000000800000008001000080010000000000000022060276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26781c28645006300000800000008000000080010000800100000000000000220603be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d2951c73c5da0a3000008000000080000000800100008001000000000000000001002200203329be94a495beea45cbcddfb8001d668f85ed48875787a06ca4dd03dda70f340101695221030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d2103aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48052103aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d53ae2202030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d1c73c5da0a300000800000008000000080010000800000000001000000220203aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48051c28645006300000800000008000000080010000800000000001000000220203aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d1c3f635a633000008000000080000000800100008000000000010000000000",
+      "expected": {
+        "status": "reject",
+        "code": "SCRIPT_HASH_MISMATCH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.MS_NESTED_MISSING_WITNESS_SCRIPT",
+      "wireHex": "70736274ff01007e020000000155080774289eda9be8a9ad32253c57f83f80c6be79662cdab25503a0876daea40000000000ffffffff02ac8401000000000017a9145b9dea237ad6b7ff72318fdd3fbcb4881ebe879887ac8401000000000022002016db4d0ef33c9a7fa2d06a6c4daa4eb2ca6bfaf06ac7941045363d40e2c387a2000000004f010488b21e041cf2971680000001ae2afa5bbcc9c85c2c9aefb0a89f27614878b1dfc7ac7c38d8614c64ffbfce70036da4c96b78e8ad5cc3556bb464e1ad05132cccb0098eda9337d3f882241796aa1473c5da0a300000800000008000000080010000804f010488b21e042199640c80000001b4c22019a8f2be95b79d7234810327003d397e8d9da7b94dd61bec394cc3e9f402d118626e733c06eb82cb575e524149ca517eab59e9cdb044a78032c64b0017371428645006300000800000008000000080010000804f010488b21e04ee71f8c580000001d0027a8150c883f80b2f3c08b82c96237f23ef6ebdb24d215f13ee0a3a6e477f03a5b271759d7e4404e8cd997662ac34ed7073a7810f3e0a07e65293b34aef0086143f635a633000008000000080000000800100008001fb0400000000000100530200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000017a9140ffea4caf6e0eb44fd00ab3f9d70d5018b2d2fc087000000000104220020caf9717636e07b02cda9731ef013031f9b571f02954d0e00f7e042bc4f99b8a8220602161bf5347a3583e9aef5a8987eb502fc419e514dd0a5860b61c11158749ded1d1c3f635a6330000080000000800000008001000080010000000000000022060276b8a3290d4197d01cd76e873c65629ca22d6175b6b2442103ab0dfee2fa26781c28645006300000800000008000000080010000800100000000000000220603be21045dc850b1d34905762de9403d7c117b7c82c86d920c0c1090f86f02d2951c73c5da0a3000008000000080000000800100008001000000000000000001002200203329be94a495beea45cbcddfb8001d668f85ed48875787a06ca4dd03dda70f340101695221030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d2103aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48052103aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d53ae2202030a1f7df29453bea0bf915240c38fc47ef182b1e1fd6fccc9b7bc6d78df7bfd0d1c73c5da0a300000800000008000000080010000800000000001000000220203aa64e3d210e5dc8741fd90d399c17e05effee19b6ea307ae0cf8c8deefdf48051c28645006300000800000008000000080010000800000000001000000220203aa6f8c5c19d5c332e3226d44f5a3a13e4b292a5651a63b4a512873b14a82a02d1c3f635a633000008000000080000000800100008000000000010000000000",
+      "expected": {
+        "status": "reject",
+        "code": "MISSING_INPUT_SCRIPT"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.NESTED_CHANGE_NO_REDEEM",
+      "wireHex": "70736274ff0100730200000001a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef085260000000000ffffffff02f8dcfa020000000017a9148f277ffdc6e91bc49812f6da009167e050fe10e487f8dcfa020000000017a914d28f8c8309322c085021f00861f27c973bff03b7870000000001fb04000000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae8701041600145f7527a7051a8d5e3ab26c9405851eb3cee91b67220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a310000800000008000000080010000000000000000010017a9148f277ffdc6e91bc49812f6da009167e050fe10e487002202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a310000800000008000000080000000000100000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2sh-p2wpkh"
+          },
+          "destination_addresses": [
+            "3EjwsUsDYLpEyuM6WySbQNowE5bpc3e7bw"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "3LtMnn87fqUeHBUG414p9CWwnoV6E2pNKS",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483697,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483697,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 60.60606060606061
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.NESTED_CHANGE_NO_REDEEM_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae8701041600145f7527a7051a8d5e3ab26c9405851eb3cee91b67220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a3100008000000080000000800100000000000000010e20a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef08526010f0400000000011004ffffffff00010017a9148f277ffdc6e91bc49812f6da009167e050fe10e487010417a9148f277ffdc6e91bc49812f6da009167e050fe10e487010308f8dcfa0200000000002202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a3100008000000080000000800000000001000000010417a914d28f8c8309322c085021f00861f27c973bff03b787010308f8dcfa020000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2sh-p2wpkh"
+          },
+          "destination_addresses": [
+            "3EjwsUsDYLpEyuM6WySbQNowE5bpc3e7bw"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "3LtMnn87fqUeHBUG414p9CWwnoV6E2pNKS",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483697,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483697,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 60.60606060606061
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-21.nested_bare_p2sh_claims_us_pays_other",
+      "wireHex": "70736274ff0100730200000001a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef085260000000000ffffffff02f8dcfa020000000017a914761edb1e6570882308c41651e7169f4a02e7aaec87f8dcfa020000000017a91415a664a4ebcfa7033ef803aa26a32c3d75fb7a7e870000000001fb04000000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae8701041600145f7527a7051a8d5e3ab26c9405851eb3cee91b67220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a310000800000008000000080010000000000000000010017a914761edb1e6570882308c41651e7169f4a02e7aaec87002202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a310000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "FORGED_OUTPUT_OWNERSHIP"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-21.nested_bare_p2sh_claims_us_pays_other_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001012000e1f5050000000017a9141cc1e09a63d1ae795a7130e099b28a0b1d8e4fae8701041600145f7527a7051a8d5e3ab26c9405851eb3cee91b67220602b4019c64bb1347bd729a6afa11348bd80be4ebc314df03f654f786bfe2b4a7281873c5da0a3100008000000080000000800100000000000000010e20a6871ef05109d541d6ce792e9a4d2b42ede939bbb457a49bdfdfc7c9aef08526010f0400000000011004ffffffff00010017a914761edb1e6570882308c41651e7169f4a02e7aaec87010417a914761edb1e6570882308c41651e7169f4a02e7aaec87010308f8dcfa0200000000002202022a421fa4a65a87d1c3e4238155d85f7bd2c5bb87632f331b5722f110586aa1981873c5da0a3100008000000080000000800000000001000000010417a91415a664a4ebcfa7033ef803aa26a32c3d75fb7a7e87010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "FORGED_OUTPUT_OWNERSHIP"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.ZERO_FEE",
+      "wireHex": "70736274ff0100710200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff0280f0fa0200000000160014e81efa597daf276c6e59daf443a9927af594117180f0fa02000000001600149c90f934ea51fa0f6504177043e0908da6929983000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000000101160014e81efa597daf276c6e59daf443a9927af59411710001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 0,
+          "spend_amount": 50000000,
+          "change_amount": 50000000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qaq005kta4unkcmjemt6y82vj0t6egyt3ftv6su"
+          ],
+          "destination_amounts": [
+            50000000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 50000000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 0.0
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.ZERO_FEE_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff000101160014e81efa597daf276c6e59daf443a9927af59411710104160014e81efa597daf276c6e59daf443a9927af594117101030880f0fa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da692998301030880f0fa020000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 0,
+          "spend_amount": 50000000,
+          "change_amount": 50000000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qaq005kta4unkcmjemt6y82vj0t6egyt3ftv6su"
+          ],
+          "destination_amounts": [
+            50000000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnjg0jd8228aq7egyzacy8cys3knf9xvrerkf9g",
+              "amount": 50000000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                0,
+                1
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 0.0
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-31.decoy_input_claim",
+      "wireHex": "70736274ff01009a02000000028097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffffe692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba80000000000ffffffff02f8dcfa020000000016001457f89cf4fd807efcb75305f3f0bbd7aa6deadcb0f8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000001fb04000000000001011f80f0fa02000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000000001011f80f0fa020000000016001494c62b7168fb91a2728f8b29166d2b4bb9dc7ab722060275ceec11410ac8d730acd0f99e50a530e1c28b1cf89133ec5f798fb675bddc8e1873c5da0a540000800000008000000080000000000700000000010116001457f89cf4fd807efcb75305f3f0bbd7aa6deadcb00001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "INPUT_OWNERSHIP_CONTRADICTION"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-31.decoy_input_claim_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401020105010201fb04020000000001011f80f0fa02000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e208097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff399010f0400000000011004ffffffff0001011f80f0fa020000000016001494c62b7168fb91a2728f8b29166d2b4bb9dc7ab722060275ceec11410ac8d730acd0f99e50a530e1c28b1cf89133ec5f798fb675bddc8e1873c5da0a5400008000000080000000800000000007000000010e20e692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba8010f0400000000011004ffffffff00010116001457f89cf4fd807efcb75305f3f0bbd7aa6deadcb0010416001457f89cf4fd807efcb75305f3f0bbd7aa6deadcb0010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "INPUT_OWNERSHIP_CONTRADICTION"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-31.taproot_leaf_only_input",
+      "wireHex": "70736274ff0100890200000001f13fea39e034df332b5778c884d832d761ab1a88f3b5ee54284cb0a569b0fa9e0000000000ffffffff02ac84010000000000225120cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115ac84010000000000225120dfe6a7c49e3a89c0eabace9ca61f820343bf264dc6d3c8506fcb2c9b77653ee10000000001fb04000000000001012b400d030000000000225120c1e4835eb8a85127e7375cc472d3cc9ad579e8ec46d939eff46190361bf261ff2116399f1b2f4393f29a18c937859c5dd8a77350103157eb880f02e8c08214277cef3901ad0a1b4e99a9f94a88befafcbc20ed9219c4c29d3c7b051db88d773eb92f5fab73c5da0a5600008000000080000000800100000000000000011720f598d2cf3d162b75cf83419b73a8c54c8a6e3a9fcd5a14169dddc9566ef9b58e002107cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115190073c5da0a56000080000000800000008000000000000000000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNSUPPORTED_SCRIPT_PATH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-31.taproot_wrong_merkle_root",
+      "wireHex": "70736274ff0100890200000001f13fea39e034df332b5778c884d832d761ab1a88f3b5ee54284cb0a569b0fa9e0000000000ffffffff02ac84010000000000225120cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115ac8401000000000022512046405ad88ffca9b63cf386474b798d42653d9c40545b88f13c25e020f256e6200000000001fb04000000000001012b400d030000000000225120785cbb4748db7dd79ea021b75c7b3c56f68af58495d670e03caa85f5027720fb2116399f1b2f4393f29a18c937859c5dd8a77350103157eb880f02e8c08214277cef190073c5da0a5600008000000080000000800100000000000000011720399f1b2f4393f29a18c937859c5dd8a77350103157eb880f02e8c08214277cef011820f8a285293a7fdf372872e493b2eb8bf4bf11d9b53cf73625a98436450fca603e002107cc8a4bc64d897bddc5fbc2f670f7a8ba0b386779106cf1223c6fc5d7cd6fc115190073c5da0a56000080000000800000008000000000000000000000",
+      "expected": {
+        "status": "reject",
+        "code": "INPUT_OWNERSHIP_CONTRADICTION"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-32.master_key_claim",
+      "wireHex": "70736274ff0100710200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff02f8dcfa02000000001600145085db877ae802a66c914a428c37477aae0ebdb7f8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000220603d902f35f560e0470c63313c7369168d9d7df2d49bf295fd9fb7cb109ccee04940473c5da0a0001011600145085db877ae802a66c914a428c37477aae0ebdb70001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNSUPPORTED_DERIVATION_PATH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-32.master_key_claim_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000220603d902f35f560e0470c63313c7369168d9d7df2d49bf295fd9fb7cb109ccee04940473c5da0a010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff0001011600145085db877ae802a66c914a428c37477aae0ebdb701041600145085db877ae802a66c914a428c37477aae0ebdb7010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNSUPPORTED_DERIVATION_PATH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-32.one_level_input_claim",
+      "wireHex": "70736274ff0100710200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff02f8dcfa0200000000160014cd879e6a981d84a0719f4f3fb91aba607564a379f8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000001fb04000000000001011f00e1f505000000001600145525def68633f742eb828a3eb27419ea9815f73522060376bf533d4b15510fa9f4124b6e48616f07debcf2ef0cfb185cdc4a576450b4750873c5da0a00000000000101160014cd879e6a981d84a0719f4f3fb91aba607564a3790001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNSUPPORTED_DERIVATION_PATH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-17.hardened_index",
+      "wireHex": "70736274ff0100710200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff02f8dcfa02000000001600147ff755cb43a6293336a176707b6887d408a95970f8dcfa02000000001600140b1389beea675db8c70367117f52990cb9b0ca2b0000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000000001011600147ff755cb43a6293336a176707b6887d408a9597000220202603bb194fa81a3b951b939b234e4769db6ab1435d31804ce524c5065bdcade301873c5da0a540000800000008000000080010000000500008000",
+      "expected": {
+        "status": "reject",
+        "code": "UNREACHABLE_CHANGE_PATH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-17.hardened_index_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff0001011600147ff755cb43a6293336a176707b6887d408a9597001041600147ff755cb43a6293336a176707b6887d408a95970010308f8dcfa020000000000220202603bb194fa81a3b951b939b234e4769db6ab1435d31804ce524c5065bdcade301873c5da0a540000800000008000000080010000000500008001041600140b1389beea675db8c70367117f52990cb9b0ca2b010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNREACHABLE_CHANGE_PATH"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-33.mixed_base_paths",
+      "wireHex": "70736274ff01009a02000000028097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffffe692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba80000000000ffffffff02f8dcfa02000000001600141bcbdbb9cda007363a7ed998671b2343b14d625ef8dcfa02000000001600145bcc78a68cdcfa147d48948a38b75e1e11764ba00000000001fb04000000000001011f80f0fa0200000000160014c0cebcd6c3d3ca8c75dc5ec62ebe55330ef910e222060330d54fd0dd420a6e5f8d3624f5f3482cae350f79d5f0753bf5beef9c2d91af3c1873c5da0a54000080000000800000008000000000000000000001011f80f0fa0200000000160014b71e0bbf787bc875d9f3d50ca581d558ff00f6cf2206035ce17d6438a499e0c7fef59b43fd7b2cb6e4a31b598f6a4c20ca94854eac9d361873c5da0a54000080000000800100008000000000000000000001011600141bcbdbb9cda007363a7ed998671b2343b14d625e002202025695996d13031c54896990e6e38db5849f5a64fa81142b452d6e23c36fd838801873c5da0a540000800000008001000080010000000000000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNVERIFIABLE_MIXED_INPUT_PATHS"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-33.mixed_base_paths_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401020105010201fb04020000000001011f80f0fa0200000000160014c0cebcd6c3d3ca8c75dc5ec62ebe55330ef910e222060330d54fd0dd420a6e5f8d3624f5f3482cae350f79d5f0753bf5beef9c2d91af3c1873c5da0a5400008000000080000000800000000000000000010e208097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff399010f0400000000011004ffffffff0001011f80f0fa0200000000160014b71e0bbf787bc875d9f3d50ca581d558ff00f6cf2206035ce17d6438a499e0c7fef59b43fd7b2cb6e4a31b598f6a4c20ca94854eac9d361873c5da0a5400008000000080010000800000000000000000010e20e692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba8010f0400000000011004ffffffff0001011600141bcbdbb9cda007363a7ed998671b2343b14d625e01041600141bcbdbb9cda007363a7ed998671b2343b14d625e010308f8dcfa0200000000002202025695996d13031c54896990e6e38db5849f5a64fa81142b452d6e23c36fd838801873c5da0a540000800000008001000080010000000000000001041600145bcc78a68cdcfa147d48948a38b75e1e11764ba0010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNVERIFIABLE_MIXED_INPUT_PATHS"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-33.mixed_base_paths_with_prev_txs",
+      "wireHex": "70736274ff01009a0200000002ce65a12592d65f1976d7a159b95afd5c17340017d9e12b66bceafb0fe4501f860000000000fffffffff8c9ff3933e2c101aaee8a33287e08f43cfcc21a9e4a276952f04c88d52f96e30000000000ffffffff02f8dcfa02000000001600146aacadfe0879c9bfc6a17dfde1d8cbc1c3657ebcf8dcfa02000000001600145bcc78a68cdcfa147d48948a38b75e1e11764ba00000000001fb0400000000000100520200000001cda44a9e49f9ebeb75774bfd1a7a7a544b649464ab629998120c57635d207f3a0000000000ffffffff0180f0fa0200000000160014c0cebcd6c3d3ca8c75dc5ec62ebe55330ef910e20000000001011f80f0fa0200000000160014c0cebcd6c3d3ca8c75dc5ec62ebe55330ef910e222060330d54fd0dd420a6e5f8d3624f5f3482cae350f79d5f0753bf5beef9c2d91af3c1873c5da0a54000080000000800000008000000000000000000001005202000000012281842f5bb01b2252283166b68714b49231600d04413f6bbced7c3cf539b9490000000000ffffffff0180f0fa0200000000160014b71e0bbf787bc875d9f3d50ca581d558ff00f6cf0000000001011f80f0fa0200000000160014b71e0bbf787bc875d9f3d50ca581d558ff00f6cf2206035ce17d6438a499e0c7fef59b43fd7b2cb6e4a31b598f6a4c20ca94854eac9d361873c5da0a54000080000000800100008000000000000000000001011600146aacadfe0879c9bfc6a17dfde1d8cbc1c3657ebc002202025695996d13031c54896990e6e38db5849f5a64fa81142b452d6e23c36fd838801873c5da0a540000800000008001000080010000000000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 2,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qd2k2mlsg08yml34p0h77rkxtc8pk2l4u3e8teg"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qt0x83f5vmnapgl2gjj9r3d67rcghvjaqrvgpck",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483649,
+                1,
+                0
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ],
+            [
+              2147483732,
+              2147483648,
+              2147483649
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 47.961630695443645
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-33.fake_input_stretches_gap",
+      "wireHex": "70736274ff01009a02000000028097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffffe692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba80000000000ffffffff02f8dcfa02000000001600146f2795e988a39eb814510a211118f669b5ada390f8dcfa0200000000160014f6549a1d726820e78147910e593739c8145a3c4e0000000001fb04000000000001011f80f0fa020000000016001447e8cfa1e26ffc460468348a9cb218d0346a3778220603de7490bcca92a2fb57d782c3fd60548ce3a842cad6f3a8d4e76d1f2ff7fcdb891873c5da0a54000080000000800000008000000000030000000001011f80f0fa0200000000160014a60040ac858f8b389c4f37c343d24d4fb12e05d82206023018d1374b84a2f35da97babdf1e0e5cb1502b11aca5cca2da7183502cd1b7e71873c5da0a5400008000000080000000800000000050c300000001011600146f2795e988a39eb814510a211118f669b5ada39000220203637a07efacac8eff25a5085c549174baa64cf1d4791c95e37bfa5ab055bf3cec1873c5da0a540000800000008000000080010000002823000000",
+      "expected": {
+        "status": "reject",
+        "code": "CHANGE_INDEX_TOO_FAR"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-33.fake_input_stretches_gap_far",
+      "wireHex": "70736274ff01009a02000000028097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffffe692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba80000000000ffffffff02f8dcfa0200000000160014ca22f5fdf9dd77abad1a27a277dda6188eef2c39f8dcfa020000000016001416d5171b6dbdec7b311406f0d8c6d3a347ed53230000000001fb04000000000001011f80f0fa020000000016001447e8cfa1e26ffc460468348a9cb218d0346a3778220603de7490bcca92a2fb57d782c3fd60548ce3a842cad6f3a8d4e76d1f2ff7fcdb891873c5da0a54000080000000800000008000000000030000000001011f80f0fa0200000000160014a60040ac858f8b389c4f37c343d24d4fb12e05d82206023018d1374b84a2f35da97babdf1e0e5cb1502b11aca5cca2da7183502cd1b7e71873c5da0a5400008000000080000000800000000050c30000000101160014ca22f5fdf9dd77abad1a27a277dda6188eef2c39002202027fbf499eae6cc7807f27acd782b13871aeb5356582b97847cbae314d9be9a97d1873c5da0a54000080000000800000008001000000204e000000",
+      "expected": {
+        "status": "reject",
+        "code": "CHANGE_INDEX_TOO_FAR"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-33.fake_change_input_stretches_gap",
+      "wireHex": "70736274ff01009a02000000028097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffffe692ac27dfe0a773c77f0c12fde454759434089e0f4a16b7db70a5d416cc2ba80000000000ffffffff02f8dcfa0200000000160014acefa7bf1f7d5a1949718b0c4635ef3293f32b53f8dcfa0200000000160014f6549a1d726820e78147910e593739c8145a3c4e0000000001fb04000000000001011f80f0fa020000000016001447e8cfa1e26ffc460468348a9cb218d0346a3778220603de7490bcca92a2fb57d782c3fd60548ce3a842cad6f3a8d4e76d1f2ff7fcdb891873c5da0a54000080000000800000008000000000030000000001011f80f0fa0200000000160014f20bc0fe877a2f7e801cef035973bf438b2fb97122060308f0049c4006ee444bceb3494b2697264d63a051b90cafb28c1d308620bf526c1873c5da0a5400008000000080000000800100000050c30000000101160014acefa7bf1f7d5a1949718b0c4635ef3293f32b5300220203637a07efacac8eff25a5085c549174baa64cf1d4791c95e37bfa5ab055bf3cec1873c5da0a540000800000008000000080010000002823000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 100000000,
+          "fee_amount": 10000,
+          "spend_amount": 49995000,
+          "change_amount": 49995000,
+          "num_inputs": 2,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1q4nh600cl04dpjjt33vxyvd00x2flx26nmuxv4c"
+          ],
+          "destination_amounts": [
+            49995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1q7e2f58tjdqsw0q28jy89jdeeeq2950zwcp8cla",
+              "amount": 49995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                1,
+                9000
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [
+            "UNVERIFIED_INPUT_AMOUNTS"
+          ],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 50000,
+          "fee_rate": 47.961630695443645
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-17.change_behind_receive",
+      "wireHex": "70736274ff01007102000000018097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffff02b8647d01000000001600149607e7abae46069496341cb3343bb8e73bb83ad4b8647d010000000016001498642f5e9bf4ecece3cfded8d91e448e86cce38d0000000001fb04000000000001011f80f0fa02000000001600147237ced71bc626069d0b636fbd057461e472015122060244429b0e905adbe1de4992b2af15d2a81848367f1fc7c07744cf51265f3f5c531873c5da0a54000080000000800000008000000000960000000001011600149607e7abae46069496341cb3343bb8e73bb83ad40022020354c6f54fc01888c9dc5bfde9a674745ed26e1f37463f19f60415d4b43239fccf1873c5da0a540000800000008000000080010000003c00000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 50000000,
+          "fee_amount": 10000,
+          "spend_amount": 24995000,
+          "change_amount": 24995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qjcr702awgcrff935rjengwacuuamswk5hqkydf"
+          ],
+          "destination_amounts": [
+            24995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1qnpjz7h5m7nkwec70mmvdj8jy36rvecuddd06zg",
+              "amount": 24995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                1,
+                60
+              ],
+              "address_index_beyond_window": true
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [
+            "CHANGE_ADDRESS_INDEX_BEYOND_WINDOW"
+          ],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 150,
+          "fee_rate": 71.17437722419929
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-17.change_behind_receive_far",
+      "wireHex": "70736274ff01007102000000018097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffff02b8647d01000000001600145230a472ecbce8066440006a084eeae7cab7c66cb8647d010000000016001464721f4d83d8417ff6fc57df691571885c1d14900000000001fb04000000000001011f80f0fa02000000001600147237ced71bc626069d0b636fbd057461e472015122060244429b0e905adbe1de4992b2af15d2a81848367f1fc7c07744cf51265f3f5c531873c5da0a54000080000000800000008000000000960000000001011600145230a472ecbce8066440006a084eeae7cab7c66c00220202bf8e07f0ac4959d54ee7844fd059b76114aac26ef76cf02edb5d6429c724c15b1873c5da0a54000080000000800000008001000000c800000000",
+      "expected": {
+        "status": "reject",
+        "code": "CHANGE_INDEX_TOO_FAR"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-17.change_behind_receive_control",
+      "wireHex": "70736274ff01007102000000018097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffff02b8647d0100000000160014b46c6845cd34d27e0cd4ef3a25ab660aff024808b8647d01000000001600148f3dbede71e976cfd135776e0bcc7ef2c880e7e40000000001fb04000000000001011f80f0fa02000000001600147237ced71bc626069d0b636fbd057461e472015122060244429b0e905adbe1de4992b2af15d2a81848367f1fc7c07744cf51265f3f5c531873c5da0a5400008000000080000000800000000096000000000101160014b46c6845cd34d27e0cd4ef3a25ab660aff024808002202027c3690f9b01a4c661aacddfc54208c4ed751f20b58aafbcf6143096ab2116ead1873c5da0a540000800000008000000080010000000f00000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 50000000,
+          "fee_amount": 10000,
+          "spend_amount": 24995000,
+          "change_amount": 24995000,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wpkh"
+          },
+          "destination_addresses": [
+            "bc1qk3kxs3wdxnf8urx5auazt2mxptlsyjqg0hk0mp"
+          ],
+          "destination_amounts": [
+            24995000
+          ],
+          "change_data": [
+            {
+              "output_index": 1,
+              "address": "bc1q3u7mahn3a9mvl5f4wahqhnr77tygpelyhdxqec",
+              "amount": 24995000,
+              "verified_derivation_path": [
+                2147483732,
+                2147483648,
+                2147483648,
+                1,
+                15
+              ],
+              "address_index_beyond_window": false
+            }
+          ],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483732,
+              2147483648,
+              2147483648
+            ]
+          ],
+          "verified_max_input_index": 150,
+          "fee_rate": 71.17437722419929
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-34.attack_masked_by_input_claim",
+      "wireHex": "70736274ff0100710200000001fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd84113220000000000ffffffff02f8dcfa0200000000160014eff13767ec79e3d50c4141d80264e5fac4be8d8bf8dcfa02000000001600141aeb6b02005332b0197761f76a0ad9e31f32f96e0000000001fb04000000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000002206027a515638394a79e4a072e3162c587be6408e6f75402b1e7e484dcaeb6d07fbc11873c5da0a5400008000000080000000800000000009000000000101160014eff13767ec79e3d50c4141d80264e5fac4be8d8b0001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "FORGED_OUTPUT_OWNERSHIP"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-34.attack_masked_by_input_claim_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401010105010201fb04020000000001011f00e1f505000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000002206027a515638394a79e4a072e3162c587be6408e6f75402b1e7e484dcaeb6d07fbc11873c5da0a5400008000000080000000800000000009000000010e20fe00078d8aa9643c7f573f16bf6ba76e6f6df2ab85e0cacb3d47e42bd8411322010f0400000000011004ffffffff000101160014eff13767ec79e3d50c4141d80264e5fac4be8d8b0104160014eff13767ec79e3d50c4141d80264e5fac4be8d8b010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600141aeb6b02005332b0197761f76a0ad9e31f32f96e010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "FORGED_OUTPUT_OWNERSHIP"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.DUPLICATE_OUTPOINT",
+      "wireHex": "70736274ff01009a02000000028097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffff8097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff3990000000000ffffffff02f8dcfa02000000001600149860db3063ddd1b57b7d14c3d58d26177d6d150bf8dcfa02000000001600149c90f934ea51fa0f6504177043e0908da69299830000000001fb04000000000001011f80f0fa02000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a54000080000000800000008001000000000000000001011f80f0fa02000000001600144227d834f1aae95273f0c87495f4ff0cb3665452220603dcf71df71c755b3af46f7e84b4182e6291cec5a8c630f775638a739da29adcb61873c5da0a54000080000000800000008001000000010000000001011600149860db3063ddd1b57b7d14c3d58d26177d6d150b0001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000000",
+      "expected": {
+        "status": "reject",
+        "code": "INVALID_TRANSACTION"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "XTRAS.DUPLICATE_OUTPOINT_V2",
+      "wireHex": "70736274ff0102040200000001030400000000010401020105010201fb04020000000001011f80f0fa02000000001600143e34985dca6fddc9fb369940e4c7d8e2873f529c220603025324888e429ab8e3dbaf1f7802648b9cd01e9b418485c5fa4c1b9b5700e1a61873c5da0a5400008000000080000000800100000000000000010e208097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff399010f0400000000011004ffffffff0001011f80f0fa02000000001600144227d834f1aae95273f0c87495f4ff0cb3665452220603dcf71df71c755b3af46f7e84b4182e6291cec5a8c630f775638a739da29adcb61873c5da0a5400008000000080000000800100000001000000010e208097f5244ec42b388134469f0a01f7fc6e86888fedce3f98e67e58920baff399010f0400000000011004ffffffff0001011600149860db3063ddd1b57b7d14c3d58d26177d6d150b01041600149860db3063ddd1b57b7d14c3d58d26177d6d150b010308f8dcfa02000000000001011600149c90f934ea51fa0f6504177043e0908da6929983220203e775fd51f0dfb8cd865d9ff1cca2a158cf651fe997fdc9fee9c1d3b5e995ea771873c5da0a540000800000008000000080000000000100000001041600149c90f934ea51fa0f6504177043e0908da6929983010308f8dcfa020000000000",
+      "expected": {
+        "status": "reject",
+        "code": "INVALID_TRANSACTION"
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-13.mixed_path_change",
+      "wireHex": "70736274ff01008902000000015af6ac735855691391177a7ba4d1e8e0f9f89e8a68949dfe640b7dff4e9dc5400000000000ffffffff02ac8401000000000022002053183e49fcb00901f776c42610ac7d84c1368305138b5ced710e85e62ab36f59ac84010000000000220020c19de7cdb633bcfbc713bccb9089121c0c5c7f44ed4ad76bbe80f63e3bffca3d000000004f010488b21e041cf2971680000002bba0c7ca160a870efeb940ab90d0f4284fea1b5e0d2117677e823fc37e2d5763021a3bf5fbf737d0f36993fd46dc4913093beb532d654fe0dfd98bd27585dc9f291473c5da0a300000800000008000000080020000804f010488b21e042199640c8000000211285ffd1f2e45b8da2eb32d2c791eaa7d7653307ec72639013c1cba72c7f6370351796ed0144642a9b1432b992f7c2a5e232638f998bfce6c3e8c4a83398aba4a1428645006300000800000008000000080020000804f010488b21e04ee71f8c58000000238d3b00251a463b0ffe9b595d21752664c5a231c89fc2fb4f695ab90cdcd77dd030e435aae36818255097925c6d2cedae9867961a5ddcc2e80bd6a0d00687286c3143f635a633000008000000080000000800200008001fb04000000000001005e0200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000022002078db085b387eae30d4a5842e5142bfa6115709a5ac538387f0774fe0de7b27e9000000000105695221024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb2103481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe2103aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd53ae2206024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb1c3f635a63300000800000008000000080020000800100000000000000220603481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe1c73c5da0a300000800000008000000080020000800100000000000000220603aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd1c2864500630000080000000800000008002000080010000000000000000010169522103098d680114e5de0624cef28f00a4236bbcc0f67c6df7bd782df957f0fa2c13412103481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe21036df8a31361bf75adbef315238837b08a6c218a34d702e671cd2e391bc41cdf8c53ae220203098d680114e5de0624cef28f00a4236bbcc0f67c6df7bd782df957f0fa2c13411c3f635a63300000800000008000000080020000800100000001000000220203481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe1c73c5da0a3000008000000080000000800200008001000000000000002202036df8a31361bf75adbef315238837b08a6c218a34d702e671cd2e391bc41cdf8c1c286450063000008000000080000000800200008001000000010000000000",
+      "expected": {
+        "status": "parsed",
+        "review": {
+          "input_amount": 200000,
+          "fee_amount": 1000,
+          "spend_amount": 199000,
+          "change_amount": 0,
+          "num_inputs": 1,
+          "policy": {
+            "type": "p2wsh",
+            "m": 2,
+            "n": 3,
+            "cosigners": [
+              "xpub6DkFAXWQ2dHxq2vatrt9qyA3bXYU4ToWQwCHbf5XB2mSTexcHZCeKS1VZYcPoBd5X8yVcbXFHJR9R8UCVpt82VX1VhR28mCyxUFL4r6KFrf",
+              "xpub6DnEBNkSJKBYQmsbhS1sP9cNdtU5c9PLFGCjTJmxicxc13WB8zNNGQazabQpyFAGW5bV9tMko4uBxDxjUKL6dSAcx1tEbgEHtgSqyRsekh6",
+              "xpub6FHZCoNb3tg3o1GAJQxSwgFNF8mLRtTk2GgkF7n5rwzoxBhUEdFWa8cyZRHqytAzKZWsKz8627cQEMCCfR5GDSv6yXegqirpgDUX41Pxybr"
+            ]
+          },
+          "destination_addresses": [
+            "bc1q2vvruj0ukqysramkcsnpptrasnqndqc9zw94emt3p6z7v24ndavsjnraws",
+            "bc1qcxw70ndkxw70h3cnhn9epzgjrsx9cl6ya49dw6a7srmruwlleg7srtfd9u"
+          ],
+          "destination_amounts": [
+            99500,
+            99500
+          ],
+          "change_data": [],
+          "op_return_amount": 0,
+          "op_return_payloads": [],
+          "risk_warnings": [],
+          "locktime": 0,
+          "locktime_is_enforced": false,
+          "is_high_fee": false,
+          "verified_input_prefixes": [
+            [
+              2147483696,
+              2147483648,
+              2147483648,
+              2147483650
+            ]
+          ],
+          "verified_max_input_index": 0,
+          "fee_rate": 4.975124378109452
+        }
+      },
+      "needsWallClock": false
+    },
+    {
+      "name": "TX-17.ms_foreign_quorum_bad_branch",
+      "wireHex": "70736274ff01008902000000015af6ac735855691391177a7ba4d1e8e0f9f89e8a68949dfe640b7dff4e9dc5400000000000ffffffff02ac84010000000000220020e14f28ee410f9793fe77b7760fd9f7d375bd7d73da2efc6c82dff01eec847a05ac8401000000000022002093e07ce1268d423d2ae1f181b6138bfc50cea09c5e8549377a9f7b1a7c49a2cb000000004f010488b21e041cf2971680000002bba0c7ca160a870efeb940ab90d0f4284fea1b5e0d2117677e823fc37e2d5763021a3bf5fbf737d0f36993fd46dc4913093beb532d654fe0dfd98bd27585dc9f291473c5da0a300000800000008000000080020000804f010488b21e042199640c8000000211285ffd1f2e45b8da2eb32d2c791eaa7d7653307ec72639013c1cba72c7f6370351796ed0144642a9b1432b992f7c2a5e232638f998bfce6c3e8c4a83398aba4a1428645006300000800000008000000080020000804f010488b21e04ee71f8c58000000238d3b00251a463b0ffe9b595d21752664c5a231c89fc2fb4f695ab90cdcd77dd030e435aae36818255097925c6d2cedae9867961a5ddcc2e80bd6a0d00687286c3143f635a633000008000000080000000800200008001fb04000000000001005e0200000001adde000000000000efbe000000000000000000000000000000000000000000004900000000ffffffff01400d03000000000022002078db085b387eae30d4a5842e5142bfa6115709a5ac538387f0774fe0de7b27e9000000000105695221024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb2103481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe2103aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd53ae2206024519266ed6acdd880aa0473bfc4457795e2a1b6921002e46c88336f7fd2c9cdb1c3f635a63300000800000008000000080020000800100000000000000220603481c36858b555f4d2324c0551be2e9938d828a3c500015549a985bbd8d6faffe1c73c5da0a300000800000008000000080020000800100000000000000220603aae26ffac1e7f0732e02847f042ef5b2352c2de17d47d3564c6e498a34cdf9dd1c28645006300000800000008000000080020000800100000000000000000101695221023f6e49669f4559edd9ff2b74da24faeb16e1540e6ea87bbde259f9aa8ff0cd77210265d13af0337dc0fefddb3cc90192efedda864b3050e521f4067348f4e5b0d7bd21030c559158f98187c80844c4eb80b9e5844db27f8ffb5ac107df363b51867a3b0753ae2202023f6e49669f4559edd9ff2b74da24faeb16e1540e6ea87bbde259f9aa8ff0cd771c281898b330000080000000800000008002000080070000000000000022020265d13af0337dc0fefddb3cc90192efedda864b3050e521f4067348f4e5b0d7bd1c286450063000008000000080000000800200008007000000000000002202030c559158f98187c80844c4eb80b9e5844db27f8ffb5ac107df363b51867a3b071c73c5da0a3000008000000080000000800200008007000000000000000000",
+      "expected": {
+        "status": "reject",
+        "code": "UNREACHABLE_CHANGE_PATH"
       },
       "needsWallClock": false
     }
@@ -3109,9 +4305,9 @@
       "inputs": 3
     }
   ],
-  "nativeGateSha256": "f064a2655c6ab3ec107a4807c49602c8112c64238f4f1c33c99ab1e006291d4f",
-  "nativeCases": 116,
-  "nativeReviewCases": 114,
+  "nativeGateSha256": "eaabd1974361676f657641e8a648f49642cc55143b4e83819fe0eaec321afc21",
+  "nativeCases": 168,
+  "nativeReviewCases": 166,
   "nativeExplicitUnavailableClockCases": [
     "XTRAS.LOCKTIME_FUTURE",
     "TX-19.timestamp_future"

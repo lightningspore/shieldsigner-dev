@@ -214,7 +214,7 @@ fi''')
                     "memoryProfile": memory_profile, "frontendBackend": frontend_backend, "lcdBackend": lcd_backend, "lcdInputs": lcd_inputs, "ioProfile": io_profile,
                     "memoryRuntimePolicy": ({"smallRam": True, "nativeReadOnlyCodeLock": True, "memlockLimitKiB": 4096} if memory_profile == "zram16-lzo" else None),
                     "sourceCommit": source_commit, "sourceDirty": dirty,
-                    "applicationCommit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f",
+                    "applicationCommit": "3e87710066b7aa65ef4e46965605ede9e7202c00",
                     "osCommit": "e7589465aff172f4f510ad46d18776ccc8d2c203",
                     "zxingCommit": "287c85df6f961c8efbfb5ffd736cd9457b8b890e",
                     "qualification": "Development snapshot. File hashes establish contents, not a physical image boot or final release qualification.",

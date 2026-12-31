@@ -6,17 +6,17 @@ from seedsigner_port.psbt_errors import RejectCode, InvalidPSBTError
 
 class OPCODES:
     OP_RETURN = 106
+    OP_PUSHDATA_MAX_DIRECT = 75
     OP_PUSHDATA1 = 76
     OP_PUSHDATA2 = 77
     OP_PUSHDATA4 = 78
+    OP_16 = 96
     OP_CHECKLOCKTIMEVERIFY = 177
     OP_CHECKSEQUENCEVERIFY = 178
 
 
 MAX_MONEY = 21000000 * 100000000
 DUST_THRESHOLD = 546
-HIGH_FEE_NUMERATOR = 1
-HIGH_FEE_DENOMINATOR = 10
 DEFAULT_CHANGE_INDEX_LOOKAHEAD = 100
 LOCKTIME_TIMESTAMP_THRESHOLD = 500000000
 RBF_SEQUENCE_CEILING = 4294967294
@@ -42,8 +42,47 @@ class RiskWarning:
     RELATIVE_TIMELOCK = 'RELATIVE_TIMELOCK'
     SCRIPT_TIMELOCK = 'SCRIPT_TIMELOCK'
     RBF = 'RBF'
+    CHANGE_ADDRESS_INDEX_BEYOND_WINDOW = 'CHANGE_ADDRESS_INDEX_BEYOND_WINDOW'
+    OP_RETURN_BURN = 'OP_RETURN_BURN'
     UNVERIFIED_INPUT_AMOUNTS = 'UNVERIFIED_INPUT_AMOUNTS'
     INFORMATIONAL = frozenset({RBF})
+
+
+PSBTUnsupportedMultisigDescriptorError = type(
+    'PSBTUnsupportedMultisigDescriptorError',
+    (InvalidPSBTError,),
+    {'default_code': RejectCode.UNSUPPORTED_MULTISIG_DESCRIPTOR},
+)
+PSBTInputDescriptorMismatchError = type(
+    'PSBTInputDescriptorMismatchError',
+    (InvalidPSBTError,),
+    {'default_code': RejectCode.INPUT_DESCRIPTOR_MISMATCH},
+)
+PSBTChangeDescriptorMismatchError = type(
+    'PSBTChangeDescriptorMismatchError',
+    (InvalidPSBTError,),
+    {'default_code': RejectCode.CHANGE_DESCRIPTOR_MISMATCH},
+)
+
+
+class PSBTUnresolvedCosigners(Exception):
+    """
+    A multisig script's cosigners could not be traced back to the psbt's global xpubs.
+    Both are optional psbt fields, so this is never grounds to refuse the psbt; the
+    policy just carries no cosigners. See _get_valid_cosigners.
+    """
+
+    pass
+
+
+class PSBTMixedPathScript(Exception):
+    """
+    A multisig script's keys sit at different branches or address indices. No standard
+    wallet derives such a script, so its cosigners are withheld. See
+    _get_valid_cosigners.
+    """
+
+    pass
 
 
 class PSBTParser:
@@ -88,6 +127,7 @@ class PSBTParser:
 
     MAX_CACHED_DERIVATIONS = 1000
     HIGH_FEES_WARNING_THRESHOLD = 25
+    CHANGE_ADDRESS_GAP_LIMIT = 20
 
     def __init__(
         self,
@@ -103,6 +143,7 @@ class PSBTParser:
         max_fee_rate=None,
         block_anchor=None,
         multisig_descriptor=None,
+        allow_op_return_burn=None,
     ):
         self.psbt = p
         self.seed = seed
@@ -117,6 +158,8 @@ class PSBTParser:
         self.block_anchor = block_anchor
         self.multisig_descriptor = multisig_descriptor
         self.unidentified_change_outputs = []
+        self.verified_multisig_descriptor = None
+        self._trusted_descriptor = None
         self.change_index_lookahead = (
             change_index_lookahead
             if change_index_lookahead is not None
@@ -127,14 +170,20 @@ class PSBTParser:
         self.change_amount = 0
         self.change_data = []
         self.fee_amount = 0
-        self.input_amount = 0
+        self.verified_input_amount = 0
         self.num_inputs = 0
         self.verified_input_prefixes = set()
         self.verified_max_input_index = -1
+        self.verified_max_input_index_by_branch = {}
+        self.input_key_origins = set()
+        self.key_path_irregularity = None
+        self.inputs_match_descriptor = False
+        self.key_paths_acknowledged = False
         self.can_verify_derivations = False
         self.destination_addresses = []
         self.destination_amounts = []
-        self.op_return_payloads = []
+        self.op_return_data = []
+        self.op_return_amounts = []
         self.op_return_amount = 0
         self.risk_warnings = set()
         self.fee_rate = 0.0
@@ -143,11 +192,41 @@ class PSBTParser:
         )
         self.locktime_is_enforced = False
         self.locktime = 0
+        self.allow_op_return_burn = (
+            allow_op_return_burn
+            if allow_op_return_burn is not None
+            else PSBTParser._configured_allow_op_return_burn()
+        )
         self.is_high_fee = False
         self.verified_input_derivation_paths = []
         self.verified_output_derivation_paths = []
+        self.held_input_findings = []
+        self.held_output_findings = []
+        self.held_output_indices = []
         if self.seed is not None or self.root is not None:
             self.parse()
+
+    @staticmethod
+    def _configured_allow_op_return_burn():
+        """The user's OP_RETURN Burn setting, or refusal if settings aren't available."""
+        try:
+            return (
+                _dependency('seedsigner.models.settings', 'Settings')
+                .get_instance()
+                .get_value(
+                    _dependency(
+                        'seedsigner.models.settings', 'SettingsConstants'
+                    ).SETTING__OP_RETURN_BURN
+                )
+                == _dependency(
+                    'seedsigner.models.settings', 'SettingsConstants'
+                ).OP_RETURN_BURN__WARN
+            )
+        except FeatureUnavailable:
+            raise
+        except Exception as e:
+            pass
+            return False
 
     @staticmethod
     def _configured_change_index_lookahead():
@@ -191,9 +270,16 @@ class PSBTParser:
         return len(self.destination_addresses)
 
     @property
-    def op_return_data(self):
-        """The first OP_RETURN payload, or None. See op_return_payloads for all of them."""
-        return self.op_return_payloads[0] if self.op_return_payloads else None
+    def num_op_returns(self):
+        return len(self.op_return_data)
+
+    @property
+    def are_cosigners_resolved(self):
+        """
+        Multisig psbts whose input keys all trace back to the global xpubs carry
+        "cosigners" in their policy.
+        """
+        return isinstance(self.policy, dict) and 'cosigners' in self.policy
 
     def _set_root(self):
         if self.seed is not None:
@@ -234,7 +320,11 @@ class PSBTParser:
 
           4. _parse_inputs: every input must resolve to the same policy, otherwise
              RejectCode.MIXED_INPUTS. Each input is also structurally validated here
-             (RejectCode.MISSING_UTXO, UNSUPPORTED_SIGHASH, and the rest).
+             (RejectCode.MISSING_UTXO, UNSUPPORTED_SIGHASH, and the rest): its declared
+             amount must be proven (a non_witness_utxo that hashes to its txid) or
+             committed to by its sighash, and it must supply exactly the redeem/witness
+             scripts its scriptPubKey commits to. Only then is it totaled into
+             verified_input_amount.
 
              A policy is one of:
                - single-sig: the script type alone. Says nothing about keys.
@@ -291,17 +381,29 @@ class PSBTParser:
         self._verify_claim_shapes()
         self._verify_output_claims_match_scripts()
         self._reject_mislabeled_outputs(child_key_derivation_cache)
-        self._reject_if_seed_cannot_sign()
         rt = self._parse_inputs(child_key_derivation_cache)
         if rt == False:
             return False
+        self._reject_if_seed_cannot_sign()
         if self.root is None and self.seed is None and (not self.is_multisig):
             raise RuntimeError('No seed or root key available')
+        self._trusted_descriptor = self._descriptor_if_it_owns_inputs(self.multisig_descriptor)
         rt = self._parse_outputs(child_key_derivation_cache)
         if rt == False:
             return False
+        if self.held_input_findings:
+            raise self.held_input_findings[0]
+        self._evaluate_input_base_paths()
+        if self.held_output_findings:
+            raise self.held_output_findings[0]
+        if self._trusted_descriptor is not None:
+            self._verify_change_against_descriptor(self._trusted_descriptor)
+            self.verified_multisig_descriptor = self._trusted_descriptor
+        self._check_key_origins()
         self._reject_inconsistent_fingerprints(child_key_derivation_cache)
         self.is_high_fee = self.has_high_fee()
+        if self.is_high_fee:
+            self.risk_warnings.add(RiskWarning.HIGH_FEE)
         return True
 
     @staticmethod
@@ -691,6 +793,7 @@ class PSBTParser:
                     'Input {0} spends an output its previous tx does not have.'.format(index),
                     code=RejectCode.UTXO_MISMATCH,
                 )
+            inp.verify()
         if witness_utxo is not None and non_witness_utxo is not None:
             real = non_witness_utxo.vout[inp.vout]
             if (
@@ -731,7 +834,7 @@ class PSBTParser:
             if inp.redeem_script is None:
                 raise InvalidPSBTError(
                     'Input {0} is p2sh with no redeem_script.'.format(index),
-                    code=RejectCode.SCRIPT_HASH_MISMATCH,
+                    code=RejectCode.MISSING_INPUT_SCRIPT,
                 )
             if _dependency('embit', 'script').p2sh(inp.redeem_script).data != script_pubkey.data:
                 raise InvalidPSBTError(
@@ -748,7 +851,7 @@ class PSBTParser:
             if inp.witness_script is None:
                 raise InvalidPSBTError(
                     'Input {0} is p2wsh with no witness_script.'.format(index),
-                    code=RejectCode.SCRIPT_HASH_MISMATCH,
+                    code=RejectCode.MISSING_INPUT_SCRIPT,
                 )
             expected = inp.redeem_script if script_type == 'p2sh' else script_pubkey
             if _dependency('embit', 'script').p2wsh(inp.witness_script).data != expected.data:
@@ -761,37 +864,37 @@ class PSBTParser:
                 'Input {0} has a stray witness_script.'.format(index),
                 code=RejectCode.EXTRANEOUS_WITNESS_SCRIPT,
             )
+        if inp.redeem_script is not None and script_type != 'p2sh':
+            raise InvalidPSBTError(
+                'Input {0} has a stray redeem_script.'.format(index),
+                code=RejectCode.EXTRANEOUS_REDEEM_SCRIPT,
+            )
 
     def _parse_inputs(self, child_key_derivation_cache):
-        self.input_amount = 0
+        """
+        Validates every input (see _validate_input), totals their now-verified amounts
+        as verified_input_amount, and determines the wallet policy. Every input must
+        resolve to the same policy, otherwise RejectCode.MIXED_INPUTS.
+        """
+        self.verified_input_amount = 0
+        verified_input_amount = 0
         self.num_inputs = len(self.psbt.inputs)
         self.verified_input_prefixes = set()
         self.verified_max_input_index = -1
+        self.verified_max_input_index_by_branch = {}
+        self.input_key_origins = set()
         for i, inp in enumerate(self.psbt.inputs):
             PSBTParser._validate_input(i, inp)
-            if self.can_verify_derivations:
-                for public_key, derivation, is_taproot in self._scope_keyed_derivations(inp):
-                    if not derivation:
-                        continue
-                    if not self._verify_derivation(
-                        inp,
-                        public_key,
-                        derivation,
-                        child_key_derivation_cache,
-                        is_taproot=is_taproot,
-                    ):
-                        continue
-                    if len(derivation) >= 2:
-                        self.verified_input_prefixes.add(tuple(derivation[:-2]))
-                    self.verified_max_input_index = max(
-                        self.verified_max_input_index, derivation[-1] & 2147483647
-                    )
-            if inp.witness_utxo:
-                self.input_amount += inp.witness_utxo.value
-                script_pubkey = inp.witness_utxo.script_pubkey
-            elif inp.non_witness_utxo:
-                self.input_amount += inp.utxo.value
-                script_pubkey = inp.script_pubkey
+            multisig_script = inp.witness_script or inp.redeem_script
+            if multisig_script is not None:
+                for public_key, derivation_path_obj in inp.bip32_derivations.items():
+                    derivation = derivation_path_obj.derivation
+                    if len(derivation) >= 2 and public_key.sec() in multisig_script.data:
+                        self.input_key_origins.add(
+                            (derivation_path_obj.fingerprint, tuple(derivation[:-2]))
+                        )
+            verified_input_amount += inp.utxo.value
+            script_pubkey = inp.script_pubkey
             inp_policy = PSBTParser._get_policy(
                 inp, script_pubkey, self.psbt.xpubs, child_key_derivation_cache
             )
@@ -801,11 +904,32 @@ class PSBTParser:
                 raise InvalidPSBTError(
                     'Mixed inputs in the transaction', code=RejectCode.MIXED_INPUTS
                 )
-        if self.input_amount > MAX_MONEY:
+            if self.can_verify_derivations:
+                committed = self._script_committed_input_paths(
+                    inp, inp_policy, i, child_key_derivation_cache
+                )
+                self.verified_input_derivation_paths[i] = committed
+                for derivation_path_obj in committed:
+                    derivation = derivation_path_obj.derivation
+                    if len(derivation) >= 2:
+                        self.verified_input_prefixes.add(tuple(derivation[:-2]))
+                    self.verified_max_input_index = max(
+                        self.verified_max_input_index, derivation[-1] & 2147483647
+                    )
+                    if (
+                        len(derivation) >= 2
+                        and derivation[-1] < _dependency('embit', 'bip32').HARDENED_INDEX
+                    ):
+                        key = (tuple(derivation[:-2]), derivation[-2] & 2147483647)
+                        self.verified_max_input_index_by_branch[key] = max(
+                            self.verified_max_input_index_by_branch.get(key, -1), derivation[-1]
+                        )
+        if verified_input_amount > MAX_MONEY:
             raise InvalidPSBTError(
-                'Inputs total {0} sats, more than can exist.'.format(self.input_amount),
+                'Inputs total {0} sats, more than can exist.'.format(verified_input_amount),
                 code=RejectCode.AMOUNT_OUT_OF_RANGE,
             )
+        self.verified_input_amount = verified_input_amount
 
     @staticmethod
     def is_reachable_derivation(derivation, input_prefixes):
@@ -840,9 +964,31 @@ class PSBTParser:
             return False
         if derivation[-2] not in (0, 1):
             return False
+        if derivation[-1] >= _dependency('embit', 'bip32').HARDENED_INDEX:
+            return False
         if input_prefixes is not None and tuple(derivation[:-2]) not in input_prefixes:
             return False
         return True
+
+    def _is_reachable_cosigner_derivation(self, derivation_path_obj):
+        """
+        is_reachable_derivation for another cosigner's key on a change output.
+
+        A multisig output is only the wallet's if *every* cosigner's key sits where
+        the wallet derives it. Each cosigner is held to its own account, as the
+        inputs show it (input_key_origins) -- not to this seed's. Cosigners need not
+        share an account: a managed-multisig provider may keep its key at, say,
+        m/48h/1h/778h/2h while the user's are at m/48h/1h/0h/2h (issue #477).
+
+        A fingerprint the inputs say nothing about falls back to this seed's own
+        prefixes, which is what every cosigner was held to before.
+        """
+        derivation = derivation_path_obj.derivation
+        fingerprint = derivation_path_obj.fingerprint
+        cosigner_prefixes = {prefix for fp, prefix in self.input_key_origins if fp == fingerprint}
+        return PSBTParser.is_reachable_derivation(
+            derivation, cosigner_prefixes or self.verified_input_prefixes
+        )
 
     @staticmethod
     def _scope_derivations(scope):
@@ -880,79 +1026,175 @@ class PSBTParser:
         ]
         return triples
 
+    def _script_committed_input_paths(self, inp, inp_policy, index, child_key_derivation_cache):
+        """
+        The verified claims on this input whose key the input's committed script really
+        spends with, in psbt order.
+
+        Raises:
+          * INPUT_OWNERSHIP_CONTRADICTION: a claim on this seed re-derived, but the
+            committed script does not use that key. A decoy, treated as an attack.
+          * UNSUPPORTED_SCRIPT_PATH: none of the claims pass, and at least one is a key
+            in a taproot script tree leaf, so this seed could only sign the input
+            through a script path spend.
+        """
+        verified = self.verified_input_derivation_paths[index]
+        script_pubkey = inp.script_pubkey
+        committed = []
+        has_leaf_key_claim = False
+
+        def _derived_key(derivation_path_obj):
+            return PSBTParser._derive_with_cache_via_derivation_path(
+                self.root, derivation_path_obj, child_key_derivation_cache, root_path=self.root_path
+            ).get_public_key()
+
+        def _contradiction(derivation_path_obj):
+            return InvalidPSBTError(
+                'Input {0} claims this seed at {1} but its committed script does not use that key.'.format(
+                    index, _dependency('embit', 'bip32').path_to_str(derivation_path_obj.derivation)
+                ),
+                code=RejectCode.INPUT_OWNERSHIP_CONTRADICTION,
+            )
+
+        for public_key, derivation_path_obj in inp.bip32_derivations.items():
+            if derivation_path_obj not in verified:
+                continue
+            if not PSBTParser._input_spends_with_key(
+                inp, inp_policy, script_pubkey, _derived_key(derivation_path_obj)
+            ):
+                raise _contradiction(derivation_path_obj)
+            committed.append(derivation_path_obj)
+        for public_key, (leaf_hashes, derivation_path_obj) in inp.taproot_bip32_derivations.items():
+            if derivation_path_obj not in verified:
+                continue
+            if PSBTParser._input_spends_with_key(
+                inp, inp_policy, script_pubkey, _derived_key(derivation_path_obj)
+            ):
+                committed.append(derivation_path_obj)
+            elif leaf_hashes:
+                has_leaf_key_claim = True
+            elif inp_policy['type'] == 'p2tr' and inp.taproot_merkle_root is None:
+                pass
+            else:
+                raise _contradiction(derivation_path_obj)
+        if not committed and has_leaf_key_claim:
+            self.held_input_findings.append(
+                InvalidPSBTError(
+                    'Input {0} can only be signed through a taproot script path spend.'.format(
+                        index
+                    ),
+                    code=RejectCode.UNSUPPORTED_SCRIPT_PATH,
+                )
+            )
+        return committed
+
     @staticmethod
-    def _input_commits_to_key(inp, derived_key):
+    def _input_spends_with_key(inp, inp_policy, script_pubkey, public_key):
         """
-        Whether the input being spent actually commits to `derived_key`.
+        Whether public_key is one of the keys the input actually spends with.
 
-        Re-deriving proves a path belongs to this seed, but not that it is the
-        path of *this utxo*: an attacker holding the account xpub can supply a
-        matched path/pubkey pair from somewhere else in our own tree. Only the
-        prevout's script says which key really unlocks these coins.
+        Single sig: rebuild the scriptPubKey from the key and compare.
+
+        Taproot: a key path spend uses the internal key tweaked by the input's merkle
+        root (an empty one when the psbt supplies none) -- the same tweak embit signs
+        with. The fork used to compare against PSBT_IN_TAP_INTERNAL_KEY instead, which
+        is itself a coordinator claim; this rebuilds the scriptPubKey the coin commits to.
+
+        Multisig: look for the key among the pubkeys of the supplied script, which
+        _validate_input has already tied to the scriptPubKey.
         """
-        utxo = inp.witness_utxo or (
-            inp.non_witness_utxo.vout[inp.vout] if inp.non_witness_utxo else None
-        )
-        if utxo is None:
-            return False
-        script_pubkey = utxo.script_pubkey
-        script_type = script_pubkey.script_type()
-        if script_type == 'p2sh' and inp.redeem_script is not None:
-            script_pubkey = inp.redeem_script
-            script_type = script_pubkey.script_type()
-        sec = derived_key.key.sec()
-        if script_type == 'p2wpkh':
-            return _dependency('embit', 'script').p2wpkh(derived_key).data == script_pubkey.data
-        if script_type == 'p2pkh':
-            return _dependency('embit', 'script').p2pkh(derived_key).data == script_pubkey.data
-        if script_type == 'p2wsh':
-            return inp.witness_script is not None and sec in inp.witness_script.data
-        if script_type == 'p2tr':
-            if inp.taproot_internal_key is not None:
-                return inp.taproot_internal_key.xonly() == derived_key.key.xonly()
-            return _dependency('embit', 'script').p2tr(derived_key).data == script_pubkey.data
-        if script_type is None:
-            return sec in script_pubkey.data
-        return False
-
-    def _verify_derivation(
-        self, inp, public_key, derivation, child_key_derivation_cache=None, is_taproot=False
-    ):
-        """
-        Whether this seed really does produce `public_key` at `derivation`, *and*
-        whether the utxo being spent actually commits to that key.
-
-        The path and the pubkey both come from the coordinator, so on their own
-        they are a matched pair of claims -- an attacker who knows our xpub can
-        supply a self-consistent lie drawn from elsewhere in our own tree. Both
-        halves are needed: re-deriving makes it a fact about this seed, and the
-        script check makes it a fact about this utxo.
-
-        The first half is seed_owns_pubkey, which compares x-only for taproot and
-        the full key for ecdsa. The second half is this file's own contribution
-        and has no equivalent upstream.
-        """
-        if not self.can_verify_derivations:
+        policy_type = inp_policy['type']
+        if policy_type == 'p2tr':
+            tweaked_public_key = public_key.taproot_tweak(inp.taproot_merkle_root or b'')
+            OP_1 = b'Q'
+            OP_PUSHBYTES_32 = b' '
+            return OP_1 + OP_PUSHBYTES_32 + tweaked_public_key.xonly() == script_pubkey.data
+        if policy_type in ('p2pkh', 'p2sh-p2wpkh', 'p2wpkh'):
+            return (
+                PSBTParser._build_singlesig_script(policy_type, public_key).data
+                == script_pubkey.data
+            )
+        if policy_type in ('p2wsh', 'p2sh-p2wsh'):
+            committed_script = inp.witness_script
+        elif policy_type == 'p2sh':
+            committed_script = inp.redeem_script
+        else:
+            return public_key.sec() in script_pubkey.data
+        if committed_script is None:
             return False
         try:
-            if not PSBTParser.seed_owns_pubkey(
-                self.root,
-                derivation,
-                public_key,
-                child_key_derivation_cache,
-                is_taproot=is_taproot,
-                root_path=self.root_path,
-            ):
-                return False
-            derived = PSBTParser._derive_with_cache_via_indices(
-                self.root, derivation[len(self.root_path) :], child_key_derivation_cache
-            )
-        except FeatureUnavailable:
-            raise
-        except Exception as e:
-            pass
+            return PSBTParser._multisig_script_contains_key(committed_script, public_key)
+        except (ValueError, _dependency('embit.base', 'EmbitError')):
+            return public_key.sec() in committed_script.data
+
+    def _change_index_base(self, change_derivation_path):
+        """
+        The address index a change output is measured from: the highest verified,
+        non-hardened input index of this seed at the same base path (account) and
+        branch, or 0 when no such input exists.
+
+        Per account because each base path is its own wallet. Per branch because a
+        wallet's branches advance independently: one that mostly receives has its
+        receive branch far ahead of its change branch (a real wallet: receive at 152,
+        change at 6), so a receive input's index says nothing about how far the change
+        branch has been scanned. With no input on the branch there is no evidence of
+        how far it has advanced, so the count starts from 0. Hardened input indices are
+        left out: no xpub-based scanner derives them.
+        """
+        key = (tuple(change_derivation_path[:-2]), change_derivation_path[-2] & 2147483647)
+        return max(self.verified_max_input_index_by_branch.get(key, 0), 0)
+
+    def _is_change_address_index_within_window(self, change_derivation_path):
+        """
+        Whether a change output's address index is within CHANGE_ADDRESS_GAP_LIMIT
+        (BIP-44's 20) of _change_index_base: where a wallet scanning with the standard
+        gap limit will still find it. Flagged, not refused. Upstream's name; the rule
+        is the fork's (see CHANGE_ADDRESS_GAP_LIMIT).
+        """
+        if len(change_derivation_path) < 2:
             return False
-        return PSBTParser._input_commits_to_key(inp, derived)
+        return (
+            change_derivation_path[-1] & 2147483647
+            <= self._change_index_base(change_derivation_path) + PSBTParser.CHANGE_ADDRESS_GAP_LIMIT
+        )
+
+    def _evaluate_input_base_paths(self):
+        """
+        Single sig segwit v0 only: refuses this seed's inputs at more than one base path
+        when any of them lacks a non_witness_utxo.
+
+        A segwit v0 signature commits only to its own input, so a coordinator can add a
+        coin of its own and describe it with a witness_utxo that pays one of our keys.
+        The change rules trust our inputs' base paths, so such a fabricated input could
+        license change at a base path of the attacker's choosing among the xpubs it
+        holds. At least one of our inputs must be genuine (the coordinator needs our
+        signatures on it), but with differing base paths there is no telling which. A
+        non_witness_utxo can't be faked without breaking the transaction, and taproot
+        commits to every input, so those are exempt; multisig has its cosigner checks.
+        Upstream's PSBTUnverifiableMixedInputBasePathsError.
+
+        Note that Bitcoin Core's joinpsbts / Electrum's "Join inputs/outputs" can build
+        such a psbt honestly; it is refused anyway.
+        """
+        if not self.can_verify_derivations or not isinstance(self.policy, dict):
+            return
+        if self.policy.get('type') not in ('p2wpkh', 'p2sh-p2wpkh'):
+            return
+        base_paths = set()
+        has_witness_only_input = False
+        for i, paths in enumerate(self.verified_input_derivation_paths):
+            if not paths:
+                continue
+            base_paths.add(tuple(paths[0].derivation[:-2]))
+            if self.psbt.inputs[i].non_witness_utxo is None:
+                has_witness_only_input = True
+        if len(base_paths) > 1 and has_witness_only_input:
+            raise InvalidPSBTError(
+                'Inputs are at {0} base paths and at least one has no non_witness_utxo.'.format(
+                    len(base_paths)
+                ),
+                code=RejectCode.UNVERIFIABLE_MIXED_INPUT_PATHS,
+            )
 
     def _parse_outputs(self, child_key_derivation_cache):
         """
@@ -973,7 +1215,8 @@ class PSBTParser:
         self.change_data = []
         self.fee_amount = 0
         self.op_return_amount = 0
-        self.op_return_payloads = []
+        self.op_return_data = []
+        self.op_return_amounts = []
         self.risk_warnings = set()
         self.destination_addresses = []
         self.destination_amounts = []
@@ -993,7 +1236,7 @@ class PSBTParser:
                 out, vout[i].script_pubkey, self.psbt.xpubs, child_key_derivation_cache
             )
             is_presumed_change = False
-            if PSBTParser._policy_shape_matches(out_policy, self.policy):
+            if i not in self.held_output_indices and self._is_change_candidate(out, out_policy):
                 singlesig_derivation_path = None
                 multisig_script = None
                 rebuilt_script_pubkey = _dependency('embit', 'script').Script(b'')
@@ -1010,11 +1253,17 @@ class PSBTParser:
                     rebuilt_script_pubkey = _dependency('embit', 'script').p2sh(multisig_script)
                 elif self.policy['type'] in ('p2pkh', 'p2sh-p2wpkh', 'p2wpkh'):
                     if len(out.bip32_derivations) > 1:
-                        raise InvalidPSBTError(
-                            'Output {0} names more than one key for a single-key script.'.format(i),
-                            code=RejectCode.SURPLUS_DERIVATIONS,
+                        self._hold_finding(
+                            i,
+                            False,
+                            InvalidPSBTError(
+                                'Output {0} names more than one key for a single-key script.'.format(
+                                    i
+                                ),
+                                code=RejectCode.SURPLUS_DERIVATIONS,
+                            ),
                         )
-                    if len(out.bip32_derivations.values()) == 1 and self.can_verify_derivations:
+                    elif len(out.bip32_derivations.values()) == 1 and self.can_verify_derivations:
                         singlesig_derivation_path = list(out.bip32_derivations.values())[0]
                         seed_public_key = PSBTParser._derive_with_cache_via_derivation_path(
                             self.root,
@@ -1036,11 +1285,17 @@ class PSBTParser:
                             (1 for leaf_hashes, _ in taproot_entries if not leaf_hashes)
                         )
                         if internal_key_claims > 1:
-                            raise InvalidPSBTError(
-                                'Output {0} names more than one taproot internal key.'.format(i),
-                                code=RejectCode.SURPLUS_DERIVATIONS,
+                            self._hold_finding(
+                                i,
+                                False,
+                                InvalidPSBTError(
+                                    'Output {0} names more than one taproot internal key.'.format(
+                                        i
+                                    ),
+                                    code=RejectCode.SURPLUS_DERIVATIONS,
+                                ),
                             )
-                        if (
+                        elif (
                             len(taproot_entries) == 1
                             and internal_key_claims == 1
                             and self.can_verify_derivations
@@ -1065,7 +1320,9 @@ class PSBTParser:
                 verified_derivation_paths = (
                     self.verified_output_derivation_paths[i] if self.can_verify_derivations else []
                 )
-                if rebuilt_script_pubkey.data == vout[i].script_pubkey.data:
+                if i in self.held_output_indices:
+                    pass
+                elif rebuilt_script_pubkey.data == vout[i].script_pubkey.data:
                     if singlesig_derivation_path is not None:
                         if verified_derivation_paths == []:
                             raise InvalidPSBTError(
@@ -1085,8 +1342,8 @@ class PSBTParser:
                     elif multisig_script is not None:
                         if not self.can_verify_derivations:
                             if (
-                                self.multisig_descriptor is not None
-                                and self._descriptor_owns_output(self.multisig_descriptor, i)
+                                self._trusted_descriptor is not None
+                                and self._descriptor_owns_output(self._trusted_descriptor, i)
                             ):
                                 is_presumed_change = True
                             else:
@@ -1133,22 +1390,57 @@ class PSBTParser:
                                         code=RejectCode.FORGED_OUTPUT_OWNERSHIP,
                                     )
                             if len(out.bip32_derivations) > self.policy['n']:
-                                raise InvalidPSBTError(
-                                    'Output {0} claims more keys than its script uses.'.format(i),
-                                    code=RejectCode.SURPLUS_DERIVATIONS,
+                                self._hold_finding(
+                                    i,
+                                    False,
+                                    InvalidPSBTError(
+                                        'Output {0} claims more keys than its script uses.'.format(
+                                            i
+                                        ),
+                                        code=RejectCode.SURPLUS_DERIVATIONS,
+                                    ),
                                 )
-                            is_presumed_change = True
+                                verified_derivation_paths = []
+                            elif not PSBTParser._multisig_script_has_sorted_keys(multisig_script):
+                                self.held_output_findings.append(
+                                    InvalidPSBTError(
+                                        'Output {0} lists its multisig keys out of sorted order.'.format(
+                                            i
+                                        ),
+                                        code=RejectCode.UNSORTED_MULTISIG_KEYS,
+                                    )
+                                )
+                                self.held_output_indices.append(i)
+                            is_presumed_change = (
+                                bool(verified_derivation_paths)
+                                and i not in self.held_output_indices
+                            )
                             input_cosigners = self.policy.get('cosigners')
                             output_cosigners = out_policy.get('cosigners')
                             if input_cosigners is not None and input_cosigners != output_cosigners:
                                 is_presumed_change = False
                             if is_presumed_change and 'cosigners' not in self.policy:
                                 if (
-                                    self.multisig_descriptor is None
-                                    or not self._descriptor_owns_output(self.multisig_descriptor, i)
+                                    self._trusted_descriptor is None
+                                    or not self._descriptor_owns_output(self._trusted_descriptor, i)
                                 ):
                                     is_presumed_change = False
                                     self.unidentified_change_outputs.append(i)
+                            if not is_presumed_change and (not self.held_input_findings):
+                                for d in verified_derivation_paths:
+                                    if not PSBTParser.is_reachable_derivation(
+                                        d.derivation, self.verified_input_prefixes
+                                    ):
+                                        raise InvalidPSBTError(
+                                            'Output {0} pays this seed at {1}, outside this wallet.'.format(
+                                                i,
+                                                _dependency('embit', 'bip32').path_to_str(
+                                                    d.derivation
+                                                ),
+                                            ),
+                                            code=RejectCode.UNREACHABLE_CHANGE_PATH,
+                                            derivation_path=list(d.derivation),
+                                        )
                 elif verified_derivation_paths != [] and self.policy['type'] != 'p2tr':
                     raise InvalidPSBTError(
                         'Output {0} claims this seed at {1} but its committed script contradicts that.'.format(
@@ -1159,43 +1451,58 @@ class PSBTParser:
                         ),
                         code=RejectCode.FORGED_OUTPUT_OWNERSHIP,
                     )
-            if is_presumed_change:
-                derivations = self._scope_derivations(out)
-                unreachable = [
-                    d
-                    for d in derivations
-                    if not PSBTParser.is_reachable_derivation(
-                        d, self.verified_input_prefixes if self.can_verify_derivations else None
-                    )
-                ]
+            if is_presumed_change and (not self.held_input_findings):
+                if self.can_verify_derivations:
+                    own_paths = self.verified_output_derivation_paths[i]
+                    own = {(d.fingerprint, tuple(d.derivation)) for d in own_paths}
+                    unreachable = [
+                        list(d.derivation)
+                        for d in own_paths
+                        if not PSBTParser.is_reachable_derivation(
+                            d.derivation, self.verified_input_prefixes
+                        )
+                    ]
+                    unreachable += [
+                        list(d.derivation)
+                        for d in out.bip32_derivations.values()
+                        if (d.fingerprint, tuple(d.derivation)) not in own
+                        and (not self._is_reachable_cosigner_derivation(d))
+                    ]
+                else:
+                    unreachable = [
+                        d
+                        for d in self._scope_derivations(out)
+                        if not PSBTParser.is_reachable_derivation(d, None)
+                    ]
                 if unreachable:
                     raise InvalidPSBTError(
                         'Change path {0} is outside this wallet.'.format(
                             _dependency('embit', 'bip32').path_to_str(unreachable[0])
                         ),
                         code=RejectCode.UNREACHABLE_CHANGE_PATH,
+                        derivation_path=unreachable[0],
                     )
                 if self.change_index_lookahead > 0 and self.verified_max_input_index >= 0:
-                    ceiling = self.verified_max_input_index + self.change_index_lookahead
-                    for derivation in derivations:
+                    for d in self.verified_output_derivation_paths[i]:
+                        derivation = d.derivation
+                        if len(derivation) < 2:
+                            continue
                         index = derivation[-1] & 2147483647
-                        if index > ceiling:
+                        base = self._change_index_base(derivation)
+                        if index > base + self.change_index_lookahead:
                             raise InvalidPSBTError(
-                                'Change index {0} past gap limit (inputs {1}).'.format(
-                                    index, self.verified_max_input_index
+                                'Change index {0} past gap limit (measured from {1} on its branch).'.format(
+                                    index, base
                                 ),
                                 code=RejectCode.CHANGE_INDEX_TOO_FAR,
                             )
             if vout[i].script_pubkey.data[0] == OPCODES.OP_RETURN:
-                payload = PSBTParser._op_return_payload(vout[i].script_pubkey.data)
-                if payload is None:
-                    raise InvalidPSBTError(
-                        'Output {0} OP_RETURN data is malformed.'.format(i),
-                        code=RejectCode.UNDISPLAYABLE_OUTPUT,
-                    )
-                self.op_return_payloads.append(payload)
+                self.op_return_data.append(
+                    PSBTParser._parse_op_return_payload(vout[i].script_pubkey.data)
+                )
+                self.op_return_amounts.append(vout[i].value)
                 self.op_return_amount += vout[i].value
-                if vout[i].value > 0:
+                if vout[i].value > 0 and (not self.allow_op_return_burn):
                     raise InvalidPSBTError(
                         'Output {0} burns {1} sats in an OP_RETURN.'.format(i, vout[i].value),
                         code=RejectCode.NONZERO_OP_RETURN,
@@ -1219,6 +1526,10 @@ class PSBTParser:
                         'address': addr,
                         'amount': vout[i].value,
                         'verified_derivation_path': verified_path,
+                        'address_index_beyond_window': bool(
+                            self.can_verify_derivations
+                            and (not self._is_change_address_index_within_window(verified_path))
+                        ),
                     }
                 )
                 self.change_amount += vout[i].value
@@ -1246,9 +1557,11 @@ class PSBTParser:
                 code=RejectCode.NEGATIVE_FEE,
             )
         accounted = self.spend_amount + self.change_amount + self.op_return_amount + self.fee_amount
-        if accounted != self.input_amount:
+        if accounted != self.verified_input_amount:
             raise InvalidPSBTError(
-                'Amounts do not add up: {0} vs {1} in.'.format(accounted, self.input_amount),
+                'Amounts do not add up: {0} vs {1} in.'.format(
+                    accounted, self.verified_input_amount
+                ),
                 code=RejectCode.AMOUNT_OUT_OF_RANGE,
             )
         self._collect_risk_warnings()
@@ -1274,16 +1587,15 @@ class PSBTParser:
         Flag the things a user would want to know before approving, none of
         which make the transaction invalid.
         """
-        if (
-            self.input_amount > 0
-            and self.fee_amount * HIGH_FEE_DENOMINATOR >= self.input_amount * HIGH_FEE_NUMERATOR
-        ):
-            self.risk_warnings.add(RiskWarning.HIGH_FEE)
         self._check_fee_rate()
         if len(self.psbt.inputs) >= 2 and any(
             (PSBTParser._amount_is_unproven(inp) for inp in self.psbt.inputs)
         ):
             self.risk_warnings.add(RiskWarning.UNVERIFIED_INPUT_AMOUNTS)
+        if self.op_return_amount > 0:
+            self.risk_warnings.add(RiskWarning.OP_RETURN_BURN)
+        if any((c.get('address_index_beyond_window') for c in self.change_data)):
+            self.risk_warnings.add(RiskWarning.CHANGE_ADDRESS_INDEX_BEYOND_WINDOW)
         for vout in self.psbt.tx.vout:
             if vout.script_pubkey.data and vout.script_pubkey.data[0] == OPCODES.OP_RETURN:
                 continue
@@ -1380,42 +1692,73 @@ class PSBTParser:
         )
 
     @staticmethod
-    def _op_return_payload(data):
+    def _parse_op_return_payload(script_data):
         """
-        The data an OP_RETURN script carries: everything its pushes push, in order.
-        None if anything after the OP_RETURN is not a complete data push -- a push
-        that runs past the end of the script, or a non-push opcode -- since no
-        display of it would be faithful.
+        Extracts the data an OP_RETURN output carries, for every way the script can push
+        it.
 
-        Payloads of 75 bytes or fewer are pushed directly (OP_RETURN <len> <data>),
-        which is how Bitcoin Core writes them; OP_PUSHDATA1 is only for longer ones.
-        Slicing at a fixed offset dropped the first byte of every short payload.
+        Script pushes data with a variable-width opcode: opcodes 0x01 through 0x4b are
+        themselves the byte count, while OP_PUSHDATA1, 2, and 4 are followed by a 1, 2,
+        or 4 byte little-endian length. Bitcoin Core emits the minimal encoding, so a
+        payload of 75 bytes or fewer arrives as a direct push. (Slicing at a fixed
+        offset, as this used to, dropped the first byte of every short payload.)
+
+        A script may hold more than one push after OP_RETURN. That is unusual but legal,
+        and the pushes are concatenated here rather than returned separately, since where
+        the encoder chose to break the data into pushes carries no consensus meaning.
+
+        Bitcoin Core treats an OP_RETURN output as nonstandard unless everything after the
+        opcode is a push (IsPushOnly: any opcode up to OP_16). Raises InvalidPSBTError
+        with RejectCode.MALFORMED_OP_RETURN for a push that runs past the end of the
+        script or an opcode that is not a push, since no display of it would be faithful.
+        OP_0, OP_1NEGATE, OP_RESERVED, and OP_1 through OP_16 carry no data bytes but
+        Core still counts them as pushes, so their opcode bytes are kept as-is. Runes, for
+        one, opens every runestone with OP_13. The caller gets raw bytes and decides how
+        to render them.
         """
-        body = data[1:]
-        payload = b''
-        pos = 0
-        while pos < len(body):
-            op = body[pos]
-            pos += 1
-            if op == 0:
+        pushes = []
+        i = 1
+        while i < len(script_data):
+            opcode = script_data[i]
+            if 1 <= opcode <= OPCODES.OP_PUSHDATA_MAX_DIRECT:
+                length_size = 0
+            elif opcode == OPCODES.OP_PUSHDATA1:
+                length_size = 1
+            elif opcode == OPCODES.OP_PUSHDATA2:
+                length_size = 2
+            elif opcode == OPCODES.OP_PUSHDATA4:
+                length_size = 4
+            elif opcode <= OPCODES.OP_16:
+                pushes.append(script_data[i : i + 1])
+                i += 1
                 continue
-            if op <= 75:
-                length = op
-            elif op in (OPCODES.OP_PUSHDATA1, OPCODES.OP_PUSHDATA2, OPCODES.OP_PUSHDATA4):
-                width = {OPCODES.OP_PUSHDATA1: 1, OPCODES.OP_PUSHDATA2: 2, OPCODES.OP_PUSHDATA4: 4}[
-                    op
-                ]
-                if pos + width > len(body):
-                    return None
-                length = int.from_bytes(body[pos : pos + width], 'little')
-                pos += width
             else:
-                return None
-            if pos + length > len(body):
-                return None
-            payload += body[pos : pos + length]
-            pos += length
-        return payload
+                raise InvalidPSBTError(
+                    'OP_RETURN script holds non-push opcode 0x{0:02x}'.format(opcode),
+                    code=RejectCode.MALFORMED_OP_RETURN,
+                )
+            if length_size == 0:
+                length = opcode
+            else:
+                length_end = i + 1 + length_size
+                if length_end > len(script_data):
+                    raise InvalidPSBTError(
+                        'OP_RETURN push length field is truncated',
+                        code=RejectCode.MALFORMED_OP_RETURN,
+                    )
+                length = int.from_bytes(script_data[i + 1 : length_end], 'little')
+            data_start = i + 1 + length_size
+            data_end = data_start + length
+            if data_end > len(script_data):
+                raise InvalidPSBTError(
+                    'OP_RETURN push declares {0} bytes but only {1} remain'.format(
+                        length, len(script_data) - data_start
+                    ),
+                    code=RejectCode.MALFORMED_OP_RETURN,
+                )
+            pushes.append(script_data[data_start:data_end])
+            i = data_end
+        return b''.join(pushes)
 
     @staticmethod
     def trim(tx):
@@ -1438,14 +1781,20 @@ class PSBTParser:
         return cnt
 
     @staticmethod
-    def _get_policy(scope, scriptpubkey, xpubs, child_key_derivation_cache):
-        """Parse scope and get policy"""
+    def _get_script_type(scope, scriptpubkey):
+        """Like script_type(), but tells nested segwit p2sh apart from legacy p2sh"""
         script_type = scriptpubkey.script_type()
         if script_type == 'p2sh':
             if scope.witness_script is not None:
                 script_type = 'p2sh-p2wsh'
             elif scope.redeem_script is not None and scope.redeem_script.script_type() == 'p2wpkh':
                 script_type = 'p2sh-p2wpkh'
+        return script_type
+
+    @staticmethod
+    def _get_policy(scope, scriptpubkey, xpubs, child_key_derivation_cache):
+        """Parse scope and get policy"""
+        script_type = PSBTParser._get_script_type(scope, scriptpubkey)
         policy = {'type': script_type}
         script = None
         if script_type:
@@ -1460,31 +1809,53 @@ class PSBTParser:
                     pass
                     return policy
                 try:
-                    cosigners = PSBTParser._get_cosigners(
+                    cosigners = PSBTParser._get_valid_cosigners(
                         pubkeys, scope.bip32_derivations, xpubs, child_key_derivation_cache
                     )
                     policy.update({'m': m, 'n': n, 'cosigners': cosigners})
-                except FeatureUnavailable:
-                    raise
-                except:
+                except (PSBTUnresolvedCosigners, PSBTMixedPathScript):
                     policy.update({'m': m, 'n': n})
         return policy
 
-    @staticmethod
-    def _policy_shape_matches(policy_a, policy_b):
+    def _is_change_candidate(self, out, out_policy):
         """
-        Compares two policies on the shape of the script they describe: the script type,
-        plus m-of-n for multisig.
+        Determines whether an output is worth the full ownership check in _parse_outputs.
 
-        A policy can also carry the cosigners resolved from the coordinator's global
-        xpubs. Those are never authoritative here, and comparing them would let a psbt
-        decide which of its own outputs get verified: one misannotated fingerprint makes
-        that output's cosigners fail to resolve, and the output then stops matching the
-        inputs' policy. Shape comes from the scriptPubKey and the supplied script, and the
-        caller proves ownership rather than assuming it.
+        Returns True if the output's policy has the same "shape" as the inputs' policy:
+        the script type, plus m-of-n for multisig.
+
+        One outlier: Nested single sig (p2sh-p2wpkh). Its scriptPubKey is a p2sh hash of
+        its redeem script, but per BIP-174 the redeem script itself is optional.
+        When it is omitted, the output is superficially indistinguishable from plain p2sh.
+        If the inputs are p2sh-p2wpkh, then such an output would fail the policy
+        comparison test (p2sh != p2sh-p2wpkh) when it may have actually been possible to
+        verify it as our change.
+
+        So instead, when a p2sh output could be our own nested single sig change we let it
+        through and leave it to the rebuild process to verify if the output really is our
+        change.
+
+        Note: A multisig's input or output policy can also include the cosigners if
+        they're supplied in the global xpubs. Those are never authoritative here, and
+        comparing them would let a psbt decide which of its own outputs get verified:
+          * One misannotated derivation path would make that output's cosigners fail
+            to resolve.
+          * The output's missing cosigners would mean that it would not match the inputs'
+            cosigners.
+          * End result: the output would not be considered a change candidate and would
+            not go through the same scrutiny that change candidates do.
+
+        Shape comes from the scriptPubKey and the supplied script, and the caller proves
+        ownership rather than assuming it.
         """
+        if (
+            self.policy['type'] == 'p2sh-p2wpkh'
+            and out_policy['type'] == 'p2sh'
+            and (out.redeem_script is None)
+        ):
+            return True
         for field in ('type', 'm', 'n'):
-            if policy_a.get(field) != policy_b.get(field):
+            if out_policy.get(field) != self.policy.get(field):
                 return False
         return True
 
@@ -1607,48 +1978,51 @@ class PSBTParser:
         )
 
     @staticmethod
-    def _get_cosigners(pubkeys, derivations, xpubs, child_key_derivation_cache):
+    def _get_valid_cosigners(pubkeys, derivations, xpubs, child_key_derivation_cache):
         """
         Traces every key in a multisig script back to the global xpub it was derived
-        from, then returns the xpubs it found as a sorted list of base58 strings.
+        from, then returns the xpubs as a sorted list of base58 strings.
 
         Args:
           * pubkeys: The keys that actually appear in the script (the witness script for
-            segwit; the redeem script for legacy p2sh). Extracted by _get_policy(). One
-            per cosigner.
+            segwit; the redeem script for legacy p2sh). One per cosigner.
+          * derivations: (embit's bip32_derivations) Each pubkey's claimed fingerprint
+            and full derivation path (e.g. m/48'/0'/0'/2'/1/5).
+          * xpubs: the global xpubs, each with its claimed account-level path.
 
-          * derivations: (embit's bip32_derivations) Each pubkey's associated fingerprint
-            and full derivation path (e.g. m/48'/0'/0'/2'/1/5). A dict keyed on each
-            pubkey.
+        All three are the coordinator's claims, so each pubkey's claimed path is checked
+        by deriving it from an xpub at the matching account path. That proves the xpubs
+        derive the script's keys and nothing more: who the xpubs belong to is unknown.
+        Sorted so two scripts holding one wallet's keys in a different order resolve the
+        same.
 
-          * xpubs: aka "global xpubs". The account-level xpub, with its associated
-            fingerprint and derivation path, but only down to the account level (e.g.
-            m/48'/0'/0'/2'). A dict keyed on each xpub.
-
-        The derivations and xpubs are unproven claims provided by the coordinator. So we
-        take each pubkey's claimed derivation path and check whether one of the xpubs
-        really derives that pubkey.
-
-        The resulting cosigners list consists of each xpub that provably derives each of
-        the script's keys. But that is ALL it proves. We have no way to verify who those
-        xpubs actually belong to; the coordinator can list any xpubs it likes.
-
-        The list is sorted so that two scripts holding the same wallet's keys in a
-        different order resolve to the same cosigners.
-
-        Note that the bip32_derivations and the global xpubs are both optional psbt
-        fields. If either is omitted or incomplete, this function raises rather than
-        return a partial list.
+        Raises instead of returning a partial list. Neither exception is an error (the
+        psbt fields involved are optional); they make the caller handle the case:
+          * PSBTUnresolvedCosigners: a key doesn't trace back to an xpub, or sits at a
+            hardened branch or address index (which no xpub can derive).
+          * PSBTMixedPathScript: the keys are at different branches or address indices.
+            BIP-383 requires the shared address index and BIP-45 the shared branch; no
+            standard wallet derives such a script, and returning its cosigners would let
+            an output paying one match the inputs' cosigners and pass as change.
         """
         if not xpubs:
-            raise ValueError('No global xpubs supplied')
+            raise PSBTUnresolvedCosigners('No global xpubs supplied')
         if not derivations:
-            raise ValueError('No derivation paths supplied')
+            raise PSBTUnresolvedCosigners('No derivation paths supplied')
         cosigners = []
-        for i, pubkey in enumerate(pubkeys):
+        shared_branch_and_address_index = None
+        for pubkey in pubkeys:
             if pubkey not in derivations:
-                raise ValueError('Missing derivation')
+                raise PSBTUnresolvedCosigners('Missing derivation path')
             der = derivations[pubkey]
+            branch_and_address_index = der.derivation[-2:]
+            if shared_branch_and_address_index is None:
+                shared_branch_and_address_index = branch_and_address_index
+            elif branch_and_address_index != shared_branch_and_address_index:
+                raise PSBTMixedPathScript('Keys at different branches or address indices')
+            for index in branch_and_address_index:
+                if index >= _dependency('embit', 'bip32').HARDENED_INDEX:
+                    raise PSBTUnresolvedCosigners('Key at a hardened branch or address index')
             for xpub in xpubs:
                 origin_der = xpubs[xpub]
                 if origin_der.derivation == der.derivation[:-2]:
@@ -1659,8 +2033,18 @@ class PSBTParser:
                         cosigners.append(xpub.to_base58())
                         break
         if len(cosigners) != len(pubkeys):
-            raise RuntimeError("Can't get all cosigners")
+            raise PSBTUnresolvedCosigners('Could not resolve every cosigner')
         return sorted(cosigners)
+
+    @staticmethod
+    def _multisig_script_has_sorted_keys(multisig_script):
+        """
+        Returns True if multisig_script's keys are in BIP-67 order: sorted by their
+        compressed serialization, the order a sortedmulti() descriptor derives.
+        """
+        m, n, pubkeys = PSBTParser._parse_multisig(multisig_script)
+        secs = [pubkey.sec() for pubkey in pubkeys]
+        return secs == sorted(secs)
 
     @staticmethod
     def get_input_fingerprints(psbt):
@@ -1953,12 +2337,30 @@ class PSBTParser:
             )
             for out in self.psbt.outputs
         ]
-        self.verified_input_derivation_paths = [
-            PSBTParser._get_seed_derivation_paths(
-                inp, self.root, child_key_derivation_cache, seed_fingerprint, self.root_path
-            )
-            for inp in self.psbt.inputs
-        ]
+        self.verified_input_derivation_paths = []
+        for inp in self.psbt.inputs:
+            try:
+                paths = PSBTParser._get_seed_derivation_paths(
+                    inp, self.root, child_key_derivation_cache, seed_fingerprint, self.root_path
+                )
+            except InvalidPSBTError as e:
+                if e.code != RejectCode.FORGED_INPUT_OWNERSHIP:
+                    raise
+                self.held_input_findings.append(e)
+                paths = []
+            self.verified_input_derivation_paths.append(paths)
+
+    def _hold_finding(self, scope_index, is_input, finding):
+        """Holds a finding and sets the scope's claims on this seed aside."""
+        if is_input:
+            self.held_input_findings.append(finding)
+            self.verified_input_derivation_paths[scope_index] = []
+        else:
+            self.held_output_findings.append(finding)
+            if scope_index not in self.held_output_indices:
+                self.held_output_indices.append(scope_index)
+            if scope_index < len(self.verified_output_derivation_paths):
+                self.verified_output_derivation_paths[scope_index] = []
 
     def _reject_if_seed_cannot_sign(self):
         """
@@ -1986,6 +2388,8 @@ class PSBTParser:
         for verified_derivation_paths in self.verified_input_derivation_paths:
             if len(verified_derivation_paths) > 0:
                 return
+        if self.held_input_findings or self.held_output_findings:
+            return
         raise InvalidPSBTError(
             'None of the inputs in this transaction are controlled by this seed.',
             code=RejectCode.SEED_CANNOT_SIGN,
@@ -2024,42 +2428,73 @@ class PSBTParser:
         re-derives from the seed; a claim that does not is reported as forged
         rather than as mis-shaped.
 
-        * MIXED_DERIVATION_MAPS: a scope naming this seed in both the ecdsa and
-          the taproot derivation maps. A script is one or the other.
+        * MIXED_DERIVATION_MAPS: a scope with entries in both the ecdsa and the
+          taproot derivation maps. A script is one or the other. (Upstream's rule,
+          which refuses the combination whoever the entries name; the fork used to
+          refuse it only when both named this seed.)
         * SURPLUS_DERIVATIONS: a single-key output naming this seed more than
           once. Only one of those keys can be the one the script pays, so the
           rest are decoys for a checker that reads only the first entry.
+        * UNSUPPORTED_DERIVATION_PATH: a claim on this seed's master key (the empty
+          path), or on an input a one-level path. No wallet spends or receives there,
+          and embit would sign an input built on the master key.
         """
         if not self.can_verify_derivations:
             return
         vout = self.psbt.tx.vout
-        scopes = [(out, vout[i].script_pubkey) for i, out in enumerate(self.psbt.outputs)]
-        scopes += [(inp, None) for inp in self.psbt.inputs]
-        for scope, script_pubkey in scopes:
-            ecdsa, taproot = self._seed_claims(scope)
-            if ecdsa and taproot:
-                raise InvalidPSBTError(
-                    'A transaction entry names this seed as both an ecdsa and a taproot key.',
-                    code=RejectCode.MIXED_DERIVATION_MAPS,
+        scopes = [(i, out, vout[i].script_pubkey) for i, out in enumerate(self.psbt.outputs)]
+        scopes += [(i, inp, None) for i, inp in enumerate(self.psbt.inputs)]
+        for scope_index, scope, script_pubkey in scopes:
+            try:
+                self._verify_scope_claim_shape(scope, script_pubkey)
+            except InvalidPSBTError as e:
+                self._hold_finding(
+                    scope_index, isinstance(scope, _dependency('embit.psbt', 'InputScope')), e
                 )
-            if script_pubkey is None:
-                continue
-            script_type = script_pubkey.script_type()
-            is_single_key = script_type in ('p2pkh', 'p2wpkh') or (
-                script_type == 'p2sh'
-                and scope.redeem_script is not None
-                and (scope.redeem_script.script_type() == 'p2wpkh')
+
+    def _verify_scope_claim_shape(self, scope, script_pubkey):
+        """_verify_claim_shapes for one scope; raises its finding."""
+        ecdsa, taproot = self._seed_claims(scope)
+        if scope.bip32_derivations and scope.taproot_bip32_derivations:
+            raise InvalidPSBTError(
+                'A transaction entry declares both ecdsa and taproot derivation paths.',
+                code=RejectCode.MIXED_DERIVATION_MAPS,
             )
-            key_path_claims = [pub for pub, leaf_hashes in taproot if not leaf_hashes]
-            if (
-                is_single_key
-                and len(ecdsa) > 1
-                or (script_type == 'p2tr' and len(key_path_claims) > 1)
-            ):
+        seed_fingerprint = self.master_fingerprint or self.root.my_fingerprint
+        is_input = isinstance(scope, _dependency('embit.psbt', 'InputScope'))
+        claimed_paths = [
+            d.derivation
+            for d in scope.bip32_derivations.values()
+            if d.fingerprint == seed_fingerprint
+        ]
+        claimed_paths += [
+            d.derivation
+            for _, d in scope.taproot_bip32_derivations.values()
+            if d.fingerprint == seed_fingerprint
+        ]
+        for derivation in claimed_paths:
+            if len(derivation) == 0:
                 raise InvalidPSBTError(
-                    "A single-key output names more than one of this seed's keys.",
-                    code=RejectCode.SURPLUS_DERIVATIONS,
+                    "The psbt claims this seed's master key, which is not a spending key.",
+                    code=RejectCode.UNSUPPORTED_DERIVATION_PATH,
                 )
+            if len(derivation) == 1 and is_input:
+                raise InvalidPSBTError(
+                    'Input claims this seed at {0}, a path too short for a wallet.'.format(
+                        _dependency('embit', 'bip32').path_to_str(derivation)
+                    ),
+                    code=RejectCode.UNSUPPORTED_DERIVATION_PATH,
+                )
+        if script_pubkey is None:
+            return
+        script_type = PSBTParser._get_script_type(scope, script_pubkey)
+        is_single_key = script_type in ('p2pkh', 'p2wpkh', 'p2sh-p2wpkh')
+        key_path_claims = [pub for pub, leaf_hashes in taproot if not leaf_hashes]
+        if is_single_key and len(ecdsa) > 1 or (script_type == 'p2tr' and len(key_path_claims) > 1):
+            raise InvalidPSBTError(
+                "A single-key output names more than one of this seed's keys.",
+                code=RejectCode.SURPLUS_DERIVATIONS,
+            )
 
     @staticmethod
     def _output_commits_to_key(out, script_pubkey, public_key):
@@ -2128,6 +2563,8 @@ class PSBTParser:
             return
         vout = self.psbt.tx.vout
         for i, out in enumerate(self.psbt.outputs):
+            if i in self.held_output_indices:
+                continue
             ecdsa, _taproot = self._seed_claims(out)
             for public_key in ecdsa:
                 if (
@@ -2158,6 +2595,8 @@ class PSBTParser:
             return
         seed_fingerprint = self.master_fingerprint or self.root.my_fingerprint
         for i, out in enumerate(self.psbt.outputs):
+            if i in self.held_output_indices:
+                continue
             claims = [(pub, d, False) for pub, d in out.bip32_derivations.items()]
             claims += [(pub, d, True) for pub, (_, d) in out.taproot_bip32_derivations.items()]
             for public_key, derivation_path_obj, is_taproot in claims:
@@ -2221,6 +2660,107 @@ class PSBTParser:
                             code=RejectCode.INCONSISTENT_FINGERPRINTS,
                         )
 
+    def _descriptor_owns_our_inputs(self, descriptor):
+        """
+        Whether the descriptor derives every input this seed owns. With no BIP32 tree to
+        tell ours apart (the seedless card pre-parse), every input must be the
+        descriptor's. In a collaborative spend another party's inputs belong to their own
+        wallet, so only ours are checked when we can tell.
+        """
+        num_checked = 0
+        for i, inp in enumerate(self.psbt.inputs):
+            if self.can_verify_derivations and (not self.verified_input_derivation_paths[i]):
+                continue
+            if not PSBTParser._descriptor_owns(descriptor, inp):
+                return False
+            num_checked += 1
+        if num_checked == 0:
+            raise RuntimeError(
+                "Should not have been able to reach here: the seed doesn't own any of the inputs in the PSBT"
+            )
+        return True
+
+    def _descriptor_if_it_owns_inputs(self, descriptor):
+        """
+        The descriptor, if it is a supported multisig descriptor that derives this
+        seed's inputs; otherwise None, and it identifies nothing. The view refuses a
+        descriptor that fails here as soon as it is loaded (VerifyMultisigWalletDescriptorView);
+        this keeps one passed straight to the constructor from doing more.
+        """
+        if descriptor is None or not self.is_multisig:
+            return None
+        try:
+            if not _dependency(
+                'seedsigner.helpers', 'embit_utils'
+            ).is_supported_multisig_descriptor(descriptor):
+                return None
+            if not self._descriptor_owns_our_inputs(descriptor):
+                return None
+        except FeatureUnavailable:
+            raise
+        except Exception as e:
+            pass
+            return None
+        return descriptor
+
+    def _verify_change_against_descriptor(self, descriptor):
+        """Raises CHANGE_DESCRIPTOR_MISMATCH for the first change output it doesn't derive."""
+        for change_num in range(self.num_change_outputs):
+            if not self.verify_multisig_output(descriptor, change_num):
+                raise PSBTChangeDescriptorMismatchError(
+                    'Descriptor does not derive change output {0}.'.format(change_num),
+                    code=RejectCode.CHANGE_DESCRIPTOR_MISMATCH,
+                    change_num=change_num,
+                )
+
+    def verify_multisig_descriptor(self, descriptor):
+        """
+        Checks the user's multisig descriptor against this psbt and records it in
+        verified_multisig_descriptor if it passes. Upstream's API, called as soon as a
+        descriptor is loaded mid-flow (VerifyMultisigWalletDescriptorView).
+
+          * The descriptor must be sortedmulti() with every key ending in /{0,1}/*.
+          * It must derive the inputs this seed owns.
+          * Then it must derive every change output.
+
+        A descriptor can't be taken at face value: a compromised coordinator can hand
+        the user one that lists this seed's real key next to the attacker's cosigners,
+        and build the psbt's "change" from it. That descriptor derives the change, but it
+        can't derive the wallet's genuine inputs -- so the inputs are checked first, and
+        only a descriptor that passes them is trusted to judge the change.
+
+        Raises InvalidPSBTError with UNSUPPORTED_MULTISIG_DESCRIPTOR,
+        INPUT_DESCRIPTOR_MISMATCH or CHANGE_DESCRIPTOR_MISMATCH (carrying change_num).
+        """
+        if not _dependency('seedsigner.helpers', 'embit_utils').is_supported_multisig_descriptor(
+            descriptor
+        ):
+            raise PSBTUnsupportedMultisigDescriptorError(
+                'Unsupported multisig descriptor form.',
+                code=RejectCode.UNSUPPORTED_MULTISIG_DESCRIPTOR,
+            )
+        if not self.is_multisig:
+            return
+        if not self._descriptor_owns_our_inputs(descriptor):
+            raise PSBTInputDescriptorMismatchError(
+                "Descriptor does not derive this seed's inputs.",
+                code=RejectCode.INPUT_DESCRIPTOR_MISMATCH,
+            )
+        self._verify_change_against_descriptor(descriptor)
+        self.verified_multisig_descriptor = descriptor
+
+    @staticmethod
+    def _descriptor_owns(descriptor, scope):
+        """
+        Whether the descriptor derives the input or output. Upstream's name; uses the
+        fork's stricter rule (every entry naming a descriptor key must derive the
+        script, not just the first one -- see verify_multisig_output). A derivation
+        ending in a hardened address index counts as not owned.
+        """
+        if scope.script_pubkey is None:
+            return False
+        return PSBTParser._descriptor_owns_scope(descriptor, scope, scope.script_pubkey)
+
     def verify_multisig_output(self, descriptor, change_num):
         """
         Whether a change output really is the known-good descriptor's.
@@ -2237,19 +2777,113 @@ class PSBTParser:
 
     def _descriptor_owns_output(self, descriptor, i):
         """See verify_multisig_output; takes an output index rather than a change number."""
-        output = self.psbt.outputs[i]
-        script_pubkey = self.psbt.tx.vout[i].script_pubkey
-        if not output.bip32_derivations:
-            return descriptor.owns(output)
+        return PSBTParser._descriptor_owns_scope(
+            descriptor, self.psbt.outputs[i], self.psbt.tx.vout[i].script_pubkey
+        )
+
+    _BIP48_SCRIPT_INDEX = {'p2sh-p2wsh': 1, 'p2wsh': 2}
+
+    @staticmethod
+    def is_standard_multisig_prefix(prefix, policy_type):
+        H = _dependency('embit', 'bip32').HARDENED_INDEX
+        if not prefix or any((i < H for i in prefix)):
+            return False
+        purpose = prefix[0] - H
+        if purpose == 45:
+            return len(prefix) == 1 and policy_type == 'p2sh'
+        if purpose == 87:
+            return len(prefix) == 3 and prefix[1] - H in (0, 1)
+        if purpose == 48:
+            return (
+                len(prefix) == 4
+                and prefix[1] - H in (0, 1)
+                and (PSBTParser._BIP48_SCRIPT_INDEX.get(policy_type) == prefix[3] - H)
+            )
+        return False
+
+    @staticmethod
+    def _multisig_prefix_family(prefix):
+        """
+        A standard prefix with its account number left out: cosigners in one family
+        differ only in which account they use. Only meaningful for a prefix
+        is_standard_multisig_prefix accepts.
+        """
+        purpose = prefix[0] - _dependency('embit', 'bip32').HARDENED_INDEX
+        if purpose == 48:
+            return (prefix[0], prefix[1], prefix[3])
+        if purpose == 87:
+            return (prefix[0], prefix[1])
+        return tuple(prefix)
+
+    KEY_PATHS__MIXED_ACCOUNTS = 'mixed_accounts'
+    KEY_PATHS__NONSTANDARD = 'nonstandard'
+
+    @property
+    def has_nonstandard_key_paths(self):
+        return self.key_path_irregularity is not None
+
+    def _check_key_origins(self):
+        """
+        Settle key_path_irregularity and inputs_match_descriptor.
+
+        Either irregularity can be an honest wallet, but it is also what a psbt
+        built for a lookalike wallet would show, and only the wallet's own
+        descriptor tells the two apart. So the view asks for one;
+        SETTING__MULTISIG_KEY_PATHS decides how insistently. Mixed accounts, an
+        everyday provider layout, are never more than a warning: the user may not
+        have the descriptor to hand.
+        """
+        self.key_path_irregularity = None
+        self.inputs_match_descriptor = False
+        if not self.is_multisig or not self.input_key_origins:
+            return
+        prefixes = {prefix for _, prefix in self.input_key_origins}
+        if not all(
+            (PSBTParser.is_standard_multisig_prefix(p, self.policy['type']) for p in prefixes)
+        ):
+            self.key_path_irregularity = PSBTParser.KEY_PATHS__NONSTANDARD
+        elif len({PSBTParser._multisig_prefix_family(p) for p in prefixes}) > 1:
+            self.key_path_irregularity = PSBTParser.KEY_PATHS__NONSTANDARD
+        elif len(prefixes) > 1:
+            self.key_path_irregularity = PSBTParser.KEY_PATHS__MIXED_ACCOUNTS
+        self.inputs_match_descriptor = self._trusted_descriptor is not None
+
+    @property
+    def cosigner_key_origins(self):
+        """(fingerprint hex, account path) per cosigner, as the inputs show them."""
+        return sorted(
+            (
+                (
+                    _dependency('binascii', 'hexlify')(fp).decode(),
+                    _dependency('embit', 'bip32').path_to_str(list(prefix)),
+                )
+                for fp, prefix in self.input_key_origins
+            )
+        )
+
+    @staticmethod
+    def _descriptor_owns_scope(descriptor, scope, script_pubkey):
+        """See verify_multisig_output."""
+        if not scope.bip32_derivations:
+            try:
+                return descriptor.owns(scope)
+            except _dependency('embit.descriptor.errors', 'ArgumentError'):
+                return False
         if script_pubkey.script_type() != descriptor.scriptpubkey_type():
             return False
         matched = False
-        for public_key, derivation_path_obj in output.bip32_derivations.items():
-            res = descriptor.check_derivation(derivation_path_obj)
+        for public_key, derivation_path_obj in scope.bip32_derivations.items():
+            try:
+                res = descriptor.check_derivation(derivation_path_obj)
+            except _dependency('embit.descriptor.errors', 'ArgumentError'):
+                return False
             if res is None:
                 continue
             idx, branch_idx = res
-            derived = descriptor.derive(idx, branch_index=branch_idx)
+            try:
+                derived = descriptor.derive(idx, branch_index=branch_idx)
+            except _dependency('embit.descriptor.errors', 'ArgumentError'):
+                return False
             if derived.script_pubkey().data != script_pubkey.data:
                 return False
             committed = derived.witness_script() or derived.redeem_script()
@@ -2349,14 +2983,15 @@ class PSBTParser:
 
     def has_high_fee(self):
         """
-        Returns True if the fee is high.
-        i.e. fee amount > <HIGH_FEES_WARNING_THRESHOLD>% of total outputs excluding change
+        Whether the fee is more than HIGH_FEES_WARNING_THRESHOLD percent of what is being
+        sent: every output except change. When the change is all there is (a sweep or
+        consolidation into the change branch), what is being sent is the change itself,
+        so the fee is measured against that rather than never counting as high. With no
+        output value at all, any fee is the whole spend.
         """
-        total_output_value_excluding_change = self.get_total_output_value()
-        if total_output_value_excluding_change <= 0:
-            return False
-        else:
-            return (
-                self.fee_amount
-                > self.HIGH_FEES_WARNING_THRESHOLD / 100 * total_output_value_excluding_change
-            )
+        sent = self.get_total_output_value()
+        if sent <= 0:
+            sent = self.get_total_output_value(include_change=True)
+        if sent <= 0:
+            return self.fee_amount > 0
+        return self.fee_amount > self.HIGH_FEES_WARNING_THRESHOLD / 100 * sent

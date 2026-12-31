@@ -56,23 +56,11 @@ class LifecycleTests(unittest.TestCase):
         self.assertIs(Controller.start,original)
         self.assertNotIn('_LVGLWipeInterrupted',original.__globals__)
 
-    def test_pending_message_cleared_only_on_home(self):
-        from lifecycle import quiet_wipe_route
-        source = """def start(self, next_destination):
-    try:
-        if next_destination.View_cls == MainMenuView:
-            self.sign_message_with_satochip = False
-    except BaseException as e:
-        next_destination = self.handle_exception(e)
-"""
-        home = object()
-        namespace = dict(MainMenuView=home, _LVGLWipeInterrupted=WipeInterrupted)
-        run = quiet_wipe_route(source, namespace, backport_home=True)
-        controller = SimpleNamespace(sign_message_data='public fixture')
-        run(controller, SimpleNamespace(View_cls=object()))
-        self.assertEqual(controller.sign_message_data, 'public fixture')
-        run(controller, SimpleNamespace(View_cls=home))
-        self.assertIsNone(controller.sign_message_data)
-        updated = source.replace(' = False', ' = False\n            self.sign_message_data = None')
-        with self.assertRaisesRegex(ValueError, 'retire'):
-            quiet_wipe_route(updated, namespace, backport_home=True)
+    def test_pinned_controller_clears_pending_message_on_home(self):
+        import ast
+        source = Path(__file__).resolve().parents[3] / 'dist/firmware/sources/lvgl/application/src/seedsigner/controller.py'
+        tree = ast.parse(source.read_bytes())
+        start, = [node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == 'start']
+        home, = [node for node in ast.walk(start) if isinstance(node, ast.If)
+                 and ast.unparse(node.test) == 'next_destination.View_cls == MainMenuView']
+        self.assertIn('self.sign_message_data = None', [ast.unparse(node) for node in home.body])

@@ -11,9 +11,9 @@ import json
 import gc
 import ui
 
-assert len(D.settings_entries) == 60
+assert len(D.settings_entries) == 63
 assert C.get_detected_languages() == [('en', 'English')]
-assert len(D.get_defaults()) == 60
+assert len(D.get_defaults()) == 63
 entry = D.get_settings_entry(C.SETTING__ENCRYPTION_ITER)
 assert (entry.default_value, entry.min_value, entry.max_value) == (10, 10, 1000)
 # Parser is not the setter: raw free-entry bounds must be enforced before apply.

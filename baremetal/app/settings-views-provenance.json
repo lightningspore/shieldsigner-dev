@@ -1,10 +1,10 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
-  "sourceSha256": "933d7f7d19cfdec01e4b587c7a66d44abd0cb9b45df8fee1908a3aeaed87b4a6",
-  "outputSha256": "4235ecf8fef98211af3f49dd5184294a3a602983a1d2de1e9c9d8ab6dd314a69",
+  "sourceSha256": "4b586cfb514ef2f89ff5f893c272b123be22a46a421ff1f127f4c267528c1d6e",
+  "outputSha256": "11487c96224f5c34ee5dcf801ccd3a21b94105c682a9a5ed6674269876abb57e",
   "classes": [
     "SettingsMenuView",
     "LoadBackupFilesSettingsView",

@@ -40,5 +40,12 @@ def __getattr__(name):
     if name not in NAMES:
         raise AttributeError(name)
     if name not in _CACHE:
-        _CACHE[name] = type(name, (NativeScreen,), {})
+        attrs = {}
+        if name == 'PSBTChangeDetailsScreen':
+            attrs = {
+                'RENDER_CHANGE_AS__UNDECORATED': 0,
+                'RENDER_CHANGE_AS__WARNING': 1,
+                'RENDER_CHANGE_AS__VERIFIED': 2,
+            }
+        _CACHE[name] = type(name, (NativeScreen,), attrs)
     return _CACHE[name]

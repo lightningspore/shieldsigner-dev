@@ -176,6 +176,10 @@ class ContractsTest(unittest.TestCase):
         scope['WarningEdgesMixin'] = type('WarningEdgesMixin', (), {})
         scope['STATUS'] = port.STATUS
         scope['SUPPORTED'] = set(port.BASIC) | port.APP_SCREENS
+        scope['DESCRIPTOR_SCREENS'] = {
+            'LoadMultisigWalletDescriptorScreen',
+            'MultisigWalletDescriptorScreen',
+        }
         scope['TRANSCRIPTION_SCREENS'] = port.TRANSCRIPTION
         # Reference functions must use this scope, rather than their earlier globals.
         functions = ast.parse((root / 'firmware/lvgl-app/python/contracts.py').read_text())
@@ -220,6 +224,8 @@ class ContractsTest(unittest.TestCase):
             'SeedExportXpubDetailsScreen',
             'SeedAddressVerificationScreen',
             'SeedAddressVerificationSuccessScreen',
+            'LoadMultisigWalletDescriptorScreen',
+            'MultisigWalletDescriptorScreen',
         ):
             node = classes[name]
             node.body = [
@@ -243,6 +249,10 @@ class ContractsTest(unittest.TestCase):
                 {},
                 {'button_data': ['Done', 'Cancel'], 'text': 'Public test', 'selected_button': 1},
             ]
+            if name == 'MultisigWalletDescriptorScreen':
+                cases = [
+                    dict(c, policy='2 of 2', fingerprints=['12345678', 'abcdef01']) for c in cases
+                ]
             if name == 'SeedAddressVerificationScreen':
                 cases = [
                     dict(
@@ -312,11 +322,17 @@ class ContractsTest(unittest.TestCase):
                     )
                     for c in cases
                 ]
+                cases += [
+                    dict(c, should_blind=True, passphrase='PUBLIC_SECRET' * 20) for c in cases
+                ]
             if name in ('SeedFinalizeScreen', 'SeedOptionsScreen'):
                 cases = [dict(c, fingerprint='73c5da0a') for c in cases]
             for arguments in cases:
                 actual = port.configuration(name, arguments, scope['_'])
                 builder, expected = scope['configuration'](scope[name], arguments)
+                if arguments.get('should_blind'):
+                    self.assertNotIn('PUBLIC_SECRET', repr(actual))
+                    self.assertNotIn('PUBLIC_SECRET', repr(expected))
                 if name == 'SeedWordsBackupTestPromptScreen':
                     # Original post-init content was not covered by the Linux
                     # adapter; keep its real prompt and disable top-nav Back.

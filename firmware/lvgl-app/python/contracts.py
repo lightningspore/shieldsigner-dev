@@ -214,6 +214,15 @@ def configuration(screen_class,passed):
         cfg['address']=a['address'];cfg['status_headline']=_('Address Verified')
         cfg['address_type_text']=_('change address') if a['verified_index_is_change'] else _('receive address')
         cfg['index_text']=_('index {}').format(a['verified_index']);cfg['button_list']=[_('OK')]
+        if a.get('cosigner_paths'):
+            rows = [cfg['status_headline'], cfg['address'], cfg['address_type_text'] + ' ' + cfg['index_text']]
+            for label, unusual in a['cosigner_paths']:
+                rows.append(label + (' (!)' if unusual else ''))
+            if any(flag for label, flag in a['cosigner_paths']):
+                rows.append(_('Non-standard path!'))
+            cfg['text'] = '\n'.join(rows)
+            cfg['read_first'] = True
+            return 'button_list_screen', cfg
         cfg['derivation_text']=a.get('derivation_path') or ''
         if cfg['derivation_text'] and a.get('script_type_display'):cfg['derivation_text']+=' ('+a['script_type_display']+')'
         cfg['is_non_standard']=bool(a.get('is_non_standard'))
@@ -247,8 +256,13 @@ def configuration(screen_class,passed):
         cfg['top_nav']['title']=_('Verify Passphrase')
         cfg['is_bottom_list']=True
         from visible_text import display,title
-        cfg['top_nav']['title']=title(a['passphrase'],cfg['top_nav']['title'])
-        cfg['passphrase']=display(a['passphrase'])
+        if a.get('should_blind'):
+            cfg['top_nav']['title']=_('Hidden Passphrase')
+            size=len(a['passphrase'])
+            cfg['passphrase']=str(size)+' '+(_('character') if size==1 else _('characters'))
+        else:
+            cfg['top_nav']['title']=title(a['passphrase'],cfg['top_nav']['title'])
+            cfg['passphrase']=display(a['passphrase'])
         cfg['fingerprint_without']=a['fingerprint_without'];cfg['fingerprint_with']=a['fingerprint_with']
         cfg['changes_fingerprint_label']=_('changes fingerprint')
     elif name=='SeedMnemonicEntryScreen':

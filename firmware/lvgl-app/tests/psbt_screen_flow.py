@@ -35,7 +35,7 @@ try:
       (psbt_screens.PSBTOverviewScreen,dict(spend_amount=9000000,change_amount=1000000,fee_amount=1,num_inputs=2,num_change_outputs=1,destination_addresses=[address],is_high_fee_tx=True)),
       (psbt_screens.PSBTMathScreen,dict(input_amount=10000001,spend_amount=9000000,change_amount=1000000,fee_amount=1,num_inputs=2,num_recipients=1,is_high_fee_tx=True)),
       (psbt_screens.PSBTAddressDetailsScreen,dict(title='Recipient 1',address=address,amount=1,button_data=[ButtonOption('Next')])),
-      (psbt_screens.PSBTChangeDetailsScreen,dict(title='Your Change',address=address,amount=1000000,is_change_addr_verified=True,derivation_path_addr_index=7,button_data=[ButtonOption('Next')])),
+      (psbt_screens.PSBTChangeDetailsScreen,dict(title='Your Change',address=address,amount=1000000,render_change_as=psbt_screens.PSBTChangeDetailsScreen.RENDER_CHANGE_AS__VERIFIED,derivation_path_addr_index=7,button_data=[ButtonOption('Next')])),
       (psbt_screens.PSBTOpReturnScreen,dict(title='OP_RETURN',op_return_data=b'public text',button_data=[ButtonOption('Next')])),
       (psbt_screens.PSBTOpReturnScreen,dict(title='OP_RETURN',op_return_data=b'\x00\xffpublic',button_data=[ButtonOption('Next')])),
       (psbt_screens.PSBTOpReturnScreen,dict(title='OP_RETURN',op_return_data=b'',button_data=[ButtonOption('Next')])),

@@ -1,12 +1,11 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
-  "sourceSha256": "2c080563d12cef837f25799a7139277ad7c3756a05329822f81d961c2e7e031e",
+  "sourceSha256": "0536974cae2f28d212ec9b32e04c0f4befa3e5758371b1cf2e3991b02ee8e741",
   "outputSha256": "38a1d40cd1c74c91837f86db358cb1ae084958f9c4906217111dc800d11f9aa7",
   "boundaries": [
-    "B13 backport from d863d16: release pending message data on returning Home",
     "Synchronous real native services/storage instead of OS/background import/RNG threads",
     "Camera owned persistent native stream",
     "Actual original splash/development warning via native screens",

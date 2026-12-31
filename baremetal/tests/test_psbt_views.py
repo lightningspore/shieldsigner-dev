@@ -67,7 +67,10 @@ class PSBTViewsTest(unittest.TestCase):
                     raise AssertionError('Back signed a PSBT')
 
             psbt = NeverSign()
-            parser = types.SimpleNamespace(locktime_is_enforced=False, risk_warnings=[])
+            view.settings = object()
+            parser = types.SimpleNamespace(
+                locktime_is_enforced=False, risk_warnings=[], has_nonstandard_key_paths=False
+            )
             view.controller = types.SimpleNamespace(
                 psbt=psbt, psbt_parser=parser, psbt_sign_with_satochip=False
             )
@@ -121,7 +124,7 @@ class PSBTViewsTest(unittest.TestCase):
             ('PSBTAddressDetailsScreen', {'amount': 1, 'address': 'bc1public'}),
             (
                 'PSBTChangeDetailsScreen',
-                {'amount': 1, 'address': 'bc1public', 'is_change_addr_verified': True},
+                {'amount': 1, 'address': 'bc1public', 'render_change_as': 2},
             ),
             ('PSBTFinalizeScreen', {'is_rbf': True, 'locktime_text': 'Locked until ~Mar 2031'}),
         ]
@@ -140,3 +143,32 @@ class PSBTViewsTest(unittest.TestCase):
             for fn in (scope['configure'], port.configure):
                 with self.assertRaises(ValueError):
                     fn('PSBTAddressDetailsScreen', {'amount': -1}, {'top_nav': {}})
+                for state in (0, 1, 2):
+                    for distant in (False, True):
+                        args = dict(
+                            address='bc1public',
+                            amount=10,
+                            render_change_as=state,
+                            derivation_path_addr_index=234,
+                            is_address_index_beyond_window=distant,
+                        )
+                        builder, cfg = fn('PSBTChangeDetailsScreen', args, {'top_nav': {}})
+                        self.assertEqual(cfg['is_verified'], state == 2)
+                        self.assertEqual('Unverified address' in cfg.get('text', ''), state == 1)
+                        self.assertEqual('Distant index #234' in cfg.get('text', ''), distant)
+                        if distant or state == 1:
+                            self.assertEqual(builder, 'button_list_screen')
+                            self.assertTrue(cfg['read_first'])
+                            self.assertIn('bc1public', cfg['text'])
+                with self.assertRaises(ValueError):
+                    fn('PSBTChangeDetailsScreen', dict(args, render_change_as=3), {'top_nav': {}})
+                for data, omitted in ((b'\xff' * 120, 40), ('é' * 81, 2)):
+                    if isinstance(data, str):
+                        data = data.encode()
+                    _, cfg = fn(
+                        'PSBTOpReturnScreen',
+                        dict(op_return_data=data, burn_amount=50),
+                        {'top_nav': {}},
+                    )
+                    self.assertIn('Burns 50 sats', cfg['text'])
+                    self.assertIn(str(omitted) + ' bytes omitted', cfg['text'])

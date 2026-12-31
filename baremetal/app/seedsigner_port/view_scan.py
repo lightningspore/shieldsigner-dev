@@ -258,7 +258,9 @@ def _make_ScanView():
                     )
                     self.controller.multisig_wallet_descriptor = descriptor
                     return _dependency('seedsigner_port.navigation', 'Destination')(
-                        _dependency('seedsigner.views.seed_views', 'MultisigWalletDescriptorView'),
+                        _dependency(
+                            'seedsigner.views.seed_views', 'VerifyMultisigWalletDescriptorView'
+                        ),
                         skip_current_view=True,
                     )
                 elif self.decoder.is_address:

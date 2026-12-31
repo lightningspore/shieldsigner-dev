@@ -19,6 +19,13 @@ class SeedWordsUnavailableException(Exception):
 
 
 class Seed:
+    PASSPHRASE_ORIGIN__MANUAL = 'manual'
+    PASSPHRASE_ORIGIN__QR = 'qr'
+    PASSPHRASE_ORIGIN__SEEDKEEPER = 'seedkeeper'
+    passphrase_origin = PASSPHRASE_ORIGIN__MANUAL
+    passphrase_source_name = None
+    passphrase_source_requests_blind = False
+
     def __init__(
         self,
         mnemonic=None,

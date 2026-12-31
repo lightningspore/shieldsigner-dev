@@ -1,16 +1,18 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "source": "models/psbt_parser.py",
-  "sourceSha256": "ab5bc31e372d2f008c1b0574c601801111b5f301422b89e2dcf256cd88985c7e",
-  "outputSha256": "fd632243e5bb90bd961c1aa0764cba13e7391bd44b3350131f7ca1b9b34b7988",
+  "sourceSha256": "d611e12ab44bb5cfcb6667522367367f784c6267d5e85f87360ee0e91b91d28f",
+  "outputSha256": "34a96332e0bbda748aeb4e7506e5e6971d4df4abb40fec1e43aa519f07b1128f",
   "classes": [
     "OPCODES",
     "RiskWarning",
     "RejectCode",
     "InvalidPSBTError",
+    "PSBTUnresolvedCosigners",
+    "PSBTMixedPathScript",
     "PSBTParser"
   ],
   "reviewedChanges": [
@@ -26,7 +28,7 @@
   },
   "limits": [
     "Source availability is not complete signing/UI qualification.",
-    "Descriptor provider is not frozen yet; descriptor-specific methods remain unavailable.",
+    "Uses frozen embit descriptor modules. Routes refusals by code with the three descriptor exceptions specialized from the upstream code table.",
     "Original timestamp comparison delegates to actual standard time through psbt_clock; absent native wall time fails explicitly, never uses uptime.",
     "No board access or production entropy/security claim."
   ]

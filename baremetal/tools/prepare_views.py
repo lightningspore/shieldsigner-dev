@@ -80,6 +80,12 @@ for file, outname in [
     )
     nodes = []
     for n in tree.body:
+        if (
+            isinstance(n, ast.Assign)
+            and ast.unparse(n.targets[0]) == 'BLIND_SEEDKEEPER_LABEL_PREFIX'
+        ):
+            assert ast.literal_eval(n.value) == 'blind:'
+            nodes.append(copy.deepcopy(n))
         if isinstance(n, ast.FunctionDef):
             nodes.append(port.visit(copy.deepcopy(n)))
         elif isinstance(n, ast.ClassDef) and n.name in classes:

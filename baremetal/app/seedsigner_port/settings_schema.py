@@ -30,6 +30,13 @@ class SettingsConstants:
         (OPTION__PROMPT, _mft('Prompt'))
     ]
     ALL_OPTIONS = OPTIONS__ENABLED_DISABLED_PROMPT + [(OPTION__REQUIRED, _mft('Required'))]
+    BLIND_PASSPHRASE__AUTO = 'auto'
+    ALL_BLIND_PASSPHRASE_OPTIONS = [
+        (OPTION__DISABLED, _mft('Off')),
+        (BLIND_PASSPHRASE__AUTO, _mft('Auto')),
+        (OPTION__ENABLED, _mft('On')),
+    ]
+    DEFAULT_BLIND_PASSPHRASE = BLIND_PASSPHRASE__AUTO
     XPUB_QR_FORMAT__UR_CRYPTO_ACCOUNT = 'urca'
     XPUB_QR_FORMAT__STATIC = 'sta'
     XPUB_QR_FORMAT__SPECTER_LEGACY = 'spl'
@@ -83,13 +90,14 @@ class SettingsConstants:
     LOCALE__SLOVAK = 'sk'
     LOCALE__SLOVENIAN = 'sl'
     LOCALE__SPANISH = 'es'
+    LOCALE__SWAHILI = 'sw'
     LOCALE__SWEDISH = 'sv'
     LOCALE__TAGALOG = 'tl'
     LOCALE__TAMIL = 'ta'
     LOCALE__TELUGU = 'te'
     LOCALE__THAI = 'th'
     LOCALE__TURKISH = 'tr'
-    LOCALE__UKRANIAN = 'uk'
+    LOCALE__UKRAINIAN = 'uk'
     LOCALE__URDU = 'ur'
     LOCALE__VIETNAMESE = 'vi'
     ALL_LOCALES = {
@@ -102,19 +110,23 @@ class SettingsConstants:
         LOCALE__DUTCH: 'Nederlands',
         LOCALE__CZECH: '(beta) Čeština',
         LOCALE__CHINESE_SIMPLIFIED: '(beta) 简体中文 (Chinese Simplified)',
+        LOCALE__GREEK: '(beta) Ελληνικά (Greek)',
         LOCALE__HINDI: '(beta) हिन्दी (Hindi)',
-        LOCALE__INDONESIAN: '(beta) Indonesia (Indonesian)',
+        LOCALE__INDONESIAN: '(beta) Indonesia',
         LOCALE__JAPANESE: '(beta) 日本語 (Japanese)',
+        LOCALE__SWAHILI: '(beta) Kiswahili',
         LOCALE__KOREAN: '(beta) 한국어 (Korean)',
+        LOCALE__HUNGARIAN: '(beta) Magyar',
+        LOCALE__NORWEGIAN: '(beta) Norsk',
         LOCALE__PERSIAN: '(beta) فارسی (Persian)',
         LOCALE__POLISH: '(beta) Polski',
         LOCALE__PORTUGUESE_BR: '(beta) Português (Brasil)',
+        LOCALE__SLOVENIAN: '(beta) Slovenščina',
         LOCALE__THAI: '(beta) ไทย (Thai)',
-        LOCALE__VIETNAMESE: '(beta) Tiếng Việt (Vietnamese)',
-        LOCALE__GREEK: '(incomplete) Ελληνικά (Greek)',
-        LOCALE__NORWEGIAN: '(incomplete) Norsk (Norwegian)',
+        LOCALE__VIETNAMESE: '(beta) Tiếng Việt',
+        LOCALE__UKRAINIAN: '(beta) українська (Ukrainian)',
         LOCALE__RUSSIAN: '(incomplete) русский (Russian)',
-        LOCALE__TURKISH: '(incomplete) Türkçe (Turkish)',
+        LOCALE__TURKISH: '(incomplete) Türkçe',
         LOCALE__ARABIC: 'العربية (Arabic)',
         LOCALE__BULGARIAN: 'български (Bulgarian)',
         LOCALE__DANISH: 'Dansk',
@@ -122,20 +134,17 @@ class SettingsConstants:
         LOCALE__GAELIC: 'Gaeilge',
         LOCALE__HAUSA: 'Hausa',
         LOCALE__CROATIAN: 'Hrvatski',
-        LOCALE__JAVANESE: 'Jawa (Javanese)',
+        LOCALE__JAVANESE: 'Jawa',
         LOCALE__LATVIAN: 'Latviešu',
         LOCALE__LITHUANIAN: 'Lietuvių',
-        LOCALE__HUNGARIAN: 'Magyar',
-        LOCALE__MALAY: 'Melayu',
         LOCALE__MALTESE: 'Malti',
+        LOCALE__MALAY: 'Melayu',
         LOCALE__PORTUGUESE_PT: 'Português (Portugal)',
         LOCALE__ROMANIAN: 'Română',
         LOCALE__SLOVAK: 'Slovenčina',
-        LOCALE__SLOVENIAN: 'Slovenščina',
         LOCALE__FINNISH: 'Suomi',
         LOCALE__SWEDISH: 'Svenska',
         LOCALE__TAGALOG: 'Tagalog',
-        LOCALE__UKRANIAN: 'українська (Ukranian)',
     }
 
     @classmethod
@@ -224,6 +233,20 @@ class SettingsConstants:
     ]
     DEFAULT_MAX_FEE_RATE = MAX_FEE_RATE__AUTO
     FALLBACK_MAX_FEE_RATE = 500
+    OP_RETURN_BURN__BLOCK = 'block'
+    OP_RETURN_BURN__WARN = 'warn'
+    ALL_OP_RETURN_BURNS = [
+        (OP_RETURN_BURN__BLOCK, _mft('Block')),
+        (OP_RETURN_BURN__WARN, _mft('Warn')),
+    ]
+    MULTISIG_KEY_PATHS__BLOCK = 'block'
+    MULTISIG_KEY_PATHS__WARN = 'warn'
+    MULTISIG_KEY_PATHS__OFF = 'off'
+    ALL_MULTISIG_KEY_PATHS = [
+        (MULTISIG_KEY_PATHS__BLOCK, _mft('Block')),
+        (MULTISIG_KEY_PATHS__WARN, _mft('Warn')),
+        (MULTISIG_KEY_PATHS__OFF, _mft('Off')),
+    ]
     SATOCHIP_TIMEOUT_MIN = 0.25
     SATOCHIP_TIMEOUT_MAX = 1
     ALL_SATOCHIP_TIMEOUTS = [
@@ -352,9 +375,12 @@ class SettingsConstants:
     SETTING__ACCOUNT_PROMPT = 'account_prompt'
     SETTING__CHANGE_INDEX_LOOKAHEAD = 'change_lookahead'
     SETTING__MAX_FEE_RATE = 'max_fee_rate'
+    SETTING__MULTISIG_KEY_PATHS = 'msig_key_paths'
+    SETTING__OP_RETURN_BURN = 'op_return_burn'
     SETTING__SEED_WORD_LENGTHS = 'seed_word_lengths'
     SETTING__XPUB_DETAILS = 'xpub_details'
     SETTING__PASSPHRASE = 'passphrase'
+    SETTING__BLIND_PASSPHRASE = 'blind_passphrase'
     SETTING__CAMERA_ROTATION = 'camera_rotation'
     SETTING__CAMERA_DEVICE = 'camera_device'
     SETTING__COMPACT_SEEDQR = 'compact_seedqr'
@@ -422,6 +448,7 @@ class SettingsConstants:
     VISIBILITY__GENERAL = 'general'
     VISIBILITY__ADVANCED = 'advanced'
     VISIBILITY__HARDWARE = 'hardware'
+    VISIBILITY__PSBT_SAFETY = 'psbt_safety'
     VISIBILITY__DEVELOPER = 'developer'
     VISIBILITY__HIDDEN = 'hidden'
     TYPE__ENABLED_DISABLED = 'enabled_disabled'
@@ -783,6 +810,7 @@ class SettingsDefinition:
             category=SettingsConstants.CATEGORY__WALLET,
             attr_name=SettingsConstants.SETTING__CHANGE_INDEX_LOOKAHEAD,
             abbreviated_name='chglook',
+            visibility=SettingsConstants.VISIBILITY__PSBT_SAFETY,
             display_name=_mft('Change Gap Limit'),
             help_text=_mft('Warn when a change address sits this far past the inputs'),
             type=SettingsConstants.TYPE__SELECT_1,
@@ -793,11 +821,34 @@ class SettingsDefinition:
             category=SettingsConstants.CATEGORY__WALLET,
             attr_name=SettingsConstants.SETTING__MAX_FEE_RATE,
             abbreviated_name='maxfee',
+            visibility=SettingsConstants.VISIBILITY__PSBT_SAFETY,
             display_name=_mft('Max Fee Rate'),
             help_text=_mft('Warn when the fee rate is at or above this'),
             type=SettingsConstants.TYPE__SELECT_1,
             selection_options=SettingsConstants.ALL_MAX_FEE_RATES,
             default_value=SettingsConstants.DEFAULT_MAX_FEE_RATE,
+        ),
+        SettingsEntry(
+            category=SettingsConstants.CATEGORY__WALLET,
+            attr_name=SettingsConstants.SETTING__MULTISIG_KEY_PATHS,
+            abbreviated_name='msigpaths',
+            display_name=_mft('Unusual Multisig Paths'),
+            help_text=_mft('Without a matching descriptor'),
+            visibility=SettingsConstants.VISIBILITY__PSBT_SAFETY,
+            type=SettingsConstants.TYPE__SELECT_1,
+            selection_options=SettingsConstants.ALL_MULTISIG_KEY_PATHS,
+            default_value=SettingsConstants.MULTISIG_KEY_PATHS__BLOCK,
+        ),
+        SettingsEntry(
+            category=SettingsConstants.CATEGORY__WALLET,
+            attr_name=SettingsConstants.SETTING__OP_RETURN_BURN,
+            abbreviated_name='opburn',
+            display_name=_mft('OP_RETURN Burn'),
+            help_text=_mft('Value sent to OP_RETURN is destroyed'),
+            visibility=SettingsConstants.VISIBILITY__PSBT_SAFETY,
+            type=SettingsConstants.TYPE__SELECT_1,
+            selection_options=SettingsConstants.ALL_OP_RETURN_BURNS,
+            default_value=SettingsConstants.OP_RETURN_BURN__BLOCK,
         ),
         SettingsEntry(
             category=SettingsConstants.CATEGORY__SYSTEM,
@@ -894,6 +945,16 @@ class SettingsDefinition:
             visibility=SettingsConstants.VISIBILITY__ADVANCED,
             selection_options=SettingsConstants.OPTIONS__ENABLED_DISABLED_REQUIRED,
             default_value=SettingsConstants.OPTION__ENABLED,
+        ),
+        SettingsEntry(
+            category=SettingsConstants.CATEGORY__FEATURES,
+            attr_name=SettingsConstants.SETTING__BLIND_PASSPHRASE,
+            display_name=_mft('Blind Passphrase'),
+            help_text=_mft('Hide QR/SeedKeeper-loaded passphrases on the confirm screen'),
+            type=SettingsConstants.TYPE__SELECT_1,
+            visibility=SettingsConstants.VISIBILITY__ADVANCED,
+            selection_options=SettingsConstants.ALL_BLIND_PASSPHRASE_OPTIONS,
+            default_value=SettingsConstants.DEFAULT_BLIND_PASSPHRASE,
         ),
         SettingsEntry(
             category=SettingsConstants.CATEGORY__FEATURES,

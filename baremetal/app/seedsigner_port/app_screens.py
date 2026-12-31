@@ -46,7 +46,7 @@ class SeedReviewPassphraseScreen(NativeScreen):
 
         renderer = Renderer.get_instance()
         value = self.args['passphrase']
-        if short_visible(value):
+        if self.args.get('should_blind') or short_visible(value):
             return renderer.run_screen(type(self), self.args)
         content = pages(value)
         # The legend and each page are presentation steps. Only an original

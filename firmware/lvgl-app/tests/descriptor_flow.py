@@ -39,7 +39,7 @@ def pixels(area,data):
 runtime=Runtime(sys.argv[1],pixels,buttons)
 restore=install_view_dispatch(runtime,'/opt/src',Path(__file__).parent/'source-guards.json')
 from seedsigner.controller import Controller
-from seedsigner.views.seed_views import LoadMultisigWalletDescriptorView,MultisigWalletDescriptorView,SeedAddressVerificationView
+from seedsigner.views.seed_views import LoadMultisigWalletDescriptorView,VerifyMultisigWalletDescriptorView,MultisigWalletDescriptorView,SeedAddressVerificationView
 from seedsigner.views.scan_views import ScanWalletDescriptorView
 from seedsigner.views.psbt_views import PSBTOverviewView,PSBTChangeDetailsView
 from seedsigner.views.view import BackStackView,MainMenuView
@@ -73,6 +73,8 @@ with tempfile.TemporaryDirectory(prefix='lvgl-descriptor-') as temporary:
         assert destination.View_cls is ScanWalletDescriptorView
         source=Source([payload]);buttons.load(None)
         with patch('shieldsigner_native_stream.NativeVideoStream',lambda **kwargs:source):destination=destination.View_cls(**(destination.view_args or {})).run()
+        assert destination.View_cls is VerifyMultisigWalletDescriptorView
+        destination=destination.View_cls(**(destination.view_args or {})).run()
         assert destination.View_cls is MultisigWalletDescriptorView
         descriptor=controller.multisig_wallet_descriptor
         assert descriptor.is_basic_multisig

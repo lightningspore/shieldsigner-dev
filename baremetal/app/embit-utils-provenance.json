@@ -1,10 +1,10 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
-  "sourceSha256": "d438f307017f9e6573a958282d7be45a4a8a5937bfe373256b2e1e5e8b45fe90",
-  "outputSha256": "6dec2f4758488fc616fc01c9c43476fe3faf4566b391139c36d556f439d20e0c",
+  "sourceSha256": "6465734f560e379673a08b1d058ae66f4adf8f49c2e2230e0daad2356fb53276",
+  "outputSha256": "831b57eb7061d3efd478bd85f168f85c972aa47ea8bc2cd0d66f0b5746e5858a",
   "functions": [
     "get_standard_derivation_path",
     "is_standard_derivation",
@@ -13,6 +13,7 @@
     "get_single_sig_address",
     "get_multisig_address",
     "get_multisig_policy",
+    "is_supported_multisig_descriptor",
     "get_embit_network_name",
     "parse_derivation_path",
     "sign_message",

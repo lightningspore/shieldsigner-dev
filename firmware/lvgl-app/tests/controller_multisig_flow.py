@@ -126,9 +126,9 @@ with tempfile.TemporaryDirectory(prefix='lvgl-controller-multisig-') as temporar
    psbt=controller.psbt;input_exact=True
   snapshots.append(dict(screen=name,python=process_snapshot(os.getpid()),native=process_snapshot(runtime.host.child.pid),system=system_snapshot()))
   if name=='PSBTChangeDetailsScreen':
-   change_verified.append(args['is_change_addr_verified'])
+   change_verified.append((args['render_change_as']==2))
    if mismatch:
-    assert controller.multisig_wallet_descriptor is None and not args['is_change_addr_verified']
+    assert controller.multisig_wallet_descriptor is None and not (args['render_change_as']==2)
     raise StopFlowBasedTest()
   if name=='MainMenuScreen':
    if scan_psbt and len(seen)==1:

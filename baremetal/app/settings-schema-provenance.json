@@ -1,14 +1,14 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "source": "src/seedsigner/models/settings_definition.py",
-  "fileSha256": "35687fa0852174ca2ed38575a1b4ade66cd2627348411c2a61d23fbb0fe766ea",
+  "fileSha256": "321cf7790fb2f26697f0131c064cd240cba0be0259e11094cf733c54323e675e",
   "classSha256": {
-    "SettingsConstants": "02cc0d4e87dbfaa142eb00836263ea78362318836dcd348120170ed491d8b2c6",
+    "SettingsConstants": "287018d0616fc381a6d8de75e2f1e693b1fd72592fdc209742c8080af82cd6d6",
     "SettingsEntry": "9aedc11e308b7b6aa3a10b78f16101eccb8f1574dd75f6f264a0e51b38533eff",
-    "SettingsDefinition": "4fbe1fa18fc6a5bd5a8382f89226ad8180204d67f5c468a7ddd9162dfc157ad4"
+    "SettingsDefinition": "f11ab4ec433dc734b1f00600fd3448c4e5666b34ceb12d5a38db857cc201f7c4"
   },
   "settingsSourceSha256": "9d77c292ecb6760bbc176c5355958b8a85f6e651160e65cc58e3066371602b40",
   "parser": "Original Settings.parse_settingsqr extracted as SettingsQR.parse_settingsqr; logging removed, float conversion uses real doubles or explicit unsupported error",
@@ -19,5 +19,5 @@
     "Frozen English-only detected languages, no filesystem emulation",
     "Strip annotations and replace SettingsEntry dataclass init/eq/repr explicitly"
   ],
-  "outputSha256": "dbd9e8f17da49d9fde598b07afe15142306f043f241f725815181c035dca5602"
+  "outputSha256": "480643179754bf71c0517238d00a8581dd361cc3057b73c5a126a00ed1039eb3"
 }

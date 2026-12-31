@@ -2,14 +2,8 @@
 """Preserve original foreground Controller loop with explicit native OS boundaries."""
 
 import pyformat  # noqa: F401  (formats generated Python on write)
-import ast, hashlib, json, copy, sys
+import ast, hashlib, json, copy
 from prepare_views import LazyPort, root, source, lock
-
-sys.path.insert(0, str(root.parent / 'firmware/lvgl-app/python'))
-try:
-    from home_cleanup import clear_pending_message
-finally:
-    sys.path.pop(0)
 
 path = source / 'src/seedsigner/controller.py'
 raw = path.read_bytes()
@@ -92,7 +86,6 @@ for n in ast.walk(main):
         ):
             n.orelse = []
 start.body = prefix + [main]
-clear_pending_message(start)
 # Native foreground inactivity unwinds Python and camera finally blocks before Home.
 wipe = next(
     n for n in controller.body if isinstance(n, ast.FunctionDef) and n.name == 'handle_wipe_timeout'
@@ -171,7 +164,6 @@ out.write_text(
             'sourceSha256': hashlib.sha256(raw).hexdigest(),
             'outputSha256': hashlib.sha256(out.read_bytes()).hexdigest(),
             'boundaries': [
-                'B13 backport from d863d16: release pending message data on returning Home',
                 'Synchronous real native services/storage instead of OS/background import/RNG threads',
                 'Camera owned persistent native stream',
                 'Actual original splash/development warning via native screens',

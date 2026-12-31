@@ -12,6 +12,13 @@ class Bound(ast.NodeVisitor):
         if isinstance(n.ctx, ast.Store):
             self.names.add(n.id)
 
+    def visit_comprehension(self, n):
+        # A comprehension's loop variable (often _) does not shadow the
+        # outer function's gettext binding outside the comprehension.
+        self.visit(n.iter)
+        for condition in n.ifs:
+            self.visit(condition)
+
     def visit_Import(self, n):
         self.names.update(a.asname or a.name.split('.')[0] for a in n.names)
 

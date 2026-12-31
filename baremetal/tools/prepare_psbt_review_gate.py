@@ -93,7 +93,7 @@ seed = bip39.mnemonic_to_seed('abandon ' * 11 + 'about')
 
 def snapshot(model):
     return {
-        'input_amount': model.input_amount,
+        'input_amount': model.verified_input_amount,
         'fee_amount': model.fee_amount,
         'spend_amount': model.spend_amount,
         'change_amount': model.change_amount,
@@ -103,7 +103,7 @@ def snapshot(model):
         'destination_amounts': model.destination_amounts,
         'change_data': model.change_data,
         'op_return_amount': model.op_return_amount,
-        'op_return_payloads': [b.hex() for b in model.op_return_payloads],
+        'op_return_payloads': [b.hex() for b in model.op_return_data],
         'risk_warnings': sorted(model.risk_warnings),
         'locktime': model.locktime,
         'locktime_is_enforced': model.locktime_is_enforced,
@@ -248,7 +248,7 @@ record=machine.last_reset();print('@@PSBT_REVIEW_RESET_BEFORE',record)
 assert record is None or record['reason']==2
 machine.clear_reset_record();machine.set_reset_marker(0x50534254)
 def snapshot(model):
-    return {'input_amount':model.input_amount,'fee_amount':model.fee_amount,'spend_amount':model.spend_amount,'change_amount':model.change_amount,'num_inputs':model.num_inputs,'policy':model.policy,'destination_addresses':model.destination_addresses,'destination_amounts':model.destination_amounts,'change_data':model.change_data,'op_return_amount':model.op_return_amount,'op_return_payloads':[b.hex() for b in model.op_return_payloads],'risk_warnings':sorted(model.risk_warnings),'locktime':model.locktime,'locktime_is_enforced':model.locktime_is_enforced,'is_high_fee':model.is_high_fee,'verified_input_prefixes':sorted(list(p) for p in model.verified_input_prefixes),'verified_max_input_index':model.verified_max_input_index,'fee_rate':model.fee_rate}
+    return {'input_amount':model.verified_input_amount,'fee_amount':model.fee_amount,'spend_amount':model.spend_amount,'change_amount':model.change_amount,'num_inputs':model.num_inputs,'policy':model.policy,'destination_addresses':model.destination_addresses,'destination_amounts':model.destination_amounts,'change_data':model.change_data,'op_return_amount':model.op_return_amount,'op_return_payloads':[b.hex() for b in model.op_return_data],'risk_warnings':sorted(model.risk_warnings),'locktime':model.locktime,'locktime_is_enforced':model.locktime_is_enforced,'is_high_fee':model.is_high_fee,'verified_input_prefixes':sorted(list(p) for p in model.verified_input_prefixes),'verified_max_input_index':model.verified_max_input_index,'fee_rate':model.fee_rate}
 for number,case in enumerate(cases):
     if case['needsWallClock']:
         try:

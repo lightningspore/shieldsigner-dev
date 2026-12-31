@@ -18,6 +18,12 @@ def _make_SettingsMenuView():
                 'seedsigner.gui.components', 'SeedSignerIconConstants'
             ).CHEVRON_RIGHT,
         )
+        PSBT_SAFETY = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'PSBT Safety',
+            right_icon_name=_dependency(
+                'seedsigner.gui.components', 'SeedSignerIconConstants'
+            ).CHEVRON_RIGHT,
+        )
         IO_TEST = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('I/O test')
         SCARD_TEST = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('Test Smartcard')
         LIST_READERS = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
@@ -78,6 +84,7 @@ def _make_SettingsMenuView():
                 ).VISIBILITY__GENERAL
             ):
                 title = _dependency('gettext', 'gettext')('Settings')
+                button_data.append(self.PSBT_SAFETY)
                 button_data.append(self.ADVANCED)
                 button_data.append(self.HARDWARE)
                 advanced_destination = _dependency('seedsigner_port.navigation', 'Destination')(
@@ -155,6 +162,13 @@ def _make_SettingsMenuView():
                 self.visibility
                 == _dependency(
                     'seedsigner.models.settings', 'SettingsConstants'
+                ).VISIBILITY__PSBT_SAFETY
+            ):
+                title = _dependency('gettext', 'gettext')(self.PSBT_SAFETY.button_label)
+            elif (
+                self.visibility
+                == _dependency(
+                    'seedsigner.models.settings', 'SettingsConstants'
                 ).VISIBILITY__DEVELOPER
             ):
                 title = _dependency('gettext', 'gettext')('Dev Options')
@@ -203,6 +217,16 @@ def _make_SettingsMenuView():
                     return _dependency('seedsigner_port.navigation', 'Destination')(
                         _resolve('SettingsMenuView')
                     )
+                elif (
+                    self.visibility
+                    == _dependency(
+                        'seedsigner.models.settings', 'SettingsConstants'
+                    ).VISIBILITY__PSBT_SAFETY
+                ):
+                    return _dependency('seedsigner_port.navigation', 'Destination')(
+                        _resolve('SettingsMenuView'),
+                        view_args={'selected_button_option': self.PSBT_SAFETY},
+                    )
                 else:
                     return _dependency('seedsigner_port.navigation', 'Destination')(
                         _resolve('SettingsMenuView'),
@@ -216,6 +240,15 @@ def _make_SettingsMenuView():
                 return advanced_destination
             elif button_data[selected_menu_num] == self.HARDWARE:
                 return hardware_destination
+            elif button_data[selected_menu_num] == self.PSBT_SAFETY:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('SettingsMenuView'),
+                    view_args={
+                        'visibility': _dependency(
+                            'seedsigner.models.settings', 'SettingsConstants'
+                        ).VISIBILITY__PSBT_SAFETY
+                    },
+                )
             elif button_data[selected_menu_num] == self.LOAD_BACKUP_FILES:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('LoadBackupFilesSettingsView')

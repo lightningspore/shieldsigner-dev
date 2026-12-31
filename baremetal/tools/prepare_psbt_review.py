@@ -26,7 +26,40 @@ tree = ast.parse(raw)
 port = LazyPort(
     tree, 'seedsigner.models.psbt_parser', bindings={'time': ('seedsigner_port.psbt_clock', None)}
 )
+# Keep the three typed handlers used by VerifyMultisigWalletDescriptorView.
+# MicroPython cannot run the upstream CPython multiple-inheritance factory.
+# Specialize its literal code table at generation time instead.
+typed = {}
+codes = {
+    'INPUT_DESCRIPTOR_MISMATCH',
+    'CHANGE_DESCRIPTOR_MISMATCH',
+    'UNSUPPORTED_MULTISIG_DESCRIPTOR',
+}
+table = next(
+    n.value
+    for n in tree.body
+    if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == '_UPSTREAM_ERROR_CLASSES'
+)
+for key, value in zip(table.keys, table.values):
+    if isinstance(key, ast.Attribute) and key.attr in codes:
+        assert isinstance(value, ast.Name)
+        typed[ast.unparse(key)] = value.id
+assert len(typed) == len(codes)
+seen = set()
+for call in ast.walk(tree):
+    if (
+        isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Name)
+        and call.func.id == 'InvalidPSBTError'
+    ):
+        for k in call.keywords:
+            if k.arg == 'code' and ast.unparse(k.value) in typed:
+                code = ast.unparse(k.value)
+                call.func.id = typed[code]
+                seen.add(code)
+assert seen == set(typed)
 nodes = []
+aliases = False
 for node in tree.body:
     if isinstance(node, (ast.Import, ast.ImportFrom)):
         continue
@@ -37,7 +70,18 @@ for node in tree.body:
     # Keep the exact already-frozen error identities shared by the strict loader.
     if isinstance(node, ast.ClassDef) and node.name in ('RejectCode', 'InvalidPSBTError'):
         continue
-    nodes.append(port.visit(node))
+    if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == 'PSBTVerificationError':
+        aliases = True
+        for code, name in typed.items():
+            nodes.append(
+                ast.parse(
+                    f'{name} = type("{name}", (InvalidPSBTError,), {{"default_code": {code}}})'
+                ).body[0]
+            )
+    if isinstance(node, ast.ClassDef) and node.name == 'PSBTUnresolvedCosigners':
+        aliases = False
+    if not aliases:
+        nodes.append(port.visit(node))
 text = (
     '# Copyright2021 SeedSigner; MIT, see ../LICENSE.SeedSigner\n# Generated original full policy; unported providers fail on use.\nfrom seedsigner_port.decode_platform import dependency as _dependency,FeatureUnavailable\nfrom seedsigner_port.psbt_errors import RejectCode,InvalidPSBTError\n'
     + ast.unparse(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])))
@@ -74,7 +118,7 @@ receipt = {
     },
     'limits': [
         'Source availability is not complete signing/UI qualification.',
-        'Descriptor provider is not frozen yet; descriptor-specific methods remain unavailable.',
+        'Uses frozen embit descriptor modules. Routes refusals by code with the three descriptor exceptions specialized from the upstream code table.',
         'Original timestamp comparison delegates to actual standard time through psbt_clock; absent native wall time fails explicitly, never uses uptime.',
         'No board access or production entropy/security claim.',
     ],

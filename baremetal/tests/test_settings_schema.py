@@ -84,7 +84,7 @@ class SchemaTest(unittest.TestCase):
                     port.SettingsDefinition.get_defaults(abbreviated, hidden),
                     self.reference['SettingsDefinition'].get_defaults(abbreviated, hidden),
                 )
-        self.assertEqual(len(port.SettingsDefinition.settings_entries), 60)
+        self.assertEqual(len(port.SettingsDefinition.settings_entries), 63)
 
     def test_entry_lookup_bounds_copy_and_comparison(self):
         for a, b in zip(

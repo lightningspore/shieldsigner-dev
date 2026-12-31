@@ -215,6 +215,8 @@ APP_SCREENS = (
         'SeedSelectSeedScreen',
         'SeedAddPassphraseScreen',
         'SeedReviewPassphraseScreen',
+        'LoadMultisigWalletDescriptorScreen',
+        'MultisigWalletDescriptorScreen',
         'SeedMnemonicEntryScreen',
         'SeedWordsScreen',
         'SeedWordsBackupTestPromptScreen',
@@ -273,6 +275,10 @@ def configuration(screen_class, passed, translate=None):
     a.update(passed)
     tr = translate if translate is not None else lambda text: text
     builder, cfg = _basic_configuration('ButtonListScreen', a, translate)
+    if name in ('LoadMultisigWalletDescriptorScreen', 'MultisigWalletDescriptorScreen'):
+        from seedsigner_port.descriptor_contracts import configure
+
+        return configure(name, a, cfg)
     if name in TRANSCRIPTION:
         if name == 'SeedTranscribeSeedQRZoomedInScreen':
             cfg['top_nav']['title'] = tr(a.get('title') or '')
@@ -313,6 +319,19 @@ def configuration(screen_class, passed, translate=None):
         )
         cfg['index_text'] = tr('index {}').format(a['verified_index'])
         cfg['button_list'] = [tr('OK')]
+        if a.get('cosigner_paths'):
+            rows = [
+                cfg['status_headline'],
+                cfg['address'],
+                cfg['address_type_text'] + ' ' + cfg['index_text'],
+            ]
+            for label, unusual in a['cosigner_paths']:
+                rows.append(label + (' (!)' if unusual else ''))
+            if any(flag for label, flag in a['cosigner_paths']):
+                rows.append(tr('Non-standard path!'))
+            cfg['text'] = '\n'.join(rows)
+            cfg['read_first'] = True
+            return 'button_list_screen', cfg
         cfg['derivation_text'] = a.get('derivation_path') or ''
         if cfg['derivation_text'] and a.get('script_type_display'):
             cfg['derivation_text'] += ' (' + a['script_type_display'] + ')'
@@ -430,9 +449,14 @@ def configuration(screen_class, passed, translate=None):
         from seedsigner_port.visible_text import display, title
 
         builder = 'seed_review_passphrase_screen'
-        cfg['top_nav']['title'] = title(a['passphrase'], tr('Verify Passphrase'))
         cfg['is_bottom_list'] = True
-        cfg['passphrase'] = display(a['passphrase'])
+        if a.get('should_blind'):
+            cfg['top_nav']['title'] = tr('Hidden Passphrase')
+            size = len(a['passphrase'])
+            cfg['passphrase'] = str(size) + ' ' + tr('character' if size == 1 else 'characters')
+        else:
+            cfg['top_nav']['title'] = title(a['passphrase'], tr('Verify Passphrase'))
+            cfg['passphrase'] = display(a['passphrase'])
         cfg['fingerprint_without'] = a['fingerprint_without']
         cfg['fingerprint_with'] = a['fingerprint_with']
         cfg['changes_fingerprint_label'] = tr('changes fingerprint')

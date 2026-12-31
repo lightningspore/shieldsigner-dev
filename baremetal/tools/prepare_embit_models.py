@@ -71,6 +71,14 @@ with tarfile.open(fileobj=io.BytesIO(raw)) as t:
         'bip32',
         'psbt',
         'misc',
+        'descriptor/__init__',
+        'descriptor/arguments',
+        'descriptor/base',
+        'descriptor/checksum',
+        'descriptor/descriptor',
+        'descriptor/errors',
+        'descriptor/miniscript',
+        'descriptor/taptree',
     ):
         b = t.extractfile('embit-0.8.0/src/embit/' + name + '.py').read()
         s = b.decode()
@@ -110,6 +118,7 @@ with tarfile.open(fileobj=io.BytesIO(raw)) as t:
         tree = ast.parse(s)
         prefix = '\n'.join(s.splitlines()[: tree.body[0].lineno - 1]) + '\n'
         out = root / 'app/embit' / (name + '.py')
+        out.parent.mkdir(exist_ok=True)
         out.write_text(
             '# Copyright2020 Stepan Snigirev; MIT, see ../LICENSE.embit\n'
             + prefix

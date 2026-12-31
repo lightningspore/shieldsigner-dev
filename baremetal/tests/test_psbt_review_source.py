@@ -40,8 +40,8 @@ class PsbtReviewSourceTest(unittest.TestCase):
             hashlib.sha256(data.split(b'\n', 1)[1]).hexdigest(), receipt['sourceSha256']
         )
         oracle = json.loads((root / 'app/psbt-review-public-oracle.json').read_text())
-        self.assertEqual(oracle['cases'], 116)
-        self.assertEqual((oracle['parsed'], oracle['rejected']), (45, 71))
+        self.assertEqual(oracle['cases'], 168)
+        self.assertEqual((oracle['parsed'], oracle['rejected']), (60, 108))
         self.assertEqual(len(oracle['signingData']), 8)
         self.assertTrue(
             any(

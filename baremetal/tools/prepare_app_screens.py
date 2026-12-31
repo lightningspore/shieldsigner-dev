@@ -116,6 +116,8 @@ names = (
     'SeedSelectSeedScreen',
     'SeedAddPassphraseScreen',
     'SeedReviewPassphraseScreen',
+    'LoadMultisigWalletDescriptorScreen',
+    'MultisigWalletDescriptorScreen',
     'SeedMnemonicEntryScreen',
     'SeedWordsScreen',
     'SeedWordsBackupTestPromptScreen',

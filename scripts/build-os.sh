@@ -13,7 +13,7 @@ reader_variant="${SHIELDSIGNER_READER_VARIANT:-UR2}"
 case "$reader_variant" in UR2|URT) ;; *) echo "Reader variant must be UR2 or URT" >&2; exit 1 ;; esac
 camera_backend="${SHIELDSIGNER_CAMERA_BACKEND:-rust}"
 case "$camera_backend" in rust|vendor) ;; *) echo "Camera backend must be rust or vendor" >&2; exit 1 ;; esac
-app_commit=efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f
+app_commit=3e87710066b7aa65ef4e46965605ede9e7202c00
 build_stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 default_output="$os_work/os-$reader_variant-$camera_backend-$image_variant-$build_stamp"
 output_dir="${SHIELDSIGNER_OUTPUT_DIR:-$default_output}"

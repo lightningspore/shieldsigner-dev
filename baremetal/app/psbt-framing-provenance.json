@@ -1,9 +1,9 @@
 {
   "psbt_parser.py": {
-    "sourceSha256": "ab5bc31e372d2f008c1b0574c601801111b5f301422b89e2dcf256cd88985c7e",
+    "sourceSha256": "d611e12ab44bb5cfcb6667522367367f784c6267d5e85f87360ee0e91b91d28f",
     "output": "psbt_errors.py",
-    "outputSha256": "8a89fa9de3a8d41affe87098fc09c1bf944f096a2077fe1a6f871cc8041f33cd",
-    "scope": "Actual RejectCode/InvalidPSBTError classes only; PSBTParser remains unported"
+    "outputSha256": "7d7664ca2207129bae00bdea5dee4c6dfeecb2a6ed7e5203c956a10ae916233c",
+    "scope": "Shared upstream rejection codes and error details, without CPython subclass dispatch"
   },
   "psbt_framing.py": {
     "sourceSha256": "d75feed7b2128507b3b32428ab28aef2df720ea0770fb1b0d44987577ffd3e10",

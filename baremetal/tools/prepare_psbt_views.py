@@ -166,6 +166,7 @@ receipt = {
 }
 # Reuse existing reviewed Linux native contracts/formatting source, adapting imports only.
 for source_name, target in [
+    ('descriptor_contracts.py', 'descriptor_contracts.py'),
     ('formatting.py', 'psbt_formatting.py'),
     ('psbt_contracts.py', 'psbt_contracts.py'),
 ]:
@@ -216,9 +217,17 @@ raw_screens = path.read_bytes()
 for node in ast.parse(raw_screens).body:
     if isinstance(node, ast.ClassDef):
         values = {}
+        constants = {}
         for a in node.body:
+            if (
+                isinstance(a, ast.Assign)
+                and len(a.targets) == 1
+                and isinstance(a.targets[0], ast.Name)
+            ):
+                constants[a.targets[0].id] = a.value
             if isinstance(a, ast.AnnAssign) and a.value is not None:
-                values[a.target.id] = ast.literal_eval(a.value)
+                value = constants[a.value.id] if isinstance(a.value, ast.Name) else a.value
+                values[a.target.id] = ast.literal_eval(value)
         fields[node.name] = values
 p = root / 'app/seedsigner_port/psbt_screen_defaults.py'
 p.write_text(

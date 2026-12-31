@@ -1,7 +1,7 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "files": {
     "seed_storage.py": {
@@ -31,7 +31,7 @@
     },
     "gui_constants.py": {
       "source": "gui/components.py",
-      "sourceSha256": "277d68b1660777f2fe0f70e0934524df8c4a1cbef15f71b7dd00327e1ed41688",
+      "sourceSha256": "00ba8361b482e226b1d6bbabefb82cc27110e963d5aa628997fd3f6e76bbff87",
       "outputSha256": "2f592d487f4916b594dd70ad2a65fe963d3835a83fcbd65a2a315118475ab9ce",
       "names": [
         "GUIConstants",

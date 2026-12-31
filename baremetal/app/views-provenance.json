@@ -1,7 +1,7 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "files": {
     "view_core.py": {
@@ -27,8 +27,8 @@
     },
     "view_scan.py": {
       "source": "views/scan_views.py",
-      "sourceSha256": "ad151a5b572c5cc5564f94163a3060e6f9abc5bcc63ab7a0ae69eac069ef7f0c",
-      "outputSha256": "63b41f29556ef3a696ebaf405f55c9c56f534f6c6b3ed8f45c78687568be271b",
+      "sourceSha256": "8ef9b7c3d44f7dccd6ecb0bc165c4ee63642524f1f4da334165fc41a087ca5c7",
+      "outputSha256": "6a18db467a336698d0876ce6db3eaa9b4ad26490181bd3a989658fe7bafb0428",
       "classes": [
         "ScanView",
         "ScanPSBTView",
@@ -52,8 +52,8 @@
     },
     "view_seed.py": {
       "source": "views/seed_views.py",
-      "sourceSha256": "1784b3294ffc2c927d63244da80ac7b605144822f3ed28e72af0ded8abcbbd06",
-      "outputSha256": "0e4f9c2e05b92817de4150e3b547693cad12ab9a58ea71b0ad0177c3444e47d0",
+      "sourceSha256": "a3b34814c38b3fb2a6c02a687d3e3290257bec7e3c01c92d267046ff7fcdef10",
+      "outputSha256": "09660b966683a69769e65df0a009ede01898619acf5e1597f3817e5039a9a025",
       "classes": [
         "SeedsMenuView",
         "SeedSelectSeedView",
@@ -138,6 +138,8 @@
         "SeedExportXpubVerificationSuccessView",
         "SeedExportXpubVerificationFailedView",
         "LoadMultisigWalletDescriptorView",
+        "UnsupportedMultisigDescriptorView",
+        "VerifyMultisigWalletDescriptorView",
         "MultisigWalletDescriptorView",
         "SeedSignMessageStartView",
         "SeedSignMessageConfirmMessageView",

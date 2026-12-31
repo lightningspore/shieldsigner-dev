@@ -74,6 +74,17 @@ for filename in ('psbt_parser.py', 'psbt_framing.py'):
     assert hashlib.sha256(raw).hexdigest() == guards['models/' + filename]
     tree = ast.parse(raw)
     if filename == 'psbt_parser.py':
+        # MicroPython routes refusals by RejectCode. CPython's dynamic
+        # exception subclass factory depends on unsupported multiple inheritance.
+        error = next(
+            n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'InvalidPSBTError'
+        )
+        error.body[0] = ast.parse(
+            '"Transaction refused. Native handlers use code and supplied details."'
+        ).body[0]
+        error.body = [
+            n for n in error.body if not (isinstance(n, ast.FunctionDef) and n.name == '__new__')
+        ]
         tree = ast.Module(
             body=[
                 n
@@ -99,7 +110,7 @@ for filename in ('psbt_parser.py', 'psbt_framing.py'):
         'sourceSha256': hashlib.sha256(raw).hexdigest(),
         'output': name,
         'outputSha256': hashlib.sha256(out.read_bytes()).hexdigest(),
-        'scope': 'Actual RejectCode/InvalidPSBTError classes only; PSBTParser remains unported'
+        'scope': 'Shared upstream rejection codes and error details, without CPython subclass dispatch'
         if filename == 'psbt_parser.py'
         else 'Whole original framing module; BytesIO length from seek/tell, native embit; unavailable dependencies propagate',
     }

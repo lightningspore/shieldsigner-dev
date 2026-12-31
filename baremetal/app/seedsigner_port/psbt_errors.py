@@ -21,6 +21,9 @@ class RejectCode:
     EXTRANEOUS_WITNESS_SCRIPT = 'EXTRANEOUS_WITNESS_SCRIPT'
     UTXO_MISMATCH = 'UTXO_MISMATCH'
     SCRIPT_HASH_MISMATCH = 'SCRIPT_HASH_MISMATCH'
+    MISSING_INPUT_SCRIPT = 'MISSING_INPUT_SCRIPT'
+    EXTRANEOUS_REDEEM_SCRIPT = 'EXTRANEOUS_REDEEM_SCRIPT'
+    MALFORMED_OP_RETURN = 'MALFORMED_OP_RETURN'
     UNREACHABLE_CHANGE_PATH = 'UNREACHABLE_CHANGE_PATH'
     NONZERO_OP_RETURN = 'NONZERO_OP_RETURN'
     UNSUPPORTED_SIGHASH = 'UNSUPPORTED_SIGHASH'
@@ -38,17 +41,21 @@ class RejectCode:
     MISLABELED_OUTPUT_OWNERSHIP = 'MISLABELED_OUTPUT_OWNERSHIP'
     INCONSISTENT_FINGERPRINTS = 'INCONSISTENT_FINGERPRINTS'
     SEED_CANNOT_SIGN = 'SEED_CANNOT_SIGN'
+    INPUT_OWNERSHIP_CONTRADICTION = 'INPUT_OWNERSHIP_CONTRADICTION'
+    UNSUPPORTED_DERIVATION_PATH = 'UNSUPPORTED_DERIVATION_PATH'
+    UNSUPPORTED_SCRIPT_PATH = 'UNSUPPORTED_SCRIPT_PATH'
+    UNVERIFIABLE_MIXED_INPUT_PATHS = 'UNVERIFIABLE_MIXED_INPUT_PATHS'
+    UNSORTED_MULTISIG_KEYS = 'UNSORTED_MULTISIG_KEYS'
+    UNSUPPORTED_MULTISIG_DESCRIPTOR = 'UNSUPPORTED_MULTISIG_DESCRIPTOR'
+    INPUT_DESCRIPTOR_MISMATCH = 'INPUT_DESCRIPTOR_MISMATCH'
+    CHANGE_DESCRIPTOR_MISMATCH = 'CHANGE_DESCRIPTOR_MISMATCH'
 
 
 class InvalidPSBTError(Exception):
-    """
-    The psbt is well-formed enough for embit to parse, but SeedSigner refuses to
-    present or sign it.
+    """Transaction refused. Native handlers use code and supplied details."""
 
-    Distinct from an unexpected exception: this is a decision, and the UI shows
-    it to the user as a warning rather than as a crash.
-    """
-
-    def __init__(self, message, code=None):
+    def __init__(self, message='', code=None, **details):
         super().__init__(message)
-        self.code = code
+        self.code = code if code is not None else getattr(type(self), 'default_code', None)
+        for name, value in details.items():
+            setattr(self, name, value)

@@ -1,8 +1,8 @@
 # Migration coverage inventory
 
-Pinned app: `efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f`.
+Pinned app: `3e87710066b7aa65ef4e46965605ede9e7202c00`.
 
-87 screen classes; 966 statically resolved view calls; 43 reusable upstream LVGL screen builders.
+87 screen classes; 971 statically resolved view calls; 43 reusable upstream LVGL screen builders.
 
 Candidate matches are names only, not compatibility or migration claims. Top-level Screen classes across the application are included; nested classes and dynamic calls require separate auditing. Scoped validation receipts remain separate from adapter status.
 

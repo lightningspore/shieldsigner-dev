@@ -99,6 +99,70 @@
         "Propagate unavailable native dependencies before broad exception handlers",
         "Defer unavailable secp256k1 module until an actual curve method is requested; never supply curve results or entropy"
       ]
+    },
+    "descriptor/__init__": {
+      "sourceSha256": "4aa84fc0a3ed296e6dc2da33d5363444b1a5999883a0a8724caaf4acc16abe29",
+      "outputSha256": "4ab8b0ec45616c68b116e994005985061887eb1fe2e3afd053bb18c746b27f8d",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/arguments": {
+      "sourceSha256": "fe63c13c243065d2aa2734b87ac9a62984855b55f073838128e4a3c14fa8efd1",
+      "outputSha256": "d5759f0b29fc685fb32ae70b29cc5ad875adc89ff298b8831327d4b1a2f8700d",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/base": {
+      "sourceSha256": "28f0a4f67943598e5cec7e108bb173c09dbc549828cfc4f5b448aaf5fbc9b8a1",
+      "outputSha256": "01b546f2deaebc236c74b015a1c431edc43740a1e40c3f725e3f7ef0cdca2049",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/checksum": {
+      "sourceSha256": "ce2f12172291964693395525bcff945ca2c13703e19343dc5a102765c75f8ef3",
+      "outputSha256": "f42bd7f8787176bb66f22779587a07bdf7635f13bd5af8afcbba18b7a7a6c45f",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/descriptor": {
+      "sourceSha256": "73ac3fc62ae4a69aabc3e158cf98be84d34bf0d60dfc472c880a6cad870cefb0",
+      "outputSha256": "0c663c9db553f9726cd955612ac81174be22156546b05c3ef4f48c0587e64827",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/errors": {
+      "sourceSha256": "b168765207c4248fbe3abfca5c1117871f988452255b2d7d01db3fd73d84e589",
+      "outputSha256": "220e2f8174ce2eb17461500aaa7cde17598bc726b7926d4042ac64a4bf1cc6ae",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/miniscript": {
+      "sourceSha256": "faa4a360ee0e352532014017e30bc6124837fe785074d93165f3f5ea4a695ac9",
+      "outputSha256": "a28043f56ef06a74a70cb8b5ee2b29845c9aab1616a14ada5dcbdc7aadfefb73",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
+    },
+    "descriptor/taptree": {
+      "sourceSha256": "1a5dc80eedaaf07d3de85417e320de529cf9283aadc752f8b7d5874b38dea826",
+      "outputSha256": "6383cad7cae5611dbcd8de5c6f4be099f088a3370b81b2a95c29d134ab4d34bf",
+      "changes": [
+        "Remove type annotations",
+        "Propagate unavailable native dependencies before broad exception handlers"
+      ]
     }
   },
   "scope": "Original parser/model source; curve and entropy operations remain unavailable until actual providers exist"

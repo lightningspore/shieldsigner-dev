@@ -817,6 +817,277 @@ def _build_presentations():
                 'Discard transaction'
             ),
         ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').UTXO_MISMATCH: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Suspicious Transaction'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Likely an Attack!'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                "This transaction's input amounts cannot be verified, so its fee cannot be trusted."
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').INVALID_WITNESS_UTXO: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Suspicious Transaction'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Likely an Attack!'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                "This transaction's input amounts cannot be verified, so its fee cannot be trusted."
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').SCRIPT_HASH_MISMATCH: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Suspicious Transaction'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Likely an Attack!'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction supplied the wrong script for one of its inputs.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').MISSING_UTXO: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction is missing required data for one of its inputs.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').MISSING_INPUT_SCRIPT: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction left out a script that one of its inputs needs.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).EXTRANEOUS_REDEEM_SCRIPT: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction supplied an extra script for one of its inputs.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).EXTRANEOUS_WITNESS_SCRIPT: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction supplied an extra script for one of its inputs.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').NEGATIVE_FEE: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                "This transaction's outputs send more than its inputs provide."
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').MALFORMED_OP_RETURN: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                "This transaction's OP_RETURN data is malformed."
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).INPUT_OWNERSHIP_CONTRADICTION: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Suspicious Transaction'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Likely an Attack!'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction misrepresents which keys own an input.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNREACHABLE_CHANGE_PATH: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Suspicious Transaction'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Unsafe Derivation Path'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNSUPPORTED_DERIVATION_PATH: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction uses a key of yours that this device will not sign with.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNSUPPORTED_SCRIPT_PATH: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Not Yet Implemented'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction needs a taproot script path signature.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNVERIFIABLE_MIXED_INPUT_PATHS: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Inputs from multiple wallets: cannot complete verification for this script type.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency('seedsigner.models.psbt_parser', 'RejectCode').UNSORTED_MULTISIG_KEYS: _resolve(
+            'RejectPresentation'
+        )(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Transaction Problem'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This transaction has an output whose keys are not properly sorted. BIP-67 compliance is required.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNSUPPORTED_MULTISIG_DESCRIPTOR: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')('Caution'),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Unsupported Descriptor'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                "This device can't verify addresses with this descriptor."
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).INPUT_DESCRIPTOR_MISMATCH: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Wrong Descriptor'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Descriptor Mismatch'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'This descriptor is not for the wallet this transaction spends from.'
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
+        _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).CHANGE_DESCRIPTOR_MISMATCH: _resolve('RejectPresentation')(
+            screen=_dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+            title=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Suspicious Transaction'
+            ),
+            headline=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Address Verification Failed'
+            ),
+            text=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                "The descriptor matches the transaction's inputs, but not its change address."
+            ),
+            button_label=_dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
+                'Discard transaction'
+            ),
+        ),
         _dependency('seedsigner.models.psbt_parser', 'RejectCode').SEED_CANNOT_SIGN: _resolve(
             'RejectPresentation'
         )(
@@ -850,23 +1121,29 @@ def _make_PSBTRefusalView():
         """
 
         code = None
+        also_codes = ()
 
-        def __init__(self, code=None, message=None):
+        def __init__(self, code=None, message=None, **details):
             super().__init__()
             self.code = code if code is not None else self.code
             self.message = message
+            self.details = details
             self.presentation = _presentations().get(self.code, _resolve('RejectPresentation')())
+
+        def get_text(self):
+            p = self.presentation
+            if p.text is not None:
+                return _dependency('gettext', 'gettext')(p.text)
+            text = self.message or _dependency('gettext', 'gettext')(
+                'This transaction could not be verified.'
+            )
+            if p.tip:
+                text += '\n' + _dependency('gettext', 'gettext')(p.tip)
+            return text
 
         def run(self):
             p = self.presentation
-            if p.text is not None:
-                text = _dependency('gettext', 'gettext')(p.text)
-            else:
-                text = self.message or _dependency('gettext', 'gettext')(
-                    'This transaction could not be verified.'
-                )
-                if p.tip:
-                    text += '\n' + _dependency('gettext', 'gettext')(p.tip)
+            text = self.get_text()
             kwargs = dict(
                 title=_dependency('gettext', 'gettext')(p.title),
                 status_headline=_dependency('gettext', 'gettext')(p.headline)
@@ -945,12 +1222,268 @@ def _make_PSBTSeedCannotSignView():
     return PSBTSeedCannotSignView
 
 
+def _make_PSBTInputAmountVerificationFailedView():
+
+    class PSBTInputAmountVerificationFailedView(_resolve('PSBTRefusalView')):
+        """
+        An input's declared amount is unproven or false, so the fee cannot be trusted. Shows
+        a dire warning and discards the psbt.
+        """
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').UTXO_MISMATCH
+        also_codes = (
+            _dependency('seedsigner.models.psbt_parser', 'RejectCode').INVALID_WITNESS_UTXO,
+        )
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTInputAmountVerificationFailedView
+
+
+def _make_PSBTMissingInputUtxoView():
+
+    class PSBTMissingInputUtxoView(_resolve('PSBTRefusalView')):
+        """An input is missing the utxo it spends. Malformed rather than hostile."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').MISSING_UTXO
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTMissingInputUtxoView
+
+
+def _make_PSBTMissingInputScriptView():
+
+    class PSBTMissingInputScriptView(_resolve('PSBTRefusalView')):
+        """An input commits to a script the psbt did not supply. Malformed rather than hostile."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').MISSING_INPUT_SCRIPT
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTMissingInputScriptView
+
+
+def _make_PSBTInputScriptMismatchView():
+
+    class PSBTInputScriptMismatchView(_resolve('PSBTRefusalView')):
+        """
+        An input supplies a script other than the one its scriptPubKey commits to. Treated
+        as an attack: a dire warning, and the psbt is discarded.
+        """
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').SCRIPT_HASH_MISMATCH
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTInputScriptMismatchView
+
+
+def _make_PSBTExtraneousInputScriptView():
+
+    class PSBTExtraneousInputScriptView(_resolve('PSBTRefusalView')):
+        """
+        An input supplies a redeem or witness script its scriptPubKey doesn't commit to. Not
+        graded as an attack or a mistake.
+        """
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').EXTRANEOUS_REDEEM_SCRIPT
+        also_codes = (
+            _dependency('seedsigner.models.psbt_parser', 'RejectCode').EXTRANEOUS_WITNESS_SCRIPT,
+        )
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTExtraneousInputScriptView
+
+
+def _make_PSBTNegativeFeeView():
+
+    class PSBTNegativeFeeView(_resolve('PSBTRefusalView')):
+        """The outputs spend more than the inputs bring in. Malformed rather than hostile."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').NEGATIVE_FEE
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTNegativeFeeView
+
+
+def _make_PSBTMalformedOpReturnView():
+
+    class PSBTMalformedOpReturnView(_resolve('PSBTRefusalView')):
+        """An OP_RETURN script is not made of complete pushes. Malformed rather than hostile."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').MALFORMED_OP_RETURN
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTMalformedOpReturnView
+
+
+def _make_PSBTOutputOwnershipContradictionView():
+
+    class PSBTOutputOwnershipContradictionView(_resolve('PSBTRefusalView')):
+        """
+        An output pays a key this seed derives while the psbt attributes it to another
+        wallet. Upstream folds this into its output contradiction error.
+        """
+
+        code = _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).MISLABELED_OUTPUT_OWNERSHIP
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTOutputOwnershipContradictionView
+
+
+def _make_PSBTSurplusDerivationPathsView():
+
+    class PSBTSurplusDerivationPathsView(_resolve('PSBTRefusalView')):
+        """An output claims more derivation paths than it can use."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').SURPLUS_DERIVATIONS
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTSurplusDerivationPathsView
+
+
+def _make_PSBTMixedDerivationPathTypesView():
+
+    class PSBTMixedDerivationPathTypesView(_resolve('PSBTRefusalView')):
+        """An input or output declares both ecdsa and taproot derivation paths."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').MIXED_DERIVATION_MAPS
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTMixedDerivationPathTypesView
+
+
+def _make_PSBTInputOwnershipContradictionView():
+
+    class PSBTInputOwnershipContradictionView(_resolve('PSBTRefusalView')):
+        """
+        An input claims one of this seed's keys, but its committed script doesn't use that
+        key. Treated as an attack: a dire warning, and the psbt is discarded.
+        """
+
+        code = _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).INPUT_OWNERSHIP_CONTRADICTION
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTInputOwnershipContradictionView
+
+
+def _make_PSBTUnsupportedDerivationPathView():
+
+    class PSBTUnsupportedDerivationPathView(_resolve('PSBTRefusalView')):
+        """A claim on this seed's master key, or an input path too short for a wallet."""
+
+        code = _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNSUPPORTED_DERIVATION_PATH
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTUnsupportedDerivationPathView
+
+
+def _make_PSBTUnsupportedScriptPathView():
+
+    class PSBTUnsupportedScriptPathView(_resolve('PSBTRefusalView')):
+        """This seed could only sign through a taproot script path spend (not supported)."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').UNSUPPORTED_SCRIPT_PATH
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTUnsupportedScriptPathView
+
+
+def _make_PSBTUnexpectedChangeDerivationPathView():
+
+    class PSBTUnexpectedChangeDerivationPathView(_resolve('PSBTRefusalView')):
+        """
+        An output comes back to this seed at a derivation path the wallet this transaction
+        spends from does not use. The coins are still the seed's, but the coordinator will
+        never scan that path. A dire warning that shows the path, named as a derivation path
+        so the user has a term to search for.
+        """
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').UNREACHABLE_CHANGE_PATH
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+        def __init__(self, code=None, message=None, derivation_path=None, **details):
+            super().__init__(code=code, message=message, **details)
+            self.derivation_path = derivation_path
+
+        def get_text(self):
+            if self.derivation_path is None:
+                return super().get_text()
+            return _dependency('gettext', 'gettext')('{}\nfailed our safety checks.').format(
+                _dependency('embit', 'bip32').path_to_str(self.derivation_path).replace('h', "'")
+            )
+
+    return PSBTUnexpectedChangeDerivationPathView
+
+
+def _make_PSBTUnverifiableMixedInputBasePathsView():
+
+    class PSBTUnverifiableMixedInputBasePathsView(_resolve('PSBTRefusalView')):
+        """Single sig segwit v0 inputs from several wallets, some without a non_witness_utxo."""
+
+        code = _dependency(
+            'seedsigner.models.psbt_parser', 'RejectCode'
+        ).UNVERIFIABLE_MIXED_INPUT_PATHS
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTUnverifiableMixedInputBasePathsView
+
+
+def _make_PSBTUnsortedMultisigKeysView():
+
+    class PSBTUnsortedMultisigKeysView(_resolve('PSBTRefusalView')):
+        """A multisig output holding this seed's key lists its keys out of BIP-67 order."""
+
+        code = _dependency('seedsigner.models.psbt_parser', 'RejectCode').UNSORTED_MULTISIG_KEYS
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+    return PSBTUnsortedMultisigKeysView
+
+
 def refusal_destination(error):
     """Where a refused psbt goes: the View for its code, carrying its message."""
     presentation = _presentations().get(error.code, _resolve('RejectPresentation')())
+    view_args = dict(code=error.code, message=str(error))
+    if getattr(error, 'derivation_path', None) is not None:
+        view_args['derivation_path'] = list(error.derivation_path)
     return _dependency('seedsigner_port.navigation', 'Destination')(
         _refusal_views().get(error.code, _resolve('PSBTRefusalView')),
-        view_args=dict(code=error.code, message=str(error)),
+        view_args=view_args,
         clear_history=presentation.clear_history,
     )
 
@@ -1039,14 +1572,14 @@ def _make_PSBTOverviewView():
                     num_self_transfer_outputs += 1
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens.psbt_screens', 'PSBTOverviewScreen'),
-                spend_amount=psbt_parser.spend_amount,
+                spend_amount=psbt_parser.spend_amount + psbt_parser.op_return_amount,
                 change_amount=psbt_parser.change_amount,
                 fee_amount=psbt_parser.fee_amount,
                 num_inputs=psbt_parser.num_inputs,
                 num_self_transfer_outputs=num_self_transfer_outputs,
                 num_change_outputs=num_change_outputs,
                 destination_addresses=psbt_parser.destination_addresses,
-                has_op_return=psbt_parser.op_return_data is not None,
+                op_return_amounts=psbt_parser.op_return_amounts,
                 is_high_fee_tx=psbt_parser.is_high_fee,
             )
             if selected_menu_num == _dependency(
@@ -1055,6 +1588,10 @@ def _make_PSBTOverviewView():
                 self.controller.psbt_seed = None
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'BackStackView')
+                )
+            if key_path_review_policy(psbt_parser, self.settings):
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTMultisigKeyPathsView')
                 )
             if psbt_parser.unidentified_change_outputs:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
@@ -1067,13 +1604,11 @@ def _make_PSBTOverviewView():
 
 def pending_risk_warnings(psbt_parser):
     """The risk warnings PSBTRiskWarningView still has to show."""
-    warnings = (
+    return (
         psbt_parser.risk_warnings
         - _dependency('seedsigner.models.psbt_parser', 'RiskWarning').INFORMATIONAL
+        - {_dependency('seedsigner.models.psbt_parser', 'RiskWarning').HIGH_FEE}
     )
-    if psbt_parser.is_high_fee:
-        warnings -= {_dependency('seedsigner.models.psbt_parser', 'RiskWarning').HIGH_FEE}
-    return warnings
 
 
 def post_overview_destination(psbt_parser, skip_current_view=False, high_fee_acknowledged=False):
@@ -1100,6 +1635,127 @@ def post_overview_destination(psbt_parser, skip_current_view=False, high_fee_ack
         return _dependency('seedsigner_port.navigation', 'Destination')(
             _resolve('PSBTMathView'), skip_current_view=skip_current_view
         )
+
+
+def key_path_review_policy(psbt_parser, settings):
+    """
+    SETTING__MULTISIG_KEY_PATHS, if this psbt still needs PSBTMultisigKeyPathsView:
+    its cosigners' paths are unusual, no loaded descriptor accounts for its inputs,
+    and the user hasn't already chosen to continue past the warning.
+    """
+    if not psbt_parser.has_nonstandard_key_paths or psbt_parser.inputs_match_descriptor:
+        return None
+    policy = settings.get_value(
+        _dependency('seedsigner.models.settings', 'SettingsConstants').SETTING__MULTISIG_KEY_PATHS
+    )
+    if (
+        policy
+        == _dependency('seedsigner.models.settings', 'SettingsConstants').MULTISIG_KEY_PATHS__OFF
+    ):
+        return None
+    if (
+        psbt_parser.key_path_irregularity
+        == _dependency('seedsigner.models.psbt_parser', 'PSBTParser').KEY_PATHS__MIXED_ACCOUNTS
+    ):
+        policy = _dependency(
+            'seedsigner.models.settings', 'SettingsConstants'
+        ).MULTISIG_KEY_PATHS__WARN
+    if (
+        policy
+        == _dependency('seedsigner.models.settings', 'SettingsConstants').MULTISIG_KEY_PATHS__WARN
+        and psbt_parser.key_paths_acknowledged
+    ):
+        return None
+    return policy
+
+
+def _make_PSBTMultisigKeyPathsView():
+
+    class PSBTMultisigKeyPathsView(_dependency('seedsigner.views.view', 'View')):
+        """
+        The multisig's cosigners sit at different accounts (e.g. a managed-multisig
+        provider keeping its key at m/48h/1h/778h/2h, issue #477), at paths no
+        coordinator derives by default, or don't agree on a scheme. Honest wallets do
+        this, but so would a psbt built for a lookalike wallet, and only the wallet's
+        descriptor tells them apart. Mixed accounts only ever warn; see
+        key_path_review_policy. Per SETTING__MULTISIG_KEY_PATHS
+        the user either has to load a matching descriptor (Block) or may continue
+        without one (Warn).
+        """
+
+        LOAD_DESCRIPTOR = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Load descriptor'
+        )
+        CONTINUE = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('Continue')
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+        def run(self):
+            psbt_parser = self.controller.psbt_parser
+            if not psbt_parser:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _dependency('seedsigner.views.view', 'MainMenuView')
+                )
+            policy = key_path_review_policy(psbt_parser, self.settings)
+            if policy is None:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTOverviewView'), skip_current_view=True
+                )
+            if self.controller.multisig_wallet_descriptor:
+                text = _dependency('gettext', 'gettext')(
+                    "The loaded descriptor doesn't match this transaction's inputs."
+                )
+            elif (
+                psbt_parser.key_path_irregularity
+                == _dependency(
+                    'seedsigner.models.psbt_parser', 'PSBTParser'
+                ).KEY_PATHS__MIXED_ACCOUNTS
+            ):
+                text = _dependency('gettext', 'gettext')(
+                    'Cosigners use different accounts. Load the descriptor to verify.'
+                )
+            else:
+                text = _dependency('gettext', 'gettext')('Load the wallet descriptor to sign.')
+            if (
+                policy
+                == _dependency(
+                    'seedsigner.models.settings', 'SettingsConstants'
+                ).MULTISIG_KEY_PATHS__BLOCK
+            ):
+                button_data = [self.LOAD_DESCRIPTOR, self.DISCARD]
+            else:
+                button_data = [self.LOAD_DESCRIPTOR, self.CONTINUE]
+            selected_menu_num = self.run_screen(
+                _dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
+                status_headline=_dependency('gettext', 'gettext')('Unusual Key Paths'),
+                text=text,
+                button_data=button_data,
+                show_back_button=False,
+            )
+            if button_data[selected_menu_num] == self.LOAD_DESCRIPTOR:
+                self.controller.resume_main_flow = _dependency(
+                    'seedsigner.controller', 'Controller'
+                ).FLOW__PSBT
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _dependency('seedsigner.views.seed_views', 'LoadMultisigWalletDescriptorView')
+                )
+            if button_data[selected_menu_num] == self.CONTINUE:
+                psbt_parser.key_paths_acknowledged = True
+                if psbt_parser.unidentified_change_outputs:
+                    return _dependency('seedsigner_port.navigation', 'Destination')(
+                        _resolve('PSBTIdentifyChangeView'), skip_current_view=True
+                    )
+                return post_overview_destination(psbt_parser, skip_current_view=True)
+            self.controller.psbt = None
+            self.controller.psbt_parser = None
+            self.controller.psbt_seed = None
+            self.controller.psbt_sign_with_satochip = False
+            return _dependency('seedsigner_port.navigation', 'Destination')(
+                _dependency('seedsigner.views.view', 'MainMenuView'), clear_history=True
+            )
+
+    return PSBTMultisigKeyPathsView
 
 
 def _make_PSBTIdentifyChangeView():
@@ -1168,9 +1824,6 @@ def _make_PSBTRiskWarningView():
         """
 
         RISK_TEXT = {
-            _dependency('seedsigner.models.psbt_parser', 'RiskWarning').HIGH_FEE: _dependency(
-                'seedsigner.helpers.l10n', 'mark_for_translation'
-            )('The fee is an unusually large share of this transaction.'),
             _dependency('seedsigner.models.psbt_parser', 'RiskWarning').HIGH_FEE_RATE: _dependency(
                 'seedsigner.helpers.l10n', 'mark_for_translation'
             )('The fee rate is high compared to recent blocks.'),
@@ -1204,9 +1857,19 @@ def _make_PSBTRiskWarningView():
             ).SCRIPT_TIMELOCK: _dependency('seedsigner.helpers.l10n', 'mark_for_translation')(
                 'An output is time-locked by its script; those funds cannot be spent until later.'
             ),
+            _dependency(
+                'seedsigner.models.psbt_parser', 'RiskWarning'
+            ).CHANGE_ADDRESS_INDEX_BEYOND_WINDOW: _dependency(
+                'seedsigner.helpers.l10n', 'mark_for_translation'
+            )(
+                'Funds return to an address far beyond the ones being spent. Your wallet may not find them.'
+            ),
             _dependency('seedsigner.models.psbt_parser', 'RiskWarning').RBF: _dependency(
                 'seedsigner.helpers.l10n', 'mark_for_translation'
             )('This transaction is marked replaceable (RBF).'),
+            _dependency('seedsigner.models.psbt_parser', 'RiskWarning').OP_RETURN_BURN: _dependency(
+                'seedsigner.helpers.l10n', 'mark_for_translation'
+            )('An OP_RETURN output burns bitcoin; it is destroyed, not sent.'),
         }
 
         def run(self):
@@ -1318,8 +1981,10 @@ def _make_PSBTHighFeeWarningView():
                 _dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
                 status_headline=_dependency('gettext', 'gettext')('High Fee!'),
                 text=_dependency('gettext', 'gettext')(
-                    'This transaction has a fee higher than {}% of the total output value (excluding change).'
-                ).format(self.warning_threshold_percent),
+                    'This transaction has a fee higher than {}%% of the total output value (excluding change).'
+                )
+                .format(self.warning_threshold_percent)
+                .replace('%%', '%'),
                 button_data=[
                     _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('Continue')
                 ],
@@ -1357,12 +2022,13 @@ def _make_PSBTMathView():
                 )
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens.psbt_screens', 'PSBTMathScreen'),
-                input_amount=psbt_parser.input_amount,
+                input_amount=psbt_parser.verified_input_amount,
                 num_inputs=psbt_parser.num_inputs,
-                spend_amount=psbt_parser.spend_amount + psbt_parser.op_return_amount,
+                spend_amount=psbt_parser.spend_amount,
                 num_recipients=psbt_parser.num_destinations,
                 fee_amount=psbt_parser.fee_amount,
                 change_amount=psbt_parser.change_amount,
+                burn_amount=psbt_parser.op_return_amount,
                 is_high_fee_tx=psbt_parser.is_high_fee,
             )
             if selected_menu_num == _dependency(
@@ -1375,9 +2041,17 @@ def _make_PSBTMathView():
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('PSBTAddressDetailsView'), view_args={'address_num': 0}
                 )
-            else:
+            elif psbt_parser.num_change_outputs > 0:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('PSBTChangeDetailsView'), view_args={'change_address_num': 0}
+                )
+            elif psbt_parser.num_op_returns > 0:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTOpReturnView')
+                )
+            else:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTFinalizeView')
                 )
 
     return PSBTMathView
@@ -1432,7 +2106,7 @@ def _make_PSBTAddressDetailsView():
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('PSBTChangeDetailsView'), view_args={'change_address_num': 0}
                 )
-            elif psbt_parser.op_return_data:
+            elif psbt_parser.num_op_returns > 0:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('PSBTOpReturnView')
                 )
@@ -1444,9 +2118,46 @@ def _make_PSBTAddressDetailsView():
     return PSBTAddressDetailsView
 
 
+def _make_BasePSBTChangeView():
+
+    class BasePSBTChangeView(_dependency('seedsigner.views.view', 'View')):
+        """
+        Base class for the Views that step through the psbt's change outputs, one
+        change_address_num at a time.
+        """
+
+        def __init__(self, change_address_num):
+            super().__init__()
+            self.change_address_num = change_address_num
+
+        def get_next_destination(self, skip_current_view=False):
+            """
+            Where the flow goes once the user moves on from this change output.
+            skip_current_view leaves this View out of the history, so that BACK from the next
+            screen does not return to it.
+            """
+            psbt_parser = self.controller.psbt_parser
+            if self.change_address_num < psbt_parser.num_change_outputs - 1:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTChangeDetailsView'),
+                    view_args={'change_address_num': self.change_address_num + 1},
+                    skip_current_view=skip_current_view,
+                )
+            elif psbt_parser.num_op_returns > 0:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTOpReturnView'), skip_current_view=skip_current_view
+                )
+            else:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTFinalizeView'), skip_current_view=skip_current_view
+                )
+
+    return BasePSBTChangeView
+
+
 def _make_PSBTChangeDetailsView():
 
-    class PSBTChangeDetailsView(_dependency('seedsigner.views.view', 'View')):
+    class PSBTChangeDetailsView(_resolve('BasePSBTChangeView')):
         NEXT = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('Next')
         SKIP_VERIFICATION = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
             'Skip verification'
@@ -1454,10 +2165,9 @@ def _make_PSBTChangeDetailsView():
         VERIFY_MULTISIG = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
             'Verify multisig change'
         )
-
-        def __init__(self, change_address_num):
-            super().__init__()
-            self.change_address_num = change_address_num
+        VERIFY_MULTISIG_ADDR = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Verify multisig addr'
+        )
 
         def run(self):
             psbt_parser = self.controller.psbt_parser
@@ -1466,7 +2176,7 @@ def _make_PSBTChangeDetailsView():
                     _dependency('seedsigner.views.view', 'MainMenuView')
                 )
             change_data = psbt_parser.get_change_data(change_num=self.change_address_num)
-            "\n            change_data:\n            {\n                'output_index': 0,\n                'address': 'bc1q............',\n                'amount': 397621401,\n                'verified_derivation_path':\n                    [2147483696, 2147483649, 2147483648, 2147483650, 1, 0],\n            }\n        "
+            "\n            change_data:\n            {\n                'output_index': 0,\n                'address': 'bc1q............',\n                'amount': 397621401,\n                'verified_derivation_path':\n                    [2147483696, 2147483649, 2147483648, 2147483650, 1, 0],\n                'address_index_beyond_window': False,\n            }\n        "
             verified_derivation_path = change_data.get('verified_derivation_path')
             path_ints = list(verified_derivation_path) if verified_derivation_path else []
             if self.controller.psbt_seed:
@@ -1490,44 +2200,31 @@ def _make_PSBTChangeDetailsView():
                 title = _dependency('gettext', 'gettext')('Your Change')
             else:
                 title = _dependency('gettext', 'gettext')('Self-Transfer')
-                self.VERIFY_MULTISIG.button_label = _dependency('gettext', 'gettext')(
-                    'Verify multisig addr'
-                )
-            is_change_addr_verified = False
+            render_change_as = _dependency(
+                'seedsigner.gui.screens.psbt_screens', 'PSBTChangeDetailsScreen'
+            ).RENDER_CHANGE_AS__UNDECORATED
             if psbt_parser.is_multisig:
-                if self.controller.multisig_wallet_descriptor:
-                    is_change_addr_verified = psbt_parser.verify_multisig_output(
-                        self.controller.multisig_wallet_descriptor,
-                        change_num=self.change_address_num,
-                    )
-                    if not is_change_addr_verified:
-                        self.controller.multisig_wallet_descriptor = None
-                        self.run_screen(
-                            _dependency('seedsigner.gui.screens.screen', 'WarningScreen'),
-                            title=_dependency('gettext', 'gettext')('Descriptor mismatch'),
-                            status_icon_name=_dependency(
-                                'seedsigner.gui.components', 'SeedSignerIconConstants'
-                            ).WARNING,
-                            status_headline=_dependency('gettext', 'gettext')('Descriptor cleared'),
-                            text=_dependency('gettext', 'gettext')(
-                                'Loaded multisig wallet descriptor does not match this PSBT. Load the correct descriptor or skip verification to continue.'
-                            ),
-                            show_back_button=False,
-                            button_data=[
-                                _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
-                                    _dependency('gettext', 'gettext')('OK')
-                                )
-                            ],
-                        )
-                        return _dependency('seedsigner_port.navigation', 'Destination')(
-                            _resolve('PSBTChangeDetailsView'),
-                            view_args={'change_address_num': self.change_address_num},
-                            skip_current_view=True,
-                        )
+                if psbt_parser.verified_multisig_descriptor is not None:
+                    render_change_as = _dependency(
+                        'seedsigner.gui.screens.psbt_screens', 'PSBTChangeDetailsScreen'
+                    ).RENDER_CHANGE_AS__VERIFIED
                     button_data = [self.NEXT]
                 else:
-                    button_data = [self.VERIFY_MULTISIG, self.SKIP_VERIFICATION]
+                    if is_change_derivation_path:
+                        verify_multisig = self.VERIFY_MULTISIG
+                    else:
+                        verify_multisig = self.VERIFY_MULTISIG_ADDR
+                    button_data = [verify_multisig, self.SKIP_VERIFICATION]
+                    if not psbt_parser.are_cosigners_resolved:
+                        render_change_as = _dependency(
+                            'seedsigner.gui.screens.psbt_screens', 'PSBTChangeDetailsScreen'
+                        ).RENDER_CHANGE_AS__WARNING
+                        if is_change_derivation_path:
+                            title = _dependency('gettext', 'gettext')('Unverified Change')
+                        else:
+                            title = _dependency('gettext', 'gettext')('Unverified Self-Transfer')
             else:
+                is_change_addr_verified = False
                 try:
                     if is_change_derivation_path:
                         loading_screen_text = _dependency('gettext', 'gettext')(
@@ -1603,20 +2300,18 @@ def _make_PSBTChangeDetailsView():
                         )
                     if change_data['address'] == calc_address:
                         is_change_addr_verified = True
-                        button_data = [self.NEXT]
                 finally:
                     loading_screen.stop()
-            if is_change_addr_verified == False and (
-                not psbt_parser.is_multisig
-                or self.controller.multisig_wallet_descriptor is not None
-            ):
-                return _dependency('seedsigner_port.navigation', 'Destination')(
-                    _resolve('PSBTAddressVerificationFailedView'),
-                    view_args=dict(
-                        is_change=is_change_derivation_path, is_multisig=psbt_parser.is_multisig
-                    ),
-                    clear_history=True,
-                )
+                if not is_change_addr_verified:
+                    return _dependency('seedsigner_port.navigation', 'Destination')(
+                        _resolve('PSBTAddressVerificationFailedView'),
+                        view_args=dict(is_change=is_change_derivation_path, is_multisig=False),
+                        clear_history=True,
+                    )
+                render_change_as = _dependency(
+                    'seedsigner.gui.screens.psbt_screens', 'PSBTChangeDetailsScreen'
+                ).RENDER_CHANGE_AS__VERIFIED
+                button_data = [self.NEXT]
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens.psbt_screens', 'PSBTChangeDetailsScreen'),
                 title=title,
@@ -1630,7 +2325,8 @@ def _make_PSBTChangeDetailsView():
                 else '',
                 is_change_derivation_path=is_change_derivation_path,
                 derivation_path_addr_index=derivation_path_addr_index,
-                is_change_addr_verified=is_change_addr_verified,
+                render_change_as=render_change_as,
+                is_address_index_beyond_window=bool(change_data.get('address_index_beyond_window')),
             )
             if selected_menu_num == _dependency(
                 'seedsigner.gui.screens.screen', 'RET_CODE__BACK_BUTTON'
@@ -1638,24 +2334,22 @@ def _make_PSBTChangeDetailsView():
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'BackStackView')
                 )
+            elif button_data[selected_menu_num] == self.SKIP_VERIFICATION and (
+                not psbt_parser.are_cosigners_resolved
+            ):
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTUnverifiedChangeWarningView'),
+                    view_args={'change_address_num': self.change_address_num},
+                )
             elif (
                 button_data[selected_menu_num] == self.NEXT
                 or button_data[selected_menu_num] == self.SKIP_VERIFICATION
             ):
-                if self.change_address_num < psbt_parser.num_change_outputs - 1:
-                    return _dependency('seedsigner_port.navigation', 'Destination')(
-                        _resolve('PSBTChangeDetailsView'),
-                        view_args={'change_address_num': self.change_address_num + 1},
-                    )
-                elif psbt_parser.op_return_data:
-                    return _dependency('seedsigner_port.navigation', 'Destination')(
-                        _resolve('PSBTOpReturnView')
-                    )
-                else:
-                    return _dependency('seedsigner_port.navigation', 'Destination')(
-                        _resolve('PSBTFinalizeView')
-                    )
-            elif button_data[selected_menu_num] == self.VERIFY_MULTISIG:
+                return self.get_next_destination()
+            elif button_data[selected_menu_num] in (
+                self.VERIFY_MULTISIG,
+                self.VERIFY_MULTISIG_ADDR,
+            ):
                 self.controller.resume_main_flow = _dependency(
                     'seedsigner.controller', 'Controller'
                 ).FLOW__PSBT
@@ -1664,6 +2358,96 @@ def _make_PSBTChangeDetailsView():
                 )
 
     return PSBTChangeDetailsView
+
+
+def _make_PSBTUnverifiedChangeWarningView():
+
+    class PSBTUnverifiedChangeWarningView(_resolve('BasePSBTChangeView')):
+        """
+        Reached when the user skips verifying a multisig change output in a psbt whose
+        inputs' cosigners are unresolved, for example because the psbt omits the optional
+        global xpubs.
+
+        We proved that our key is one of the output's keys. But the other keys could belong
+        to anyone. Only the user's descriptor can confirm them. The user can continue after
+        acknowledging the risk, or go BACK to the change screen to load the descriptor.
+        """
+
+        PROCEED_ANYWAY = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Proceed anyway'
+        )
+
+        def run(self):
+            psbt_parser = self.controller.psbt_parser
+            change_data = psbt_parser.get_change_data(change_num=self.change_address_num)
+            if _dependency('seedsigner.models.psbt_parser', 'PSBTParser').is_change_branch(
+                change_data['verified_derivation_path']
+            ):
+                status_headline = _dependency('gettext', 'gettext')('Unverified Change')
+            else:
+                status_headline = _dependency('gettext', 'gettext')('Unverified Self-Transfer')
+            button_data = [self.PROCEED_ANYWAY]
+            selected_menu_num = self.run_screen(
+                _dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+                title=_dependency('gettext', 'gettext')('Caution'),
+                status_headline=status_headline,
+                text=_dependency('gettext', 'gettext')(
+                    "This address can't be verified as yours unless you scan your descriptor."
+                ),
+                button_data=button_data,
+            )
+            if selected_menu_num == _dependency(
+                'seedsigner.gui.screens.screen', 'RET_CODE__BACK_BUTTON'
+            ):
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _dependency('seedsigner.views.view', 'BackStackView')
+                )
+            elif button_data[selected_menu_num] == self.PROCEED_ANYWAY:
+                return self.get_next_destination(skip_current_view=True)
+
+    return PSBTUnverifiedChangeWarningView
+
+
+def _make_PSBTInputDescriptorMismatchView():
+
+    class PSBTInputDescriptorMismatchView(_dependency('seedsigner.views.view', 'View')):
+        """
+        Reached when the descriptor the user just loaded does not derive the address of an
+        input this seed owns (RejectCode.INPUT_DESCRIPTOR_MISMATCH).
+
+        The usual cause is the user loading the wrong descriptor, but a forged descriptor
+        fails the same way. We give this the "Dire Warning" level. The back button returns to
+        the prompt to load a descriptor, so the user can try another one. Every descriptor
+        they load faces the same check.
+        """
+
+        DISCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
+            'Discard transaction'
+        )
+
+        def run(self):
+            button_data = [self.DISCARD]
+            selected_menu_num = self.run_screen(
+                _dependency('seedsigner.gui.screens.screen', 'DireWarningScreen'),
+                title=_dependency('gettext', 'gettext')('Wrong Descriptor'),
+                status_headline=_dependency('gettext', 'gettext')('Descriptor Mismatch'),
+                text=_dependency('gettext', 'gettext')(
+                    'This descriptor is not for the wallet this transaction spends from.'
+                ),
+                button_data=button_data,
+            )
+            if selected_menu_num == _dependency(
+                'seedsigner.gui.screens.screen', 'RET_CODE__BACK_BUTTON'
+            ):
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _dependency('seedsigner.views.view', 'BackStackView')
+                )
+            elif button_data[selected_menu_num] == self.DISCARD:
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _dependency('seedsigner.views.view', 'MainMenuView'), clear_history=True
+                )
+
+    return PSBTInputDescriptorMismatchView
 
 
 def _make_PSBTAddressVerificationFailedView():
@@ -1682,7 +2466,7 @@ def _make_PSBTAddressVerificationFailedView():
         def run(self):
             if self.is_multisig:
                 text = _dependency('gettext', 'gettext')(
-                    "Transaction's {} address could not be verified from wallet descriptor."
+                    "The descriptor matches the transaction's inputs, but not its {} address."
                 ).format(
                     _dependency('gettext', 'gettext')('change')
                     if self.is_change
@@ -1730,13 +2514,19 @@ def _make_PSBTOpReturnView():
             psbt_parser = self.controller.psbt_parser
             if not psbt_parser:
                 raise Exception('Routing error')
-            title = _dependency('gettext', 'gettext')('OP_RETURN')
+            if psbt_parser.num_op_returns > 1:
+                title = _dependency('gettext', 'gettext')('OP_RETURN (#{})').format(
+                    self.op_return_num + 1
+                )
+            else:
+                title = _dependency('gettext', 'gettext')('OP_RETURN')
             button_data = [_dependency('seedsigner.gui.screens.screen', 'ButtonOption')('Next')]
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens.psbt_screens', 'PSBTOpReturnScreen'),
                 title=title,
                 button_data=button_data,
-                op_return_data=psbt_parser.op_return_payloads[self.op_return_num],
+                op_return_data=psbt_parser.op_return_data[self.op_return_num],
+                burn_amount=psbt_parser.op_return_amounts[self.op_return_num],
             )
             if selected_menu_num == _dependency(
                 'seedsigner.gui.screens.screen', 'RET_CODE__BACK_BUTTON'
@@ -1744,7 +2534,7 @@ def _make_PSBTOpReturnView():
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'BackStackView')
                 )
-            if self.op_return_num < len(psbt_parser.op_return_payloads) - 1:
+            if self.op_return_num < psbt_parser.num_op_returns - 1:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('PSBTOpReturnView'),
                     view_args={'op_return_num': self.op_return_num + 1},
@@ -1825,6 +2615,10 @@ def _make_PSBTFinalizeView():
             if not self.controller.psbt_sign_with_satochip and psbt_parser is None:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'MainMenuView')
+                )
+            if psbt_parser is not None and key_path_review_policy(psbt_parser, self.settings):
+                return _dependency('seedsigner_port.navigation', 'Destination')(
+                    _resolve('PSBTMultisigKeyPathsView'), clear_history=True
                 )
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens.psbt_screens', 'PSBTFinalizeScreen'),
@@ -2104,7 +2898,24 @@ _FACTORIES = {
     'PSBTOutputOwnershipClaimFailedView': _make_PSBTOutputOwnershipClaimFailedView,
     'PSBTInputOwnershipClaimFailedView': _make_PSBTInputOwnershipClaimFailedView,
     'PSBTSeedCannotSignView': _make_PSBTSeedCannotSignView,
+    'PSBTInputAmountVerificationFailedView': _make_PSBTInputAmountVerificationFailedView,
+    'PSBTMissingInputUtxoView': _make_PSBTMissingInputUtxoView,
+    'PSBTMissingInputScriptView': _make_PSBTMissingInputScriptView,
+    'PSBTInputScriptMismatchView': _make_PSBTInputScriptMismatchView,
+    'PSBTExtraneousInputScriptView': _make_PSBTExtraneousInputScriptView,
+    'PSBTNegativeFeeView': _make_PSBTNegativeFeeView,
+    'PSBTMalformedOpReturnView': _make_PSBTMalformedOpReturnView,
+    'PSBTOutputOwnershipContradictionView': _make_PSBTOutputOwnershipContradictionView,
+    'PSBTSurplusDerivationPathsView': _make_PSBTSurplusDerivationPathsView,
+    'PSBTMixedDerivationPathTypesView': _make_PSBTMixedDerivationPathTypesView,
+    'PSBTInputOwnershipContradictionView': _make_PSBTInputOwnershipContradictionView,
+    'PSBTUnsupportedDerivationPathView': _make_PSBTUnsupportedDerivationPathView,
+    'PSBTUnsupportedScriptPathView': _make_PSBTUnsupportedScriptPathView,
+    'PSBTUnexpectedChangeDerivationPathView': _make_PSBTUnexpectedChangeDerivationPathView,
+    'PSBTUnverifiableMixedInputBasePathsView': _make_PSBTUnverifiableMixedInputBasePathsView,
+    'PSBTUnsortedMultisigKeysView': _make_PSBTUnsortedMultisigKeysView,
     'PSBTOverviewView': _make_PSBTOverviewView,
+    'PSBTMultisigKeyPathsView': _make_PSBTMultisigKeyPathsView,
     'PSBTIdentifyChangeView': _make_PSBTIdentifyChangeView,
     'PSBTRiskWarningView': _make_PSBTRiskWarningView,
     'PSBTUnsupportedScriptTypeWarningView': _make_PSBTUnsupportedScriptTypeWarningView,
@@ -2112,7 +2923,10 @@ _FACTORIES = {
     'PSBTHighFeeWarningView': _make_PSBTHighFeeWarningView,
     'PSBTMathView': _make_PSBTMathView,
     'PSBTAddressDetailsView': _make_PSBTAddressDetailsView,
+    'BasePSBTChangeView': _make_BasePSBTChangeView,
     'PSBTChangeDetailsView': _make_PSBTChangeDetailsView,
+    'PSBTUnverifiedChangeWarningView': _make_PSBTUnverifiedChangeWarningView,
+    'PSBTInputDescriptorMismatchView': _make_PSBTInputDescriptorMismatchView,
     'PSBTAddressVerificationFailedView': _make_PSBTAddressVerificationFailedView,
     'PSBTOpReturnView': _make_PSBTOpReturnView,
     'PSBTFinalizeView': _make_PSBTFinalizeView,
@@ -2152,6 +2966,22 @@ def _refusal_views():
                 'PSBTOutputOwnershipClaimFailedView',
                 'PSBTInputOwnershipClaimFailedView',
                 'PSBTSeedCannotSignView',
+                'PSBTInputAmountVerificationFailedView',
+                'PSBTMissingInputUtxoView',
+                'PSBTMissingInputScriptView',
+                'PSBTInputScriptMismatchView',
+                'PSBTExtraneousInputScriptView',
+                'PSBTNegativeFeeView',
+                'PSBTMalformedOpReturnView',
+                'PSBTOutputOwnershipContradictionView',
+                'PSBTSurplusDerivationPathsView',
+                'PSBTMixedDerivationPathTypesView',
+                'PSBTInputOwnershipContradictionView',
+                'PSBTUnsupportedDerivationPathView',
+                'PSBTUnsupportedScriptPathView',
+                'PSBTUnexpectedChangeDerivationPathView',
+                'PSBTUnverifiableMixedInputBasePathsView',
+                'PSBTUnsortedMultisigKeysView',
             ]
         ]
         _REFUSALS = {cls.code: cls for cls in classes}

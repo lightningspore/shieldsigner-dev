@@ -115,6 +115,7 @@ extern "C" int bm_nativeui_render(const char *name,const char *config){
         const ScreenEntry *entry=nullptr;
         for(const auto &candidate:registry)if(!strcmp(name,candidate.name)){entry=&candidate;break;}
         if(!entry){copy_text(error,"Unknown native screen builder");return -1;}
+        overlay_manager_dismiss_screensaver();
         entry->build((void*)config);
         passphrase_screen=!strcmp(name,"seed_add_passphrase_screen");
         qr_screen=!strcmp(name,"qr_display_screen");qr_exit_key=0;
@@ -304,6 +305,9 @@ extern "C" int bm_nativeui_scan_end(){return scan_surface?bm_nativeui_blank():0;
 extern "C" int bm_nativeui_blank(){
     if(!initialized){copy_text(error,"Initialize UI first");return -1;}
     try {
+        // A USB interrupt can end the foreground app while the saver owns
+        // the screen. Restore its saved keypad group before replacing it.
+        overlay_manager_dismiss_screensaver();
         auto *blank=lv_obj_create(nullptr);
         if(!blank)throw std::bad_alloc();
         lv_obj_set_style_bg_color(blank,lv_color_black(),LV_PART_MAIN);

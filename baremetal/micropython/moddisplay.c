@@ -122,7 +122,21 @@ static mp_obj_t display_status(void){
     return result;
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(display_status_obj,display_status);
+#if BM_FULL_PICO_LCD
+static mp_obj_t display_spi_limit(mp_obj_t arg) {
+    mp_int_t limit = mp_obj_get_int(arg);
+    if (limit < 10000000 || limit > 15000000)
+        mp_raise_ValueError(MP_ERROR_TEXT("SPI limit must be 10000000..15000000 Hz"));
+    int hz = bm_display(6, limit, 0, 0, 0, NULL, 0);
+    checked(hz);
+    return mp_obj_new_int(hz);
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(display_spi_limit_obj, display_spi_limit);
+#endif
 static const mp_rom_map_elem_t globals_table[]={
+#if BM_FULL_PICO_LCD
+    {MP_ROM_QSTR(MP_QSTR_spi_limit),MP_ROM_PTR(&display_spi_limit_obj)},
+#endif
     {MP_ROM_QSTR(MP_QSTR___name__),MP_ROM_QSTR(MP_QSTR_display)},
     {MP_ROM_QSTR(MP_QSTR_init),MP_ROM_PTR(&display_init_obj)},
     {MP_ROM_QSTR(MP_QSTR_fill),MP_ROM_PTR(&display_fill_obj)},

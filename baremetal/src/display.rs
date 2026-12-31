@@ -7,6 +7,28 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 static SOFTWARE_SPI: AtomicBool = AtomicBool::new(false);
 static READY: AtomicBool = AtomicBool::new(false);
 static DIVISOR: AtomicU32 = AtomicU32::new(20);
+#[cfg(feature = "full-pico-lcd")]
+static SPI_SOURCE: AtomicU32 = AtomicU32::new(0);
+
+fn spi_divisor(source: u32, limit: u32) -> u32 {
+    ((source.div_ceil(limit) + 1) & !1).clamp(2, 65534)
+}
+
+// Bench only. Both programmed writes and DMA read DIVISOR at submission.
+// Reinitialization always restores the standard clock.
+#[cfg(feature = "full-pico-lcd")]
+pub fn set_spi_limit(limit: u32) -> Result<u32, &'static str> {
+    if !(10_000_000..=15_000_000).contains(&limit) || !READY.load(Ordering::Acquire) {
+        return Err("lcd-spi-limit");
+    }
+    #[cfg(feature = "native-ui")]
+    crate::lcd_dma::drain();
+    let source = SPI_SOURCE.load(Ordering::Relaxed);
+    let divisor = spi_divisor(source, limit);
+    DIVISOR.store(divisor, Ordering::Relaxed);
+    Ok(source / divisor)
+}
+
 const GPIO: usize = 0xff530000;
 const IOC: usize = 0xff538000;
 #[cfg(all(feature = "full-pico-lcd", feature = "mini-pcb-ui"))]
@@ -79,7 +101,9 @@ pub fn init(software_spi: bool) -> Result<(), &'static str> {
     READY.store(false, Ordering::Release);
     SOFTWARE_SPI.store(software_spi, Ordering::Relaxed);
     let source = unsafe { crate::spi::init_tx_only()? };
-    let divisor = ((source.div_ceil(10_000_000) + 1) & !1).clamp(2, 65534);
+    #[cfg(feature = "full-pico-lcd")]
+    SPI_SOURCE.store(source, Ordering::Relaxed);
+    let divisor = spi_divisor(source, 10_000_000);
     DIVISOR.store(divisor, Ordering::Relaxed);
     if software_spi {
         unsafe {

@@ -1702,3 +1702,7 @@ run = "uv run --python 3.13 --with pillow==11.3.0 python baremetal/simulator/des
 description = "Interrupt a public full-Pico development session and compare startup, wake and native frames"
 depends = ["baremetal:desktop:build"]
 run = "uv run --python 3.13 --with pillow==11.3.0 --with pyserial python baremetal/simulator/compare.py --bench"
+
+[tasks."upstream:check"]
+description = "Compare the locked ShieldSigner app and LVGL screen library to their upstream branches"
+run = "uv run --python 3.13 python scripts/check-upstream.py"

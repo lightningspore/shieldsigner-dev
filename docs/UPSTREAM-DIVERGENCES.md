@@ -2,6 +2,10 @@
 
 This log separates upstream application behavior, our production integration and temporary diagnostics. A source change is not called image-integrated or hardware-qualified without its own evidence.
 
+See [Updating the ShieldSigner application](UPSTREAM-PULLS.md) for the comparison, regeneration and rollback procedure.
+
+The B13 controller adapters backport [pending-message cleanup](https://github.com/3rdIteration/seedsigner/commit/f5de0d3c8e63da9df11d4ddb6b11972e0446c7f1) on Home through `firmware/lvgl-app/python/home_cleanup.py`. Retire this helper when the pinned controller performs the cleanup itself. Releasing the reference does not establish memory zeroization.
+
 ## Pinned sources
 
 | Layer | Source and revision |

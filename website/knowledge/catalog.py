@@ -1,6 +1,7 @@
 # Explicit public-content allowlist. Never crawl the repo or Telegram caches.
 GUIDES = [
-("full-size-pico", "variants/full-size-pico/README.md", "Hardware", "Current prototype · full-size Pico / Pico Plus", "Ordered ten-board prototype, SMT module headers, outward microSD and Ethernet access."),
+("full-size-pico", "variants/full-size-pico/README.md", "Hardware", "Current prototype · full-size Pico / Pico Plus", "Ten assembled prototypes, SMT module headers, outward microSD and Ethernet access."),
+("full-size-pico-errata", "variants/full-size-pico/ERRATA.md", "Hardware", "Full-size Pico · bench errata", "Header fit, LCD access, J601 switch contacts, card power and retest log."),
 ("full-size-pico-pinout", "variants/full-size-pico/PINOUT-REVIEW.md", "Hardware", "Full-size Pico · 40-pin host and LCD maps", "All 40 module contacts, HOTHMI, Waveshare 2-inch and ILI9341 electrical mappings and mounting limits."),
 ("display-button-review", "docs/DISPLAY-BUTTON-REVIEW.md", "Hardware", "Display, buttons & first-article electrical checks", "HOTHMI initialization, all eight button paths, image readback and pending powered measurements."),
 ("datasheets", "datasheets/README.md", "Sources", "All hardware datasheets", "Local PDFs for all 18 factory BOM SKUs, display and host modules."),

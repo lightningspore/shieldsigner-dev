@@ -1,9 +1,9 @@
 # Full-size Luckfox Pico / Pico Plus prototype
 
 The full-size Pico connects directly to the existing 160 × 70 mm carrier through
-**two XKB X6511WVS-20H-C60D48R2 SMT male headers (JLCPCB C2883777)**. Two Harwin
-M20-7822042 female sockets are soldered onto the underside of an **unheadered**
-Pico or Pico Plus. There is no adapter PCB. The module's component side and
+**two XKB X6511WVS-20H-C60D48R2 SMT male headers (JLCPCB C2883777)**. The proposed removable fit uses two Harwin
+M20-7822042 female sockets on the underside of an **unheadered** Pico or Pico Plus.
+A Pico supplied with male headers cannot plug into these carrier headers. There is no adapter PCB. The module's component side and
 microSD slot face outward.
 
 The selected factory headers replace the earlier Harwin SMT socket study,
@@ -17,7 +17,7 @@ part nets. C701, JP701, JP702 and TP905 have documented local moves.
 
 ## Ten-board manufacturing package
 
-**Ten prototype carriers have been ordered.** Final factory review and physical bring-up remain open.
+**Ten assembled prototype carriers are on hand.** See the [bench errata and retest log](ERRATA.md) before fitting headers or testing card detection.
 
 Read [manufacturing/ORDER.md](manufacturing/ORDER.md) for the matching build settings.
 The matched BOM/CPL contain **46 factory placements, 19 catalog lines**: the
@@ -25,11 +25,9 @@ previous 44 components plus two SMT headers. J203 and J204 are explicit physical
 assembly entries expanded from the logical native U202 interface; their exact
 contact mapping and centers are in `manufacturing/header-placement-map.json`.
 
-JLCPCB's fresh catalog snapshot showed 73 C2883777 headers: 20 installed parts
-for ten boards, with a provisional six spares. Stock is not reserved. The
-ten smartcard sockets were already pre-ordered into the JLCPCB parts library.
-The saved assembly quote selected those sockets and the SEC1210 chips from My Parts.
-Final factory production/placement approval and physical first-unit checks remain open.
+The ten boards use 20 C2883777 headers. On the reworked prototype, the LCD,
+buttons and camera have run from a RAM build. Card detection is still open
+on two carriers. Check the mating headers before fitting another Pico.
 
 ## Mechanical interface
 
@@ -74,5 +72,4 @@ mise run variant:pico-full:open
 ```
 
 Native KiCad is authoritative. The isolated extracted/compiled tscircuit data
-is experimental and does not replace the fabrication files. No website release,
-component purchase or PCB order has been placed by this work.
+is experimental and does not replace the fabrication files. The order files describe the original ten-board batch.

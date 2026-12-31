@@ -4,6 +4,25 @@ This log covers the ten factory-assembled **full-size Luckfox Pico** prototypes,
 The [ordered PCB](kicad/SeedSigner-Plus-smartcard-pico.kicad_pcb) has SHA-256
 `63e3f328641556eaf5764374b12a20466f621becbb02965a3414836f66003d2b`.
 
+## Bench status as of 2026-12-31
+
+Use this log for the existing ten boards. Record the physical board ID before
+rework, keep each original observation and append dated retests. Earlier
+sessions did not record board numbers. The two carriers checked for detection
+and the reworked demo unit may overlap. Do not infer a third affected board.
+
+| ID | Finding | Current status | Action on this batch |
+|---|---|---|---|
+| PCB-001 | Both sides have male headers | Confirmed, one working rework | Check the mating pair before soldering |
+| PCB-002 | Soldered-in Pico blocks rear access to J701 | Consequence of PCB-001 rework, LCD working | Leave the Pico off during J701 work |
+| PCB-003 | Insertion never registers | Open on two carriers | Compare the switch contacts with the test points on an unmodified board |
+| PCB-004 | Automatic voltage selection fails | Explicit 3 V verified on one unit | Keep the tested setting for these cards |
+| PCB-005 | Viewer exits after interrupted read | Recovery tested in simulation, physical cause open | Wait for slot shutdown before swapping |
+
+For QR and software tests, record the stand position, camera distance,
+lighting, QR source and firmware commit when relevant. No stand-related
+fault has been reported.
+
 ## Findings
 
 ### PCB-001 — Male headers on both the Luckfox Pico and carrier prevent mating
@@ -31,7 +50,7 @@ The [ordered PCB](kicad/SeedSigner-Plus-smartcard-pico.kicad_pcb) has SHA-256
 | Impact | Normal through-hole soldering and inspection are difficult with the Pico fixed in place. |
 | Workaround | The builder reported completing the installation after choosing top-side soldering at J701 with the Pico in place. |
 | Remaining boards | Dry-fit both modules first. With the Pico removed, solder and inspect J701, check continuity and verify that the solder joints and pin tails clear the Pico before fitting it. |
-| Next revision | Check soldering and rework access with both modules installed. Retain a removable Pico or move J701 clear of the module if permanent mounting is required. |
+| Builder clarification (2026-12-31) | The point-to-point soldering workaround for PCB-001 prevented removal of the Pico. With a socketed Pico, unplug it to solder or service J701, then reinstall it. Keep J701 in its current location. |
 | Verification | The builder saw the 320 x 240 color test from the full-size Pico RAM demo. The first text screen appeared upside down. The demo now rotates it 180 degrees. Joint inspection and mechanical clearance remain unverified. |
 
 ### PCB-003 — No card-detect continuity on two assembled carriers
@@ -47,6 +66,38 @@ The [ordered PCB](kicad/SeedSigner-Plus-smartcard-pico.kicad_pcb) has SHA-256
 **Temporary bypass test.** After the builder fitted a 1 kΩ resistor between TP810 and TP904, SC1 changed from absent to present/inactive. This confirms the reader sees the forced signal. Card contact was subsequently verified by ATR in PCB-004. The bypass masks removal as well as insertion.
 
 **Detection retest after power cycle.** The builder reported repeated insertions during polling. All 360 SC1 status samples returned absent (2), from usb-20261222T060742.206920Z through usb-20261222T060918.995182Z. This test issued no activation commands. The explicit 3 V change applies only during activation. With forced presence, require manual activation and confirmed power-off before removal.
+
+#### Socket geometry review, 2026-12-23
+
+[Socket-side drawing and probe locations](j601-review.svg) from the ordered
+Gerbers, ZIP SHA-256 `f84802559a502ba41d0b7a9966020e14e7fce92d5490a92ba009a7a242260224`.
+Both switch lands measure 1.4 × 1.9 mm on the artwork.
+
+| Nominal clearance | NO (detect) | COM (ground) |
+|---|---:|---:|
+| Pad copper to nearest via copper | 0.050 mm | 0.866 mm |
+| Mask opening to nearest via drill | 0.098 mm | 0.914 mm |
+
+The detect via ring extends 0.052 mm into the mask opening on the same net.
+The order specified epoxy-filled, capped vias. These dimensions alone do
+not establish solder loss, a broken joint or incorrect switch travel.
+
+#### Isolation test for the next unmodified carrier
+
+Leave the working demo unit intact. Disconnect power and use a board without
+the 1 kΩ bypass. Record shorted-lead resistance first. Use the same card
+for both states, seat it normally and record actual readings, including OL.
+
+| Measurement | Empty | Fully seated | If unexpected |
+|---|---|---|---|
+| TP810 to TP904 | High | Near shorted-lead reading | Compare directly at switch tails if accessible |
+| NO to TP810 | Near lead reading | Near lead reading | Inspect detect joint and trace |
+| COM to TP904 | Near lead reading | Near lead reading | Inspect ground joint and trace |
+| NO to COM at metal tails | High | Near lead reading | If both paths pass, check insertion travel, switch action and connector variant |
+
+If the test points switch reliably, retest SC1 without the bypass using
+status queries only. Expect 2 empty, 1 seated and inactive, then 2 after
+removal. A successful card read with forced presence cannot close PCB-003.
 
 ### PCB-004 — Automatic voltage selection fails with presence forced
 
@@ -70,11 +121,32 @@ Empty-socket control with the 1 kΩ bypass installed (USB log 20261222T060156.52
 
 **Subsequent application tests.** On the reworked carrier with forced presence and explicit 3 V, the [checkpoint applet](../../baremetal/pocket-dungeon-card/README.md) retained three bytes across slot power cycling. Both development cards passed full readback after power cycling for a 9,680-byte [picture](../../baremetal/image-card/README.md) and a 24,000-byte [movie](../../baremetal/movie-card/README.md). The Pico displayed a 144-frame space loop in 12.182 seconds. These results apply to the bench setup only. PCB-003 remains open.
 
-**Removal during a read.** The viewer exited to the Python prompt after a reported mid-read removal. The revised viewer retries power-off and checks for inactive status before allowing another read. A simulated mid-transfer failure, lost replies and a persistent active status passed recovery tests. The exact physical failure was not reproduced. Keep the card seated until playback starts or power-off is confirmed.
+### PCB-005 — Viewer exits after removal during a read
+
+**Reported 2026-12-21 on the bypassed demo unit.** The viewer exited to the Python prompt after a reported mid-read removal. The revised viewer retries power-off and checks for inactive status before allowing another read. A simulated mid-transfer failure, lost replies and a persistent active status passed recovery tests. The exact physical failure was not reproduced. Keep the card seated until playback starts or power-off is confirmed.
+
+**Evidence and limits.** The Pico still responded at the USB prompt and
+SC1 returned 1 (inactive with presence forced). The old viewer could exit
+on a missed power-off reply. No original exception trace was captured.
+The [recovery test](../../baremetal/tests/test_gallery_recovery.py) covers
+a lost reply, a delayed status and an active slot. If the display says
+POWER UNKNOWN, OK retries shutdown only. Leave the card seated until
+shutdown is confirmed or disconnect USB before swapping.
+
+## Retest log
+
+Append one row per board and test. Use “unknown” for an unrecorded ID.
+Keep test point names and units with the readings. For PCB-003 include
+the bypass state and separate empty, seated and removed results.
+
+| Date | Issue | Board ID | Setup and firmware | Expected | Observed and evidence | Outcome and next step |
+|---|---|---|---|---|---|---|
+| 2026-12-21 | PCB-003 | Unknown | Bypass removed, SC1 status only | 2 → 1 → 2 | 360 samples at 2 during repeated insertions, log IDs above | Open, isolate switch paths |
+| 2026-12-21 | PCB-005 | Unknown | Simulated transfer interruption on Pico | No reactivation until inactive | USB log 20261222T063109.366102Z, recovery passed | Software check passed, physical retest pending |
 
 ## Entry template
 
-Use one ID per distinct issue, starting with **PCB-001**. If the same issue appears
+Use the next unused ID for each distinct issue. If the same issue appears
 on another board, add its number and evidence to the existing entry.
 
 ### PCB-___ — Short description
@@ -88,7 +160,8 @@ on another board, add its number and evidence to the existing entry.
 | Impact | What is affected and whether testing can continue |
 | Cause | Unknown until confirmed. Label any working theory. |
 | Current boards | Workaround or rework and which units received it |
-| Next revision | Proposed design change and link to the change when made |
+| Next check | Smallest test that can distinguish remaining causes on this batch |
+| Future design note | Optional, only when supported by evidence |
 | Verification | Retest procedure, result, board number and date |
 | Status | Reported / Confirmed / Fix pending retest / Verified |
 

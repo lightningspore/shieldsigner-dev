@@ -79,6 +79,8 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('/files/variants/full-size-pico/assembly-back.png',home)
         self.assertIn('data-full-pico',home)
         self.assertNotIn('/files/variants/lcd-module-2.8/assembly-front.png',home)
+        self.assertIn('/guides/full-size-pico-errata/', page('/guides/full-size-pico/'))
+        self.assertIn('/files/variants/full-size-pico/j601-review.svg', page('/guides/full-size-pico-errata/'))
         pinout=page('/guides/full-size-pico-pinout/')
         self.assertEqual(pinout.count('data-full-pin="'),40)
         data=json.loads((DIST/'files/variants/full-size-pico/web-pinout.json').read_text())

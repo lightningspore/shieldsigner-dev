@@ -1,5 +1,5 @@
 <section class="pinout-tool" data-full-pinout aria-label="Full-size Pico 40-pin explorer">
-  <p><strong>Current ordered prototype: full-size Pico / Pico Plus.</strong> The earlier Mini has a different 22-pin map. <a href="/guides/luckfox-pinout/">Earlier Mini reference →</a></p>
+  <p><strong>Current prototype: full-size Pico / Pico Plus.</strong> The earlier Mini has a different 22-pin map. <a href="/guides/luckfox-pinout/">Earlier Mini reference →</a></p>
   <div class="pinout-toolbar"><label>Inspect contact <select data-full-pick disabled>{% for pin in full_pinout.pins %}<option value="{{ pin.pin }}">{{ pin.pin }} · {{ pin.name }}</option>{% endfor %}</select></label></div>
   <p class="caption">Component side, USB at top. Scroll the diagram horizontally on a small screen, or open the full-size SVG.</p>
   <div class="pinout-frame" tabindex="0" role="region" aria-label="Scrollable full-size Pico pinout">{% include 'knowledge/full-pico-pinout.svg' %}</div>

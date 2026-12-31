@@ -101,7 +101,7 @@ with ZipFile(public/'shieldsigner-modular-kicad.zip') as archive:
             destination.parent.mkdir(parents=True,exist_ok=True);destination.write_bytes(archive.read(name))
 # Full-size Pico: explicit public assets only, bound to the actual ordered PCB.
 full=ROOT/'variants/full-size-pico'
-full_files=['README.md','PINOUT-REVIEW.md','pinout-review.json','web-pinout.json','source.json','audit.json',
+full_files=['README.md','j601-review.svg','PINOUT-REVIEW.md','pinout-review.json','web-pinout.json','source.json','audit.json',
     'assembly.glb','assembly-back.png','assembly-plus.png','board-top.png','board-bottom.png','pcb-top.svg','pcb-bottom.svg',
     'reference/pinout.jpg','reference/plus-pinout.jpg','reference/Luckfox-Pico.pdf','reference/Luckfox-Pico-Plus.pdf',
     'reference/Waveshare-2inch-LCD-Module-Schematic.pdf','reference/Waveshare-2inch-LCD-Module-Dimensions.jpg',

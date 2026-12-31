@@ -1,7 +1,7 @@
 {
   "boardSha256": "63e3f328641556eaf5764374b12a20466f621becbb02965a3414836f66003d2b",
   "files": {
-    "README.md": "e04832db3bdce64e9bc45a4f0c564b227aa2676b9e36f8dfafb9bd3d1f38c2c2",
+    "README.md": "49aa3e38a3a5cf23ea8a7d4999c8a2947df3e1cc4749a80523a5ef4ff4146d67",
     "PINOUT-REVIEW.md": "adc1f4ef2a7a0bd98c724359fc7f638a842b04a53abe94dae29f51609dfb578d",
     "pinout-review.json": "648571a30aee5d8034d171fa2d6c4efb92684c2704155df71b66c8931f0208e9",
     "web-pinout.json": "538ec3a6e3a7bcffaacf0192910a2c9e5ad6275c15433a0aadb5046b4d8fea97",
@@ -28,6 +28,7 @@
     "manufacturing/ORDER.md": "f5f905fecd073dc35ce22d0df86715d68184634ea04b61bef1383e4cb177bc3a",
     "reference/XKB-X6511WVS-series.pdf": "1efbd566c16d7c8adaa1b97f4e4d00c6660ea30b6cbc41a5702999c0dc3bba5d",
     "reference/Harwin-M20-782.pdf": "dc63950fd4db62272f85d19d3c48739909c6909ae21502f38542ba9acfd2fcf5",
-    "manufacturing/shieldsigner-full-pico-prototype-10.zip": "d0606185fd61c274aa13f88e0cf076eb09f1b023730e05268205ed88ced893c1"
+    "manufacturing/shieldsigner-full-pico-prototype-10.zip": "d0606185fd61c274aa13f88e0cf076eb09f1b023730e05268205ed88ced893c1",
+    "j601-review.svg": "58191fcd391832bba785b49f80bb7984fa4744d33a51343ec164c1993dc41f4f"
   }
 }

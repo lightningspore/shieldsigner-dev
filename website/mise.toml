@@ -18,7 +18,7 @@ description = "Synchronize public sources and render the static website"
 run = ["uv run python scripts/sync-content.py", "uv run python scripts/build-static.py"]
 [tasks.check]
 description = "Build the website and check routes, links, assets and public-file boundaries"
-depends = ["build"]
+depends = ["build", "simulator:assets"]
 run = "uv run python -m unittest knowledge.tests"
 [tasks."ui:test"]
 description = "Test desktop/mobile website flows against UI_BASE_URL (requires a running site)"
@@ -49,3 +49,17 @@ run = "uv run python scripts/talk-ui-check.py"
 [tasks."ui:simulator"]
 description = "Test the browser LCD and all public QR camera targets"
 run = "uv run python scripts/simulator-ui-check.py"
+
+[tasks."simulator:assets"]
+description = "Reject stale or modified simulator outputs before packaging"
+run = "uv run python ../baremetal/simulator/web/assets.py"
+
+[tasks."simulator:check"]
+description = "Run the simulator tests on a private loopback server"
+depends = ["simulator:assets"]
+run = "uv run python scripts/simulator-check.py"
+
+[tasks."simulator:hil"]
+description = "Replay the public browser flow on a dedicated USB Pico"
+depends = ["simulator:assets"]
+run = "uv run --with pyserial python scripts/simulator-check.py ../baremetal/simulator/parity.py"

@@ -36,7 +36,7 @@ def _make_ToolsMenuView():
         )
         SMARTCARD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
             'Smartcard Tools',
-            _dependency('seedsigner.gui.components', 'FontAwesomeIconConstants').LOCK,
+            _dependency('seedsigner.gui.components', 'SeedSignerIconConstants').FINGERPRINT,
         )
         MICROSD = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')('MicroSD Tools')
         BATTERY_CALIBRATION = _dependency('seedsigner.gui.screens.screen', 'ButtonOption')(
@@ -62,6 +62,9 @@ def _make_ToolsMenuView():
             button_data.extend(
                 [self.KEYBOARD, self.ADDRESS_EXPLORER, self.VERIFY_ADDRESS, self.TEXTQRCODE]
             )
+            reader = getattr(self.controller, 'card_reader', None)
+            if reader and reader.present():
+                button_data.insert(0, self.SMARTCARD)
             selected_menu_num = self.run_screen(
                 _dependency('seedsigner.gui.screens', 'ButtonListScreen'),
                 title=_dependency('gettext', 'gettext')('Tools'),
@@ -72,6 +75,8 @@ def _make_ToolsMenuView():
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _dependency('seedsigner.views.view', 'BackStackView')
                 )
+            if button_data[selected_menu_num] == self.SMARTCARD:
+                return _dependency('seedsigner_port.navigation', 'Destination')(reader.CardView)
             if button_data[selected_menu_num] == self.IMAGE:
                 return _dependency('seedsigner_port.navigation', 'Destination')(
                     _resolve('ToolsImageEntropyLivePreviewView')

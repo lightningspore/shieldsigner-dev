@@ -1,0 +1,56 @@
+name: Browser firmware
+on:
+  pull_request:
+    paths: &inputs
+      - 'baremetal/**'
+      - 'firmware/lvgl-app/**'
+      - 'website/**'
+      - 'mise.toml'
+      - '.github/workflows/simulator.yml'
+  push:
+    branches: [main]
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [packaged, rebuilt]
+    env:
+      VERIFY_SIMULATOR_QR: '1'
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v3
+      - name: Install browser and independent QR reader
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zbar-tools
+          cd website
+          mise exec -- uv run --locked playwright install --with-deps chromium
+      - name: Test checked-in website assets
+        if: matrix.firmware == 'packaged'
+        run: mise -C website run simulator:check
+      - name: Prepare clean firmware build
+        if: matrix.firmware == 'rebuilt'
+        run: |
+          mise run baremetal:web:setup
+          rustup toolchain install 1.93.1 --profile minimal --target wasm32-unknown-emscripten
+          git init baremetal/.tools/emsdk
+          cd baremetal/.tools/emsdk
+          git fetch --depth 1 https://github.com/emscripten-core/emsdk.git edd18ad591c79d6dd4ab74a718caca49d21d8fa2
+          git checkout --detach FETCH_HEAD
+          ./emsdk install 4.0.23
+          ./emsdk activate 4.0.23
+      - name: Compile firmware and test newly generated assets
+        if: matrix.firmware == 'rebuilt'
+        run: mise run baremetal:web:check

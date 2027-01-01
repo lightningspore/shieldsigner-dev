@@ -16,6 +16,7 @@ mise run setup
 mise run build
 mise run dev        # http://127.0.0.1:8030; rebuild after editing sources
 mise run check
+VERIFY_SIMULATOR_QR=1 mise run simulator:check  # Standalone, requires Chromium and zbarimg
 UI_BASE_URL=http://127.0.0.1:8030 mise run ui:test
 UI_BASE_URL=http://127.0.0.1:8030 mise run ui:simulator
 UI_BASE_URL=http://127.0.0.1:8030 mise run ui:enclosure
@@ -66,9 +67,12 @@ archive of the static document root and Caddy/container deployment files.
 The simulator’s static WebAssembly build boots the frozen MicroPython controller,
 renders the actual LVGL framebuffer and reads synthetic camera pixels with ZXing.
 Only the simulator page loads the worker. It requests no webcam access and has no
-persistent wallet storage. Use test data only. The synthetic transaction can be
+persistent wallet storage. Its [virtual cards](../baremetal/simulator/README.md#virtual-cards)
+exist only in the current worker. Use test data only. The synthetic transaction can be
 signed with the public 12-word seed. See the [rebuild and verification steps](../baremetal/simulator/README.md#rebuild-and-verify)
 for firmware updates and outstanding upstream notices.
+The website check rejects stale WebAssembly, QR samples and license notices.
+Run `mise run baremetal:web:check` from the repository root after changing the firmware.
 
 Edit presentation content in `knowledge/talk.json`, layout in
 `templates/knowledge/talk.html`, and behavior/styles in `static/js/talk.js` and

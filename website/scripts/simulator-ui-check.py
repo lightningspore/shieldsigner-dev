@@ -1,5 +1,6 @@
 """Exercise the frozen app from its boot warning through a synthetic testnet spend."""
 
+import base64
 import json
 import os
 import subprocess
@@ -92,6 +93,75 @@ def exercise(browser, width, height):
     press('e')
     home()
     print(width, 'Home hash, camera and unknown QR passed', flush=True)
+
+    slot = find('#card-slot')
+    expect(slot).to_have_value('0')
+    expect(find('#eject')).to_be_disabled()
+    slot.select_option(label='SeedKeeper')
+    press('deee')  # Tools → Smartcard Tools → Load Seed → Select Secret
+    screen('button_list_screen')
+    click('#eject')
+    screen('large_icon_status_screen')  # Removal cancels even without a key press.
+    expect(slot).to_have_value('0')
+    slot.select_option(label='Blank Java Card')
+    press('ee')
+    screen('large_icon_status_screen')  # No wallet applet.
+    slot.select_option(label='SeedKeeper')
+    press('eeee')
+    screen('seed_finalize_screen')
+    page.wait_for_timeout(180)
+    seed_hash = page.evaluate('frameHash')
+    press('ele')
+    home()
+    if not mobile:
+        # Delete the only secret, eject and reinsert. An empty card should
+        # still be empty. Save the in-memory seed and reload the same LCD.
+        press('dee' + 'ddee' + 'de')
+        screen('large_icon_status_screen')
+        press('elele')
+        home()
+        click('#eject')
+        slot.select_option(label='SeedKeeper')
+        press('deee')
+        screen('large_icon_status_screen')
+        press('edee')
+        screen('large_icon_status_screen')
+        press('eee')
+        screen('seed_finalize_screen')
+        page.wait_for_function('h => frameHash === h', arg=seed_hash)
+        press('ele')
+        home()
+        slot.select_option(label='Satochip')
+        press('deee')
+        screen('large_icon_status_screen')
+        first_fingerprint = page.evaluate('frameHash')
+        press('ede')
+        screen('seed_export_xpub_details_screen')
+        press('e')
+        screen('qr_display_screen')
+        if os.environ.get('VERIFY_SIMULATOR_QR') == '1':
+            page.wait_for_timeout(2300)
+            png = find('#lcd').evaluate("lcd => lcd.toDataURL().split(',')[1]")
+            xpub = subprocess.check_output(['zbarimg', '--quiet', '--raw', '-'],
+                input=base64.b64decode(png), stderr=subprocess.DEVNULL)
+            # embit, 24-word zero-entropy vector, testnet m/84'/1'/0'
+            assert xpub.strip() == b'tpubDCWivZp6qaqCALCt8MyLqAb3awnWm4hfbBPjdZqirYFXYeZ5YsfbWVaPacULZTGtK1RPBSZ92UWNjnhL4fB9UVrF2FjgW8cgmBjxPBmB4iB'
+        press('e')
+        screen('button_list_screen')
+        press('ddede')  # Reset Card → Reset.
+        screen('large_icon_status_screen')
+        press('eee')  # Initialise with the 12-word seed loaded from SeedKeeper.
+        screen('large_icon_status_screen')
+        press('ee')
+        screen('large_icon_status_screen')
+        assert page.evaluate('frameHash') != first_fingerprint
+        press('ede')
+        screen('seed_export_xpub_details_screen')
+    click('#reset')
+    screen('opening_splash_screen')
+    expect(slot).to_have_value('0')
+    startup()
+    print(width, 'Virtual card insertion, removal, card actions and restart passed', flush=True)
 
     if mobile:
         click('header .menu')

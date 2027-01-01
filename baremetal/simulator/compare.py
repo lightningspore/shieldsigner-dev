@@ -87,6 +87,10 @@ def compare(expected, output):
 
 
 def bench(optical):
+    return run_console(script(optical))
+
+
+def run_console(source):
     # Use the same checked-in console transport locally and on the lab host.
     import subprocess
     import sys
@@ -119,9 +123,7 @@ PYTHONPATH=. python3 baremetal/tools/usb_console.py --serial ss-pico-lcd "$gate"
             'ss-pico-lcd',
             '/dev/stdin',
         ]
-    run = subprocess.run(
-        command, input=script(optical), text=True, stdout=subprocess.PIPE, timeout=90
-    )
+    run = subprocess.run(command, input=source, text=True, stdout=subprocess.PIPE, timeout=90)
     if run.returncode:
         raise RuntimeError(
             'USB run failed. Inspect the bench console evidence in baremetal/logs/phase-11.'

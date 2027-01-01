@@ -4,7 +4,12 @@ const revision = self.location.search;
 importScripts('signer.js' + revision);
 const queue = [];
 let active = 0, since = 0, polls = 0, luma;
+let slot = 0;
 self.onmessage = ({data}) => {
+  if (Number.isInteger(data.card) && data.card >= 0 && data.card <= 3) {
+    // Count even a fast eject/reinsert of the same card as a new connection.
+    slot = (((slot & ~3) + 4) & 0x3ffffffc) | data.card;
+  }
   if (data.key && queue.length < 10) queue.push(data.key);
   if (data.luma?.length === 320 * 240) luma = data.luma;
 };
@@ -47,6 +52,6 @@ function capture(memory, start) {
 
 ShieldSigner({
   locateFile: name => name + revision,
-  buttons, capture,
+  buttons, capture, slot: () => slot,
   onAbort: () => postMessage({stopped: true}),
 }).catch(() => postMessage({stopped: true}));

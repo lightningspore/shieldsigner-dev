@@ -5,7 +5,7 @@ BUILD := $(abspath ../build/web/mp)
 include $(abspath ../.tools/micropython)/py/mkenv.mk
 CC = emcc
 AR = emar
-FROZEN_MANIFEST = manifest.py
+FROZEN_MANIFEST = ../simulator/web/manifest.py
 MAKE_MANIFEST = $(PYTHON) $(abspath ../tools/freeze_manifest.py) $(TOP)/tools/makemanifest.py
 QSTR_DEFS = qstrdefsport.h
 QSTR_GLOBAL_DEPENDENCIES += ../simulator/web/Makefile

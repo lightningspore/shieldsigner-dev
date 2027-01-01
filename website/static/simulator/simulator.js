@@ -60,9 +60,27 @@
         status(data.screen, hint[data.screen] || 'Use the arrows to move and OK to select.');
       }
     };
+    changeCard(0);
     present();
     $('lcd').focus({preventScroll: true});
   }
+
+  function changeCard(kind) {
+    $('card-slot').value = String(kind);
+    $('eject').disabled = !kind;
+    $('card-hint').textContent = kind
+      ? 'Open Tools → Smartcard Tools. Reopen Tools if it was already on screen.'
+      : 'Choose a virtual card to try it in Tools.';
+    device.postMessage({card: kind});
+  }
+  $('card-slot').onchange = event => {
+    changeCard(Number(event.target.value));
+    $('lcd').focus({preventScroll: true});
+  };
+  $('eject').onclick = () => {
+    changeCard(0);
+    $('lcd').focus({preventScroll: true});
+  };
 
   // Recreate desktop.sample_frame's aligned 2:1 sensor sampling. Pass pixels
   // alone, never the sample type, decoded text, or expected result.

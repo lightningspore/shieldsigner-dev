@@ -1,7 +1,7 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "files": {
     "camera_entropy_mnemonic.py": {
@@ -25,7 +25,7 @@
     "camera_entropy_views.py": {
       "source": "views/tools_views.py",
       "sourceSha256": "62ec90fcc848fce567a8b5ae3ff3ab8deb22fb7525a92cdf950954f682872d99",
-      "outputSha256": "9fdb1675722fc904994b8ed55857a398145c83d69eee8d8cc871215d3dfec294",
+      "outputSha256": "8c78d3507188b00d82a5c6eb4b558f59c702e9bd897c032cfad9d525e5ab2736",
       "classes": [
         "ToolsMenuView",
         "ToolsImageEntropyLivePreviewView",
@@ -44,6 +44,7 @@
         "ToolsAddressExplorerAddressView"
       ],
       "changes": [
+        "Show Smartcard Tools only when an installed reader reports a card.",
         "Camera is configured entropy source; remove Linux fork RNG-health entry prerequisite.",
         "Native capture always returns final owned NV12; no PIL/procfs/fallback camera boundary.",
         "Mnemonic length, entropy truncation/BIP39/pending-seed routing remain original; image buffers cleared in finally.",

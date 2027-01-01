@@ -32,6 +32,11 @@
 .sim-toolbar #reset { margin-left: auto; color: var(--muted); background: transparent; border-color: transparent; }
 .key-hint, .sim-scope, .sim details { font-size: 14px; }
 .key-hint kbd { border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-left: 5px; }
+.card-reader { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+.card-reader label { font-size: 15px; font-weight: 600; margin-right: 4px; }
+.card-reader select { flex: 1; min-width: 140px; }
+.card-reader #eject:disabled { opacity: .5; cursor: default; }
+#card-hint { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 14px; }
 .targets { background: var(--panel); border: 1px solid var(--line); padding: 20px; border-radius: 12px; }
 .targets h2 { font-size: 23px; margin: 0 0 16px; }
 .target-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }

@@ -1,0 +1,6 @@
+{
+  "micropython": [".tools/micropython", "https://github.com/micropython/micropython.git", "78ff170de9e32c79db6e64d3e33d2bd60002bdcd"],
+  "qr": ["../.tools/zxing-cpp-3.1.1", "https://github.com/zxing-cpp/zxing-cpp.git", "287c85df6f961c8efbfb5ffd736cd9457b8b890e"],
+  "secp": [".tools/secp256k1", "https://github.com/bitcoin-core/secp256k1.git", "a660a4976efe880bae7982ee410b9e0dc59ac983"],
+  "regex": [".tools/pcre2", "https://github.com/PCRE2Project/pcre2.git", "b2bd4254b379b9d7dc9a3dda060a7e27009ccdff"]
+}

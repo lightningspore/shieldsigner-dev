@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'simulator'))
 try:
     import compare
     import desktop
+    import parity
 finally:
     sys.path.pop(0)
 
@@ -20,6 +21,19 @@ class Landscape(TestCase):
         self.assertEqual(set(frame[307200:]), {128})
         self.assertEqual(set(frame[:307200]), {16, 128, 235})
         compile(compare.script(), 'gate.py', 'exec')
+        compile(parity.pico_script(), 'parity_gate.py', 'exec')
+
+    def test_browser_replay_evidence(self):
+        expected = {'home': 'a' * 64, 'approval': 'b' * 64}
+        rows = ['@@FRAME ' + name + ' ' + digest for name, digest in expected.items()]
+        end = ['@@PARITY_END', '@@CONSOLE_DONE ' + 'e' * 24]
+        log = '\r\n'.join(rows + end)
+        self.assertTrue(all(row['match'] for row in parity.compare(expected, log).values()))
+        changed = parity.compare(expected, log.replace('b' * 64, 'c' * 64))
+        self.assertFalse(changed['approval']['match'])
+        for broken in (log[:-1], log + log, log + '\nTraceback', '\n'.join(rows[::-1] + end)):
+            with self.assertRaises(ValueError):
+                parity.compare(expected, broken)
 
     def test_evidence(self):
         expected = {'home-scan': 'a' * 64, 'preview': 'b' * 64}

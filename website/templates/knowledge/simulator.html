@@ -42,6 +42,17 @@
         <button type="button" id="reset">Restart</button>
       </div>
       <p class="key-hint">Click the board buttons or use the arrow keys, <kbd>Enter</kbd> and <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</p>
+      <div class="card-reader">
+        <label for="card-slot">Smart card</label>
+        <select id="card-slot" aria-describedby="card-hint">
+          <option value="0">No card</option>
+          <option value="1">SeedKeeper</option>
+          <option value="2">Satochip</option>
+          <option value="3">Blank Java Card</option>
+        </select>
+        <button type="button" id="eject" disabled>Eject</button>
+        <p id="card-hint" role="status"></p>
+      </div>
     </section>
     <section class="targets" aria-labelledby="target-heading">
       <h2 id="target-heading">Camera target</h2>
@@ -75,7 +86,13 @@
     <div class="sim-options"><button type="button" id="large-pause">Pause</button><button type="button" id="close-target">Close</button></div>
     <p>Public test data only · Never fund a demo seed</p>
   </dialog>
-  <p class="sim-scope">The simulated camera adds predictable grain to the selected target. Every seed generated here is unsafe for real funds. Restart clears the device’s memory.</p>
+  <p class="sim-scope">The simulated camera adds predictable grain to the selected target. Every seed generated here is unsafe for real funds. Restart clears device memory and resets all three virtual cards.</p>
+  <details>
+    <summary>Try a virtual smart card</summary>
+    <p>Choose a card before opening <strong>Tools → Smartcard Tools</strong>. If Tools is already open, leave and reopen it. Eject keeps each card’s changes until you restart or reload the page.</p>
+    <p>SeedKeeper starts with the 12-word SeedQR. Load it and confirm the fingerprint, or scan the 24-word SeedQR and save it from memory. Satochip starts with the 24-word seed. Read its fingerprint or export the testnet account public key. A blank Java Card has no wallet applet.</p>
+    <p>These are simulated card operations. Only the two built-in test seeds can be saved. The demo skips PINs and the physical reader protocol.</p>
+  </details>
   <details>
     <summary>Try generating a camera seed</summary>
     <p>Choose <strong>Tools → New seed</strong> with the camera icon. Wait a moment for the preview, then press <strong>OK</strong> to capture. Press Left to reshoot or Right to accept, then choose a word count. Even the empty view works. The camera uses synthetic frames and never opens your webcam.</p>

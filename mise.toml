@@ -1755,3 +1755,16 @@ run = "bash baremetal/simulator/web/build.sh"
 [tasks."baremetal:web:samples"]
 description = "Regenerate the browser's public camera targets"
 run = "uv run --python 3.13 --with pillow==11.3.0 --with segno==1.6.6 --with urtypes==1.0.1 --with embit==0.8.0 python baremetal/simulator/export_web.py"
+
+[tasks."baremetal:web:setup"]
+description = "Fetch missing pinned browser firmware checkouts for a clean build"
+run = "uv run --python 3.13 python baremetal/simulator/web/sources.py --fetch"
+
+[tasks."baremetal:web:check"]
+description = "Rebuild and exercise the browser firmware on desktop and mobile"
+depends = ["baremetal:web:build"]
+run = "mise -C website run simulator:check"
+
+[tasks."baremetal:web:hil"]
+description = "Interrupt a public dev Pico to compare browser and native app frames through PSBT approval"
+run = "mise -C website run simulator:hil"

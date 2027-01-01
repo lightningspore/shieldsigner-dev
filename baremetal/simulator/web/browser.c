@@ -32,6 +32,18 @@ const mp_obj_module_t time_module = {.base = {&mp_type_module},
                                      .globals = (mp_obj_dict_t *)&time_globals};
 MP_REGISTER_MODULE(MP_QSTR_time, time_module);
 
+// The low two bits identify the card. A new insertion invalidates open operations.
+EM_JS(int, slot_state, (), { return Module['slot'](); });
+static mp_obj_t card_state(void) { return MP_OBJ_NEW_SMALL_INT(slot_state()); }
+static MP_DEFINE_CONST_FUN_OBJ_0(card_state_obj, card_state);
+static const mp_rom_map_elem_t slot_globals_table[] = {
+    {MP_ROM_QSTR(MP_QSTR___name__), MP_ROM_QSTR(MP_QSTR_card_slot)},
+    {MP_ROM_QSTR(MP_QSTR_state), MP_ROM_PTR(&card_state_obj)}};
+static MP_DEFINE_CONST_DICT(slot_globals, slot_globals_table);
+const mp_obj_module_t slot_module = {.base = {&mp_type_module},
+                                     .globals = (mp_obj_dict_t *)&slot_globals};
+MP_REGISTER_MODULE(MP_QSTR_card_slot, slot_module);
+
 static bool dirty, ready, streaming;
 static unsigned frames;
 static unsigned char heap[8 * 1024 * 1024];
@@ -159,6 +171,7 @@ int main(void) {
     mp_init();
     nlr_buf_t nlr;
     if (nlr_push(&nlr) == 0) {
+        mp_import_name(MP_QSTR_browser_cards, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
         mp_import_name(MP_QSTR_seedsigner_boot, mp_const_none, MP_OBJ_NEW_SMALL_INT(0));
         nlr_pop();
     }

@@ -51,32 +51,62 @@ the firmware. The browser does not expose the USB console.
 
 Use only public data. Never enter real secrets or fund a generated wallet.
 The demo can sign the synthetic PSBT locally. It has no broadcast, real sensor,
-persistent storage, USB, smart card or hardware entropy. Hardware-dependent or
+persistent storage, USB, physical card reader or hardware entropy. Hardware-dependent or
 unported flows can be unavailable. Browser performance says nothing about Pico
 timing, optics, or power behavior.
+
+### Virtual cards
+
+Choose a card below the board, then open Tools → Smartcard Tools. Reopen Tools
+after insertion to refresh the menu. With an empty slot the menu matches the
+Pico. The browser freezes one extra module, `web/browser_cards.py`. It uses
+the controller, native screen classes, seed storage and account derivation.
+Card operations are a browser-only simulation. They do not exercise APDUs,
+PINs, physical detection, card firmware or provisioning.
+
+| Card | Starting contents | Actions |
+| --- | --- | --- |
+| SeedKeeper | Public 12-word seed | Load into Finalize Seed, save from memory, delete |
+| Satochip | Public 24-word seed | View fingerprint, export the testnet account public key at `m/84'/1'/0'`, reset and initialize |
+| Blank Java Card | No applet | Show the unsupported applet warning |
+
+Only the two built-in zero-entropy vectors without a passphrase are accepted
+for writes. Each virtual card stores just the corresponding word count in the
+worker. Ejection cancels an open card selection and preserves the card's
+contents. A seed already loaded into the signer remains there. Restart or
+reload to discard all changes, empty the slot and clear the signer.
 
 ### Rebuild and verify
 
 Use the pinned native checkouts for the application, screens and LVGL described
 above, plus the firmware source caches for MicroPython (including its
 `lib/micropython-lib` submodule), PCRE2, libsecp256k1 and ZXing-C++. See
-`web/build.sh` and `web/native.sh` for the paths and commit checks. Install
+`web/pins.json` and `web/sources.py` for the paths and commit checks.
+`mise run baremetal:web:setup` fetches missing checkouts and rejects a
+different revision or tracked changes in existing ones. Install
 Emscripten 4.0.23 with emsdk in `baremetal/.tools/emsdk` or activate it in your
 shell. Use Rust 1.93.1 with the `wasm32-unknown-emscripten` target, make and
-CMake. From the repository root run the following commands.
+CMake. Install Chromium with `(cd website && mise exec -- uv run playwright install chromium)`.
+From the repository root run the following commands.
 
 ```sh
-mise run baremetal:web:build
+mise run baremetal:web:check
 mise run website:check
-mise run website:dev
-# In another terminal
-UI_BASE_URL=http://127.0.0.1:8030 mise -C website run ui:simulator
 ```
+
+The web check rebuilds and tests the desktop and mobile layouts on a temporary
+loopback server. Use `mise -C website run simulator:check` to exercise the
+packaged assets without compiling. The GitHub Actions workflow runs both paths
+independently for relevant pull requests and pushes to main. It does not deploy
+or connect to a bench. Website checks and packaging verify `web/assets.json`
+against source inputs and all four generated files. Include the updated
+receipt and generated changes together when committing a new build.
 
 The build writes to `baremetal/build/web` and copies the generated
 `signer.js`, `signer.wasm`, `NOTICE.txt` and `samples.json` to
 `website/static/simulator/`. Regenerate these when the firmware changes.
-Use `mise run baremetal:web:samples` for camera-only changes. The samples use
+Use `mise run baremetal:web:samples` to preview changes to the targets, then
+run the full web check to refresh the receipt. The samples use
 the touchscreen testbed grids, two public BIP39 vectors, harmless text and
 a synthetic testnet transaction with ten systematic UR fragments. The exporter
 verifies that the frames reassemble to the original CBOR. Review the outstanding
@@ -89,7 +119,27 @@ signed QR display and confirm a clean restart. See the on-page walkthrough
 for the same exercise with the public 12-word seed. With `zbarimg` installed,
 set `VERIFY_SIMULATOR_QR=1` on the UI test to independently decode the LCD
 output, compare the transaction with the original fixture and verify its
-signature with embit.
+signature with embit. This also checks the Satochip testnet public key QR.
+
+### Compare browser and Pico
+
+Follow the dedicated Pico requirements below. This command interrupts the
+foreground app, clears volatile state and leaves the development REPL at a
+static Home screen. The restart snippet below returns it to interactive use.
+
+```sh
+SS_BENCH_SSH=your-lab-alias mise run baremetal:web:hil
+```
+
+Omit the SSH variable for a directly connected USB Pico. The test replays the
+same button sequence, 12-word SeedQR and ten transaction grids on both
+controllers. It stops at approval without signing. The browser gets its usual
+sensor grain and keyboard events. The Pico gets synthetic NV12 frames and
+native key events over the USB test harness. The test compares 22 complete
+RGB565 frame hashes in order, including the bright phase of the warning
+border and the first frame of the animated overview. Results go to
+`baremetal/build/web/parity.json`. This checks application rendering and QR
+decoding. Use separate optical, switch and physical card tests for the hardware.
 
 ## Run on the hardware
 

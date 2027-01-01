@@ -686,3 +686,78 @@ The [room-light comparison](camera-glare.md) covers matched shutter and
 gain tests, the blue contrast fallback, identical-frame comparisons and
 bounded application trials. The [alignment procedure](optical-sweep.md#measure-alignment-and-reflections)
 measures the weakest part of a target under fixed exposure.
+
+## Faster search while aiming
+
+One shaded Full Pico, January 1, 2027. The fresh calibration matched
+21 of the 25 displayed locations with 2.51 px RMS error. At fixed
+exposure black-panel Y peaked at 67 and the gray 24 minus black
+difference was 26 at the weakest sample and 41.8 on average. The
+[room-light experiment](camera-glare.md) describes the earlier glare.
+
+### Two scales need different methods
+
+[A diagnostic built on the first color reader](../../evidence/camera-shaded-frames.csv)
+ran several methods on each of 91 preview frames. At gray 24, automatic
+gain rose to about 28× after shading. Both smoothed Cb reads matched
+each other and the expected public symbol on all eight 30-byte frames.
+Neither ordinary full resolution nor 2×2 averaging matched any of those
+eight. The 200-byte target reversed that result. Full resolution matched
+10 of 12 while the reduced and Cb methods matched none. Preserve both
+paths. The reader now tries one Cb pair during the four cheaper search
+attempts at 24× to below 48×, while keeping the first high-gain luma
+attempts. Confirmed color tracking may continue across 24×.
+
+### Limiting repeated full-frame searches
+
+[Reader schedule](../../qr/README.md#searching-after-a-miss) and
+[39 fixed-scene probes](../../evidence/camera-search-probes.csv).
+Build IDs below are prefixes of SHA-256 hashes of RAM downloads.
+
+| Build | Change | Oversized target attempts/s | Full searches per 100 attempts | Gray 32 blank attempts/s | Gray 24 matches per 54 attempts |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `e356320e` | Normal path of the diagnostic with the original mid-gain fallback | 10.01 | 100 | 14.99 | 8 |
+| `74597983` | Four cheaper retries in each gain range | 21.86 | 20 | 25.27 | 30 |
+| `912f398b` | Also detect new detail in bright scenes | 21.86 | 20 | 25.00 | 22 |
+
+The oversized 30-byte symbol uses 14 panel pixels per module, beyond
+the camera's usable framing in this position. It yielded zero matches
+in each run. The blank stayed blank. Rates use the second half of each
+probe, excluding startup. For gray 24 use 11 pixels per module and
+10 symbols/s. Every match was checked against the public deck. Changes
+in AE, tracking region and animation phase affect hit counts. The bench
+does not establish that one of the two retry builds wins in dim light.
+
+### Keeping the first read fast
+
+The slower schedule alone could delay a new native-only symbol.
+[Three 240-frame probes per build](../../evidence/camera-search-arrivals.csv)
+alternated a white panel and an animation every 1.2 s. At three pixels
+per module a first hit from startup went from 317 to 1086 ms. For the
+next three measurable appearances, the estimated reader delays went
+from 21, 21, 21 ms to 121, 55, 55 ms. With the edge-count trigger, the
+first hit came at 319 ms and the three reappearances took 23, 22, 21 ms.
+An independently staged [arrival profile](optical-sweep.md#first-read-after-a-blank-panel)
+then caught all 18 measured reappearances. This experiment covers
+a white background. A new target against existing text or clutter may
+still have to wait for the next scheduled full attempt.
+
+### Application checks
+
+[Eight ScanView challenges per build](../../evidence/camera-search-app.csv)
+include the oversized target, small codes and dim animations. On the
+final build the oversized target gave 54 attempts over a 3200 ms budget,
+up from 29. The rate during scanning went from 10.03 to 18.11 attempts/s
+with the LCD and application running. Both small targets verified.
+At gray 24, 10 and 15 symbols/s completed but 20 timed out.
+
+[The subsequent smoke and density tests](../../evidence/camera-optical-shaded.csv)
+used the [public profiles](optical-sweep.md) on the same RAM build
+from `72e3d6f`. All eight smoke conditions passed. In the density
+profile 12/12 bright and 9/12 dim transactions verified. At gray 24,
+30-byte fragments at 15 and 20 symbols/s and 200-byte fragments at
+20 symbols/s remained partial. All four fragment sizes at 10 symbols/s
+verified at both levels. There were no skipped source slots. Use
+10 symbols/s for this shaded bench when illumination is uncertain.
+See the [reader-only and application timing definitions](optical-sweep.md#interpret-the-csv)
+before comparing attempt rates with panel updates or verified payloads.

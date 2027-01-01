@@ -453,3 +453,154 @@ fn generic_micro_read_and_standard_live_hit_keep_one_call() {
         assert_eq!((stats.calls, stats.format, stats.rejected), (1, family, 0));
     }
 }
+
+#[test]
+fn blue_contrast_uses_the_matching_cb_cell_and_clamps_without_touching_cr() {
+    let mut uv = vec![0; 2 * HALF];
+    for (n, pair) in uv.chunks_exact_mut(2).enumerate() {
+        pair[0] = (n * 13 + n / 320) as u8;
+        pair[1] = 4;
+    }
+    let original = uv.clone();
+    for area in [
+        REDUCED_FRAME,
+        Window {
+            x: 280,
+            y: 200,
+            width: 40,
+            height: 40,
+            inverted: 0,
+        },
+        Window {
+            x: 8,
+            y: 29,
+            width: 192,
+            height: 171,
+            inverted: 0,
+        },
+    ] {
+        let len = area.reduced_len().unwrap();
+        let mut plane: Vec<_> = (0..len).map(|n| n as u8).collect();
+        let mut scratch = [0; WIDTH];
+        luma::blue_contrast(&uv, &mut plane, &mut scratch, area);
+        for (n, &p) in plane.iter().enumerate() {
+            let x = area.x as usize + n % area.width as usize;
+            let y = area.y as usize + n / area.width as usize;
+            let delta = 4 * (i32::from(uv[y * WIDTH + x * 2]) - 128) - 48;
+            assert_eq!(p, (n as u8 as i32 + delta).clamp(0, 255) as u8);
+        }
+    }
+    assert_eq!(original, uv);
+}
+
+#[test]
+fn color_fallback_is_live_only_confirmed_and_tracked() {
+    let mut pixels = vec![100; FULL + 2 * HALF];
+    for (i, pair) in pixels[FULL..].chunks_exact_mut(2).enumerate() {
+        pair[0] = if i % 320 < 160 { 150 } else { 128 };
+    }
+    let original = pixels.clone();
+    let mut state = State::default();
+    let mut out = [0; LIMIT];
+    let gain = 11 * 128;
+    for frame in 1..=2 {
+        state.begin(frame, gain);
+        let mut stats = Stats {
+            frame,
+            ..Stats::default()
+        };
+        let mut calls = 0;
+        let result = stats.scan(
+            &mut state,
+            &pixels,
+            WIDTH,
+            gain,
+            &mut out,
+            |src, w, mode, dest| {
+                calls += 1;
+                if frame == 1 && calls == 1 {
+                    assert_eq!(mode, Mode::Fast);
+                    assert!(src.iter().all(|&p| p == 100));
+                    return Ok(None);
+                }
+                assert_eq!(mode, Mode::Binary);
+                assert_eq!(w == 320, frame == 1);
+                assert!(src.contains(&0) && src.contains(&255));
+                dest[..3].copy_from_slice(b"yes");
+                let mut h = detect(3);
+                h.detection.xy = [120, 60, 200, 60, 200, 155, 120, 155];
+                Ok(Some(h))
+            },
+        );
+        state.finish(frame, gain, &result);
+        assert_eq!(stats.complete(result, 0), 4);
+        assert_eq!(stats.path, LOCAL);
+        assert_eq!(stats.blue, 1);
+        assert_eq!(state.local, Some(Pair::Blue));
+        assert_eq!(calls, if frame == 1 { 3 } else { 2 });
+    }
+    for other in [BLUE_MIN_GAIN - 1, LOW_LIGHT] {
+        let mut copy = state;
+        copy.begin(3, other);
+        assert_eq!(copy.local, None);
+        assert_eq!(copy.budget, 0);
+    }
+    assert_eq!(pixels, original);
+}
+
+#[test]
+fn blue_fallback_preserves_fast_hits_and_requires_a_matching_second_read() {
+    for (frame, gain, has_uv, fast, expect_blue) in [
+        (0, BLUE_MIN_GAIN, false, false, false),
+        (1, BLUE_MIN_GAIN, false, false, false),
+        (1, BLUE_MIN_GAIN - 1, true, false, false),
+        (1, BLUE_MIN_GAIN, true, true, false),
+        (1, BLUE_MIN_GAIN, true, false, true),
+        (1, LOW_LIGHT - 1, true, false, true),
+        (1, LOW_LIGHT, true, false, false),
+    ] {
+        let mut state = State::default();
+        let mut stats = Stats {
+            frame,
+            ..Stats::default()
+        };
+        let mut out = [0; LIMIT];
+        let pixels = vec![140; FULL + if has_uv { 2 * HALF } else { 0 }];
+        let mut binary = 0;
+        let mut native = 0;
+        let result = stats.scan(
+            &mut state,
+            &pixels,
+            WIDTH,
+            gain,
+            &mut out,
+            |src, w, mode, dest| match mode {
+                Mode::Fast => Ok(fast.then_some(detect(3))),
+                Mode::Binary => {
+                    binary += 1;
+                    dest[0] = binary;
+                    Ok(Some(detect(1)))
+                }
+                Mode::Full => {
+                    native += 1;
+                    assert_eq!(w, WIDTH);
+                    assert_eq!(src, &pixels[..FULL]);
+                    Ok(None)
+                }
+                Mode::Global => panic!("unexpected confirmation of standard QR"),
+            },
+        );
+        assert_eq!(stats.complete(result, 0), if fast { 4 } else { 0 });
+        assert_eq!(stats.blue, u32::from(expect_blue));
+        assert_eq!(
+            binary,
+            if expect_blue || gain == LOW_LIGHT {
+                2
+            } else {
+                0
+            }
+        );
+        assert_eq!(native, u8::from(!fast));
+        assert!(state.local.is_none());
+    }
+}

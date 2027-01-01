@@ -95,6 +95,12 @@ class LightTest(unittest.TestCase):
         ]
         log = '\n'.join(readers + [staged])
         report = summarize(log)
+        self.assertIsNone(report['blue_attempts'])
+        blue = summarize('@@LIGHT_BLUE 1 1\n' + log)
+        self.assertEqual((blue['blue_attempts'], blue['blue_hits']), (1, 1))
+        for counts in ('2 0', '0 1', '1 -1', '1', '0 0\n@@LIGHT_BLUE 0 0'):
+            with self.assertRaises(ValueError):
+                summarize('@@LIGHT_BLUE ' + counts + '\n' + log)
         self.assertEqual(
             report['reader_paths'], dict(miss=1, reduced=0, tracked=1, local=1, native=1)
         )

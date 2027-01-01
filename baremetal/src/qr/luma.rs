@@ -155,6 +155,22 @@ pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool, ar
     }
 }
 
+// Lift blue contrast in private, binned luma. Each NV12 Cb sample belongs
+// to exactly the same 2x2 cell. Copy only the selected interleaved UV rows.
+pub(super) fn blue_contrast(uv: &[u8], plane: &mut [u8], scratch: &mut [u8], area: Window) {
+    assert_eq!(uv.len(), 2 * HALF);
+    assert_eq!(area.reduced_len(), Some(plane.len()));
+    let w = area.width as usize;
+    let row = &mut scratch[..2 * w];
+    for (n, dest) in plane.chunks_exact_mut(w).enumerate() {
+        let offset = (area.y as usize + n) * WIDTH + 2 * area.x as usize;
+        copy_row(&uv[offset..offset + row.len()], row);
+        for (p, pair) in dest.iter_mut().zip(row.chunks_exact(2)) {
+            *p = (i16::from(*p) + 4 * (i16::from(pair[0]) - 140)).clamp(0, 255) as u8;
+        }
+    }
+}
+
 // Separable [1, 2, 1] in both directions, rounded once. Use the binned
 // source at the one-pixel border. The largest weighted sum is 4080.
 pub(super) fn smooth(input: &[u8], out: &mut [u8], w: usize) {

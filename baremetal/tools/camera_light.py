@@ -128,6 +128,17 @@ def summarize(serial):
         or not 0 <= int(rejected[0][0]) <= sum(r[3] // 2 for r in readers)
     ):
         raise ValueError('Invalid Micro QR rejection count')
+    blue = [line.split()[1:] for line in lines if line.startswith('@@LIGHT_BLUE ')]
+    blue_attempts = blue_hits = None
+    if blue:
+        if len(blue) != 1 or len(blue[0]) != 2 or not readers:
+            raise ValueError('Incomplete Cb fallback counters')
+        blue_attempts, blue_hits = map(int, blue[0])
+        if not (
+            0 <= blue_hits <= blue_attempts <= sum(bool(r[2] & 4) for r in readers)
+            and blue_hits <= sum(r[1] == 3 for r in readers)
+        ):
+            raise ValueError('Invalid Cb fallback counters')
     first, ready = map(int, starts[0])
     hits = [row for row in rows if row[5]]
     misses = [row for row in rows if not row[5]]
@@ -162,6 +173,8 @@ def summarize(serial):
         meters=meters,
         readers=readers,
         rejected_micro_candidates=int(rejected[0][0]) if rejected else None,
+        blue_attempts=blue_attempts,
+        blue_hits=blue_hits,
         reader_paths={
             label: sum(r[1] == i for r in readers)
             for i, label in enumerate(('miss', 'reduced', 'tracked', 'local', 'native'))

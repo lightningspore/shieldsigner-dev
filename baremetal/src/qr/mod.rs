@@ -15,9 +15,11 @@ const _: () = assert!(3 * HALF + WIDTH + LIMIT <= FULL);
 const FAST_RETRIES: u8 = 2;
 const SEARCH_RETRIES: u8 = 4;
 const LOW_LIGHT: u32 = 24 * 128;
+const BLUE_MIN_GAIN: u32 = 6 * 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pair {
+    Blue,
     Fine,
     Wide,
     Original,
@@ -27,7 +29,7 @@ impl Pair {
     // Radii and signed biases. Both observations must agree on one frame.
     fn thresholds(self) -> [(usize, i8); 2] {
         match self {
-            Self::Fine => [(7, -1), (8, 0)],
+            Self::Blue | Self::Fine => [(7, -1), (8, 0)],
             Self::Wide => [(9, -1), (10, 0)],
             Self::Original => [(9, 0), (10, 1)],
         }
@@ -178,6 +180,7 @@ impl State {
         if frame <= 1
             || frame != self.previous.wrapping_add(1)
             || (self.searching && gain < LOW_LIGHT)
+            || (self.local == Some(Pair::Blue) && !(BLUE_MIN_GAIN..LOW_LIGHT).contains(&gain))
         {
             *self = Self::default();
         }
@@ -225,6 +228,7 @@ struct Stats {
     read_ticks: u32,
     total_ticks: u32,
     rejected: u32,
+    blue: u32,
 }
 #[inline]
 fn ticks() -> u32 {
@@ -300,6 +304,11 @@ impl Stats {
             }
             Ok(Some(hit))
         };
+        let (image, uv) = if live && width == WIDTH && image.len() == FULL + 2 * HALF {
+            image.split_at(FULL)
+        } else {
+            (image, &[][..])
+        };
         if image.len() != FULL || width != WIDTH {
             return read(NATIVE, image, width, Mode::Full, out);
         }
@@ -326,13 +335,17 @@ impl Stats {
         };
         let size = area.reduced_len().unwrap();
         let data = scratch.bytes(size + if live { ROWS } else { 0 });
-        luma::reduce(image, data, live && gain >= 16 * 128, live, area);
+        let blue = !uv.is_empty() && (BLUE_MIN_GAIN..LOW_LIGHT).contains(&gain);
         let noisy = live && gain >= LOW_LIGHT;
         let retry = if quick && noisy {
             state.quick_pair()
+        } else if quick && blue && state.local == Some(Pair::Blue) {
+            Some(Pair::Blue)
         } else {
             None
         };
+        let bin = live && (gain >= 16 * 128 || retry == Some(Pair::Blue));
+        luma::reduce(image, data, bin, live, area);
         let w = area.width as usize;
         if retry.is_none() {
             let hit = read(REDUCED, &data[..size], w, Mode::Fast, out)?;
@@ -347,10 +360,12 @@ impl Stats {
             }
         }
 
-        if noisy {
-            // Never accept a lone result from the high-gain transform.
+        if noisy || blue {
+            // Never accept a lone result from a transformed plane.
             // Keep the source and both reads separate until they agree.
-            let pair = retry.unwrap_or(if gain >= 48 * 128 {
+            let pair = retry.unwrap_or(if blue {
+                Pair::Blue
+            } else if gain >= 48 * 128 {
                 Pair::Original
             } else {
                 Pair::Fine
@@ -359,6 +374,14 @@ impl Stats {
             let blur = pair != Pair::Original;
             let extra = if blur { size } else { 0 };
             let data = scratch.bytes(2 * size + extra + WIDTH + LIMIT);
+            if pair == Pair::Blue {
+                self.blue = 1;
+                if !bin {
+                    luma::reduce(image, data, true, true, area);
+                }
+                let (plane, row) = data.split_at_mut(size);
+                luma::blue_contrast(uv, plane, row, area);
+            }
             let (input, rest) = data.split_at_mut(size);
             let (smoothed, rest) = rest.split_at_mut(extra);
             let input: &[u8] = if blur {
@@ -441,12 +464,13 @@ mod api {
             6 => (m.read_ticks / 24) as i32,
             7 => (m.total_ticks / 24) as i32,
             8 => m.rejected as i32,
+            9 => m.blue as i32,
             _ => -1,
         }
     }
 
-    // Caller guarantees image and output are disjoint initialized buffers
-    // of the specified lengths. Only the live 640x480 camera supplies a frame ID.
+    // A frame ID identifies the complete, stable NV12 camera allocation.
+    // Generic inputs always end at the last luma byte.
     #[no_mangle]
     pub unsafe extern "C" fn bm_qr_decode(
         image: *const u8,
@@ -456,6 +480,7 @@ mod api {
         capacity: u32,
         frame: u32,
         gain: u32,
+        bytes: u32,
     ) -> i32 {
         if image.is_null()
             || out.is_null()
@@ -465,11 +490,12 @@ mod api {
             || h > HEIGHT as u32
             || capacity as usize > LIMIT
             || (frame > 0 && w * h != FULL as u32)
+            || bytes != w * h + if frame != 0 { (2 * HALF) as u32 } else { 0 }
         {
             bm_qr_preview_reset();
             return -1;
         }
-        let src = core::slice::from_raw_parts(image, (w * h) as usize);
+        let src = core::slice::from_raw_parts(image, bytes as usize);
         let dst = core::slice::from_raw_parts_mut(out, capacity as usize);
         let mut state = STATE.unwrap_or_default();
         let mut stats = Stats {

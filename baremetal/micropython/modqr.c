@@ -3,7 +3,7 @@
 #include "py/runtime.h"
 #include "py/mperrno.h"
 extern int bm_qr_decode(const unsigned char *, unsigned, unsigned, unsigned char *,
-    unsigned, unsigned, unsigned);
+    unsigned, unsigned, unsigned, unsigned);
 extern int bm_camera_setting(int,int);
 extern int bm_camera_preview(unsigned int);
 #if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
@@ -13,7 +13,7 @@ static mp_obj_t qr_scan_stats(void) {
     static const qstr keys[] = {
         MP_QSTR_frame, MP_QSTR_path, MP_QSTR_readers, MP_QSTR_calls,
         MP_QSTR_format, MP_QSTR_inverted, MP_QSTR_reader_us, MP_QSTR_total_us,
-        MP_QSTR_rejected,
+        MP_QSTR_rejected, MP_QSTR_blue,
     };
     if (bm_qr_stat(0) < 0) return mp_const_none;
     mp_obj_t result = mp_obj_new_dict(MP_ARRAY_SIZE(keys));
@@ -40,8 +40,11 @@ static mp_obj_t read_luma(mp_obj_t pixels,mp_obj_t width_obj,mp_obj_t height_obj
 #else
     (void)preview;
 #endif
-    int count = bm_qr_decode(image.buf, width, height, output, sizeof(output),
-        frame, gain > 0 ? (unsigned)gain : 0);
+    // Only a validated live camera plane has an associated NV12 allocation.
+    // Other Python buffers are exactly width*height bytes.
+    int count = bm_qr_decode(frame ? BM_CAMERA_BUFFER : image.buf, width, height,
+        output, sizeof(output), frame, gain > 0 ? (unsigned)gain : 0,
+        frame ? 640 * 480 * 3 / 2 : image.len);
     if (frame && count > 0) bm_camera_preview(5);
     if(count<0)mp_raise_OSError(MP_EIO);
     if(count==0)return mp_const_none;

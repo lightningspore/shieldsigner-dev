@@ -17,6 +17,7 @@ def light_gate():
         meters = [] if globals().get('METER') else None
         readers = [] if meters is not None and DECODE and hasattr(qr, 'scan_stats') else None
         rejected = 0
+        blue_attempts = blue_hits = 0
         started = time.ticks_ms()
         preview = globals().get('PREVIEW', {})
         camera.start_preview(**preview)
@@ -62,6 +63,10 @@ def light_gate():
                 q = qr.scan_stats()
                 assert q['frame'] == number + 1
                 rejected += q.get('rejected', 0)
+                if q.get('blue'):
+                    assert q['readers'] & 4
+                    blue_attempts += 1
+                    blue_hits += int(q['path'] == 3)
                 readers.append(
                     (
                         q['frame'],
@@ -108,6 +113,8 @@ def light_gate():
         camera.settings(**restore)
     assert camera.preview_status() == (False, 0)
     if readers is not None:
+        if 'blue' in q:
+            print('@@LIGHT_BLUE', blue_attempts, blue_hits)
         if 'rejected' in q:
             print('@@LIGHT_REJECTED', rejected)
         assert qr.scan_stats() is None

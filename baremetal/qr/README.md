@@ -50,6 +50,25 @@ from one resolution never index the other. The full-resolution
 fallback and LCD retain the original 640×480 luma. An inverted native
 window is corrected only in private scratch memory.
 
+Between 6× and 24× gain (upper bound excluded), a full reduced miss
+can try a second contrast source. A blue-lit display under a warm
+reflection can retain more contrast in Cb than in Y. The native binding
+offers the full NV12 allocation only for a verified live camera pointer
+and frame ID. Generic callers supply exactly their packed luma plane.
+On a private 2×2 average, compute `clamp(Y + 4 × (Cb − 140), 0, 255)`.
+Each Cb sample is the first byte of the corresponding interleaved UV
+cell. The offset leaves headroom for the extra contrast. The formula
+is an empirical reader setting for the lab, separate from LCD color
+conversion and the ISP's white balance.
+
+Apply the same smoothing and 15×15 and 17×17 local thresholds as the
+fine high-gain pair. Require identical standard QR bytes from both on
+the same frame. A confirmed hit tracks the area and method. Two misses
+or leaving the gain range discard that color tracking. An initial
+failed pair still reaches full-resolution luma. Neither the ISP buffer
+nor the displayed preview is changed. This fallback cannot reconstruct
+an obscured or saturated symbol.
+
 At 24× gain and above a reduced miss can try two locally thresholded
 images. Both must return identical standard QR bytes on the same frame.
 The first pair uses smoothed 15×15 and 17×17 windows, or the previously
@@ -85,6 +104,7 @@ includes these fields in `@@LIGHT_READER` rows when supported.
 | calls | Number of ZXing calls, including misses and confirmation |
 | format | 0 miss, 1 standard QR, 2 Micro QR, 3 rectangular Micro QR |
 | rejected | Micro or rectangular Micro candidates without an exact global-histogram match |
+| blue | 1 if the live Cb contrast pair was attempted. With path 3 it succeeded. |
 | inverted | Nonzero if the tracked crop or the decoder inverted the image |
 | reader_us | Total time across the C++ calls |
 | total_us | Rust scan time including scratch allocation, preparation, reads and clearing |

@@ -41,7 +41,16 @@ fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
 
 #[no_mangle]
 pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize, area: *const u8) -> u32 {
-    if op == 16 || op == 17 {
+    if op == 18 {
+        let win = area.cast::<luma::Window>().read();
+        let Some(n) = win.reduced_len() else { return 0 };
+        let input = from_raw_parts(src, rgb565::FRAME_BYTES);
+        let (y, uv) = input.split_at(luma::FULL);
+        let scratch = from_raw_parts_mut(dst, n + luma::ROWS);
+        luma::reduce(y, scratch, true, true, win);
+        let (plane, row) = scratch.split_at_mut(n);
+        luma::blue_contrast(uv, plane, row, win);
+    } else if op == 16 || op == 17 {
         let n = if op == 16 { 115200 } else { 153600 };
         return rgb565::lvgl_frame(from_raw_parts(src, rgb565::FRAME_BYTES),
             from_raw_parts_mut(dst, n), isp_copy::copy_bytes).is_ok() as u32;
@@ -315,6 +324,28 @@ def main():
         if execute(SRC, DST + 16, 7) or arm.mem_read(DST, len(untouched)) != untouched:
             raise AssertionError(('invalid reduced window', rect))
     print('PASS', 4 * len(tracked), 'ARM tracked reductions and scratch guards')
+
+    # NV12 Cb is the first byte of each interleaved pair. Compare against a
+    # full scalar conversion before cropping, including unaligned inputs.
+    uv = rng.randbytes(320 * 240 * 2)
+    lifted = bytes(
+        max(0, min(255, y + 4 * (u - 128) - 48))
+        for y, u in zip(expected(image, True), uv[::2], strict=True)
+    )
+    regions = [(0, 0, 320, 240), *tracked]
+    for x, y, w, h in regions:
+        result = b''.join(lifted[j * 320 + x : j * 320 + x + w] for j in range(y, y + h))
+        arm.mem_write(STACK, struct.pack('<5I', x, y, w, h, 0))
+        for offset in (0, 1):
+            arm.mem_write(SRC + offset, image + uv)
+            arm.mem_write(DST, guard + bytes(w * h + 1280) + guard)
+            if (
+                execute(SRC + offset, DST + 16, 18) != 1
+                or arm.mem_read(DST, w * h + 16) != guard + result
+                or arm.mem_read(DST + w * h + 1296, 16) != guard
+            ):
+                raise AssertionError(('color window', offset, x, y, w, h))
+    print('PASS', 2 * len(regions), 'ARM Cb contrast windows and scratch guards')
 
     plane = 320 * 240
     pixels = 0

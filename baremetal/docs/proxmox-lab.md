@@ -302,6 +302,14 @@ mise exec -- uv run --with segno --with urtypes --with embit python baremetal/to
 openvt -c 8 -s -w -- /usr/bin/python3 -I "$PWD/bench_fb.py" 120 --scale 11 --offset -150 --fps 3
 ```
 
+`--offset` and `--offset-y` move the grid right and down from the panel
+center, in pixels. Negative values move left and up. Both default to
+zero. The helper rejects positions that would cut off the quiet zone on
+the panel. Scale is an upper bound. For a 41-module grid on this monitor,
+the maximum is 14 pixels/module and the vertical travel at that size is
+only ±13 pixels. A grid that fits the monitor can still extend past the
+camera frame.
+
 Prepend `CASE='ur-psbt'` (or the corresponding case below) to a temporary
 copy of micropython/optical_scan_gate.py and run it via tools/usb_console.py
 with `--serial ss-pico-lcd --timeout 85`. Check the completed result against

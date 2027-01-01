@@ -82,6 +82,15 @@ class FramebufferTest(TestCase):
         with self.assertRaises(ValueError):
             fb.sequence(grid + '\n\ninvalid', 14, -140)
 
+    def test_offsets_include_the_whole_grid(self):
+        grid = '\n'.join(['1' * 41] * 41)
+        for y, top in ((-13, 0), (13, 26)):
+            (frame,) = fb.sequence(grid, 14, -225, 3, 27, offset_y=y)
+            self.assertEqual(frame[::4096], bytes([27] * top + [3] * 574 + [27] * (26 - top)))
+        for y in (-14, 14):
+            with self.assertRaises(ValueError):
+                fb.sequence(grid, 14, -225, offset_y=y)
+
     def test_levels(self):
         grid = (tools / 'bench-qr.txt').read_text().strip()
         (original,) = fb.sequence(grid, 14, -140)

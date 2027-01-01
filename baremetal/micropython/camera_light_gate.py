@@ -45,6 +45,11 @@ def light_gate():
                         m['sensor_submissions'],
                         int(m['manual']),
                     )
+                    + (
+                        (m['raw_wait_us'], m['isp_us'], m['feedback_us'])
+                        if 'feedback_us' in m
+                        else ()
+                    )
                 )
             if 'exposure_lines' in preview:
                 assert value['exposure_lines'] == preview['exposure_lines']

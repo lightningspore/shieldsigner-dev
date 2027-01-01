@@ -58,10 +58,31 @@ class LightTest(unittest.TestCase):
         meter_lines = [f'@@LIGHT_METER {i} 33333 2990 2220 0 6 54 300 128 1 0' for i in range(1, 5)]
         detailed = '\n'.join(lines[:-2] + meter_lines + lines[-2:])
         self.assertEqual(summarize(detailed)['meters'][3][2], 2990)
+        self.assertIsNone(summarize(detailed)['tail_stage_medians'])
         with self.assertRaises(ValueError):
             summarize(detailed.replace(meter_lines[2], ''))
         with self.assertRaises(ValueError):
             summarize(detailed.replace(meter_lines[3], meter_lines[0]))
+        timed = [
+            line + (' None None 2303' if i == 0 else ' 8160 8953 1745')
+            for i, line in enumerate(meter_lines)
+        ]
+        staged = '\n'.join(lines[:-2] + timed + lines[-2:])
+        self.assertEqual(summarize(staged)['meters'][0][-3:], [None, None, 2303])
+        self.assertEqual(summarize(staged)['meters'][2][-3:], [8160, 8953, 1745])
+        self.assertEqual(
+            summarize(staged)['tail_stage_medians'],
+            {'raw_wait_us': 8160, 'isp_us': 8953, 'feedback_us': 1745},
+        )
+        for bad in (
+            staged.replace(timed[2], meter_lines[2]),
+            staged.replace('None None', '0 0'),
+            staged.replace('8160', '-1'),
+            staged.replace('8953', 'None'),
+            staged.replace('1745', '0'),
+        ):
+            with self.assertRaises(ValueError):
+                summarize(bad)
         blank = serial.replace('128 1', '128 0').replace('128 2', '128 0')
         self.assertIsNone(summarize(blank)['first_hit_ms'])
         self.assertIsNone(summarize(blank)['median_hit_decode_ms'])

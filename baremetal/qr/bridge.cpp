@@ -71,8 +71,9 @@ extern "C" int bm_qr_decode(const uint8_t* image, unsigned width, unsigned heigh
                 if (tracked.isValid()) remember(*window, tracked.position());
                 return tracked;
             }
-            scratch.used = 320 * 240;
-            preview_luma::reduce(image, data, bin2);
+            constexpr unsigned plane = 320 * 240;
+            scratch.used = plane + (window ? 1280 : 0);
+            preview_luma::reduce(image, data, bin2, window ? data + plane : nullptr);
             auto result = ZXing::ReadBarcode(ZXing::ImageView{data, 320, 240, ZXing::ImageFormat::Lum}, fast);
             if (result.isValid() || quick) return result;
             scratch.used = width * height;

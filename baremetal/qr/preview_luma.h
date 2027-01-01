@@ -23,6 +23,30 @@ inline uint64_t load_pair(const uint8_t* src) {
     return value;
 }
 
+// The camera mapping is normal uncached RAM. Load eight words per
+// transaction instead of stalling on every pixel pair. Both addresses
+// are 8-byte aligned, count is a multiple of eight and the buffers do
+// not overlap. Handle the last partial block without reading past it.
+inline void copy_row(const uint8_t* src, uint8_t* dst, unsigned count, bool inverted = false) {
+    unsigned i = 0;
+#if defined(__arm__) && defined(__ARM_ARCH_7A__)
+    if (!inverted) {
+        for (; i + 32 <= count; i += 32) {
+            asm volatile(
+                "ldmia %0, {r2-r6, r8-r10}\n"
+                "stmia %1, {r2-r6, r8-r10}"
+                : : "r"(src + i), "r"(dst + i)
+                : "r2", "r3", "r4", "r5", "r6", "r8", "r9", "r10", "memory");
+        }
+    }
+#endif
+    const uint64_t mask = inverted ? UINT64_MAX : 0;
+    for (; i < count; i += 8) {
+        const uint64_t pixels = load_pair(src + i) ^ mask;
+        std::memcpy(__builtin_assume_aligned(dst + i, 8), &pixels, 8);
+    }
+}
+
 // Pack only complete, aligned DMA transactions. The caller provides
 // a word-aligned scratch area large enough for a whole luma plane.
 inline bool crop(const uint8_t* image, uint8_t* dst, PreviewWindow window) {
@@ -30,36 +54,23 @@ inline bool crop(const uint8_t* image, uint8_t* dst, PreviewWindow window) {
     if (x >= 640 || y >= 480 || w < 40 || h < 40 || w > 640-x || h > 480-y
         || ((x | w | reinterpret_cast<uintptr_t>(image) | reinterpret_cast<uintptr_t>(dst)) & 7))
         return false;
-    const uint64_t mask = inverted ? UINT64_MAX : 0;
-    for (unsigned row = 0; row < h; ++row) {
-        const auto* src = image + (y + row) * 640 + x;
-        unsigned i = 0;
-#if defined(__arm__) && defined(__ARM_ARCH_7A__)
-        if (!inverted) {
-            for (; i + 32 <= w; i += 32) {
-                asm volatile(
-                    "ldmia %0, {r2-r6, r8-r10}\n"
-                    "stmia %1, {r2-r6, r8-r10}"
-                    : : "r"(src + i), "r"(dst + i)
-                    : "r2", "r3", "r4", "r5", "r6", "r8", "r9", "r10", "memory");
-            }
-        }
-#endif
-        for (; i < w; i += 8) {
-            const uint64_t pixels = load_pair(src + i) ^ mask;
-            std::memcpy(__builtin_assume_aligned(dst + i, 8), &pixels, 8);
-        }
-        dst += w;
-    }
+    for (unsigned row = 0; row < h; ++row)
+        copy_row(image + (y + row) * 640 + x, dst + row * w, w, inverted);
     return true;
 }
 
 // Reduce packed 640x480 luma to a separate, word-aligned 320x240 image.
 // Only camera DMA passes bin2=true. Ordinary frames, including arbitrary
 // slices, retain the even-row/even-column point samples.
-inline void reduce(const uint8_t* image, uint8_t* data, bool bin2) {
+inline void reduce(const uint8_t* image, uint8_t* data, bool bin2, uint8_t* rows = nullptr) {
     for (unsigned y = 0; y < 240; ++y) {
         const auto* row = image + y * 1280;
+        // Optional aligned 1280-byte scratch belongs to the wiped luma
+        // allocation. Only copy the even row when dropping odd samples.
+        if (rows && !((reinterpret_cast<uintptr_t>(row) | reinterpret_cast<uintptr_t>(rows)) & 7)) {
+            copy_row(row, rows, bin2 ? 1280 : 640);
+            row = rows;
+        }
         auto* dst = data + y * 320;
         if (bin2 && (reinterpret_cast<uintptr_t>(row) & 7) == 0) {
             // Two adjacent rows, four disjoint 2x2 means at a time.

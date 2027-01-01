@@ -65,10 +65,21 @@ def summarize(serial):
         for line in lines
         if line.startswith('@@LIGHT_METER ')
     ]
-    if meters and (
-        len(meters) != len(rows) or any(len(m) != 11 or m[0] != i for i, m in enumerate(meters, 1))
-    ):
-        raise ValueError('Incomplete camera meter data')
+    if meters:
+        # Old transcripts predate the three per-stage duration fields.
+        fields = len(meters[0])
+        if (
+            fields not in (11, 14)
+            or len(meters) != len(rows)
+            or any(len(m) != fields or m[0] != i for i, m in enumerate(meters, 1))
+        ):
+            raise ValueError('Incomplete camera meter data')
+        if fields == 14 and (
+            meters[0][11:13] != [None, None]
+            or any(m[13] is None or m[13] <= 0 for m in meters)
+            or any(m[11] is None or m[11] < 0 or m[12] is None or m[12] <= 0 for m in meters[1:])
+        ):
+            raise ValueError('Invalid camera stage timings')
     if (
         len(starts) != 1
         or len(starts[0]) != 2
@@ -89,6 +100,12 @@ def summarize(serial):
     # observation interval, so only subsequent results count toward rates.
     span_ms = tail[-1][0] - tail[0][0]
     tail_hits = sum(bool(row[5]) for row in tail[1:])
+    stage_medians = None
+    if meters and len(meters[0]) == 14:
+        stage_medians = {
+            key: median(m[i] for m in meters[len(rows) // 2 :])
+            for i, key in enumerate(('raw_wait_us', 'isp_us', 'feedback_us'), 11)
+        }
     return dict(
         first_isp_us=first,
         ready_us=ready,
@@ -101,6 +118,7 @@ def summarize(serial):
         median_miss_decode_ms=median(row[2] for row in misses) if misses else None,
         tail_fps=round((len(tail) - 1) * 1000 / span_ms, 2),
         tail_matches_per_s=round(tail_hits * 1000 / span_ms, 2),
+        tail_stage_medians=stage_medians,
         rows=rows,
         meters=meters,
     )

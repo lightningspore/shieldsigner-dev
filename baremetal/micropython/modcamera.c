@@ -23,6 +23,7 @@ static mp_obj_t camera_meter(void) {
         MP_QSTR_ae_p05, MP_QSTR_ae_p50, MP_QSTR_ae_p95,
         MP_QSTR_suggested_lines, MP_QSTR_suggested_gain_code,
         MP_QSTR_sensor_submissions, MP_QSTR_manual,
+        MP_QSTR_raw_wait_us, MP_QSTR_isp_us, MP_QSTR_feedback_us,
     };
     if (bm_camera_meter(0) < 0) return mp_const_none;
     mp_obj_t result = mp_obj_new_dict(MP_ARRAY_SIZE(keys));

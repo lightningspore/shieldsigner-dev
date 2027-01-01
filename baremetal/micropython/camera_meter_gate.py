@@ -14,12 +14,19 @@ def meter_gate():
         try:
             start = camera.meter()
             assert start['sensor_submissions'] == 0 and start['frame'] == 1
+            assert start['raw_wait_us'] is None and start['isp_us'] is None
+            assert start['feedback_us'] > 0
             for number in range(1, 17):
                 camera.next_preview()
                 m = camera.meter()
                 actual = camera.settings()
                 assert m == camera.meter()
                 assert m['frame'] == number and m['manual'] == (lines is not None)
+                assert m['feedback_us'] > 0
+                if number == 1:
+                    assert m['raw_wait_us'] is None and m['isp_us'] is None
+                else:
+                    assert m['raw_wait_us'] >= 0 and m['isp_us'] > 0
                 assert 30000 <= m['sensor_period_us'] <= 40000
                 assert 0 <= m['ae_mean_q8'] <= 255 * 256
                 assert 0 <= m['ae_p05'] <= m['ae_p50'] <= m['ae_p95'] <= 255

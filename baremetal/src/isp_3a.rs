@@ -17,6 +17,43 @@ struct Meter {
     suggested_lines: u32,
     suggested_gain: u32,
     submissions: u32,
+    raw_wait_us: u32,
+    isp_us: u32,
+    feedback_us: u32,
+}
+
+// DMA has completed and the metadata barrier has run. Snapshot the
+// statistics once so both translators can do byte reads from cache.
+#[cfg(feature = "full-pico-lcd")]
+#[repr(align(8))]
+struct StatisticsSnapshot([u8; iq::statistics::BUFFER_BYTES]);
+
+#[cfg(feature = "full-pico-lcd")]
+impl StatisticsSnapshot {
+    fn copy(&mut self, bytes: &[u8]) -> &[u8] {
+        const { assert!(iq::statistics::BUFFER_BYTES.is_multiple_of(8)) };
+        assert_eq!(bytes.len(), self.0.len());
+        if bytes.as_ptr().cast::<u64>().is_aligned() {
+            for (i, dst) in self.0.chunks_exact_mut(8).enumerate() {
+                // Input alignment and length are checked above. u64 accepts
+                // every bit pattern and native bytes preserve the DMA layout.
+                let value = unsafe { core::ptr::read_volatile(bytes.as_ptr().cast::<u64>().add(i)) };
+                dst.copy_from_slice(&value.to_ne_bytes());
+            }
+        } else {
+            self.0.copy_from_slice(bytes);
+        }
+        &self.0
+    }
+}
+
+#[cfg(feature = "full-pico-lcd")]
+impl Drop for StatisticsSnapshot {
+    fn drop(&mut self) {
+        for b in &mut self.0 {
+            unsafe { core::ptr::write_volatile(b, 0) };
+        }
+    }
 }
 
 pub struct Feedback {
@@ -41,6 +78,11 @@ pub struct Feedback {
     armed_at: Option<u64>,
     earliest_end: Option<u64>,
 }
+#[cfg(feature = "full-pico-lcd")]
+fn elapsed_us(start: u64) -> u32 {
+    (super::cpu::counter().wrapping_sub(start) / 24) as u32
+}
+
 impl Feedback {
     pub fn new(
         stats_address: usize,
@@ -163,6 +205,8 @@ impl Feedback {
         })
     }
     pub fn consume(&mut self) -> Result<(), &'static str> {
+        #[cfg(feature = "full-pico-lcd")]
+        let feedback_start = super::cpu::counter();
         let index = self.index;
         let _ = writeln!(
             super::cpu::Console,
@@ -172,6 +216,14 @@ impl Feedback {
         );
         let bytes = unsafe {
             core::slice::from_raw_parts(self.address as *const u8, iq::statistics::BUFFER_BYTES)
+        };
+        #[cfg(feature = "full-pico-lcd")]
+        let mut snapshot = StatisticsSnapshot([0; iq::statistics::BUFFER_BYTES]);
+        #[cfg(feature = "full-pico-lcd")]
+        let bytes = if super::camera_preview::active() {
+            snapshot.copy(bytes)
+        } else {
+            bytes
         };
         let stats = iq::statistics::Statistics::parse(bytes).map_err(|_| "statistics")?;
         if stats.frame_id() != index || stats.parameters_id() != index.saturating_sub(1) {
@@ -282,6 +334,10 @@ impl Feedback {
         }
 
         self.next_record = proposed;
+        #[cfg(feature = "full-pico-lcd")]
+        {
+            self.meter.feedback_us = elapsed_us(feedback_start);
+        }
         Ok(())
     }
     pub fn publish_controls(&self) {
@@ -315,6 +371,9 @@ impl Feedback {
             10 => m.suggested_gain as i32,
             11 => m.submissions.min(i32::MAX as u32) as i32,
             12 => i32::from(self.fixed_exposure),
+            13 if self.index > 0 => m.raw_wait_us as i32,
+            14 if self.index > 0 => m.isp_us as i32,
+            15 => m.feedback_us as i32,
             _ => -1,
         }
     }
@@ -349,6 +408,8 @@ impl Feedback {
     pub fn advance(&mut self, streaming: bool) -> Result<(), &'static str> {
         let controls = iq::sensor_submission::linear_controls(&self.next_record);
         super::isp::stage_gains(&self.active_parameters, &self.next_parameters)?;
+        #[cfg(feature = "full-pico-lcd")]
+        let wait_start = super::cpu::counter();
         let raw = if self.armed_at.is_some() || self.earliest_end.is_some() {
             super::camera::finish_stream_raw(self.armed_at.take(), &mut self.earliest_end)?
         } else if streaming {
@@ -362,8 +423,15 @@ impl Feedback {
                 controls.analogue_gain_code,
             )?
         };
+        #[cfg(feature = "full-pico-lcd")]
+        let isp_start = super::cpu::counter();
         self.address = super::isp::next_frame(raw, self.index + 1, self.index)?;
         if self.earliest_end.is_some() { super::camera::check_stream_raw()?; }
+        #[cfg(feature = "full-pico-lcd")]
+        {
+            self.meter.raw_wait_us = (isp_start.wrapping_sub(wait_start) / 24) as u32;
+            self.meter.isp_us = elapsed_us(isp_start);
+        }
         self.measured_sdk = self.active_sdk;
         self.active_sdk = self.next_sdk;
         self.parameters = self.active_parameters;

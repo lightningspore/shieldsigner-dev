@@ -351,11 +351,20 @@ the JSON `meters` list.
 | suggested_lines, suggested_gain_code | AE proposal before manual override or QR hold |
 | sensor_submissions | Cumulative successful preview arm operations writing sensor controls, including the initial arm |
 | manual | Whether exposure is fixed for this session |
+| raw_wait_us | Time waiting for an eligible completed RAW buffer, including remaining control settling |
+| isp_us | Time programming and waiting for the ISP output, including completion, readback and slot checks |
+| feedback_us | Time reading statistics and computing exposure, white balance and the next configuration |
 
 The AE grid and histogram describe the ISP measurement domain. They do not
 equal the central output samples in the light probe. Meter rows follow table
 order, omitting exposure_lines and gain_code already present in the regular
-rows. A manual flag of 1 indicates fixed exposure.
+rows. A manual flag of 1 indicates fixed exposure. The first frame is
+prepared by startup, so its RAW wait and steady-state ISP fields are
+`None`. Use `camera.timings()` for first ISP and preview-ready intervals.
+The optical report accepts both the original 11-field meter records and
+14-field records with durations. It reports `tail_stage_medians` when
+durations are available. These three fields exclude the MicroPython
+caller, separate staging and sensor submissions, QR decoding and the LCD.
 
 Image `b64d871de15680ba3d6fa2b8cee8ac211e5a6d3df2e5fb046982a4d190111a1e`
 passed `micropython/camera_meter_gate.py`. The two fixed 16-frame sessions
@@ -609,3 +618,50 @@ and second fetch was 341 ms. The prior four-frame run (`018b1667`) had
 33.33 ms period accounts for most of the difference. All 20 first reads
 matched and both intervening stills passed in about 4.99 seconds. These
 are camera opening times on a running system, separate from boot and UI.
+
+## Cached camera reads and stage timing
+
+Use the same eight-word block copy for the reduced reader. One 640-byte
+row is enough for point sampling. Copy a pair for 2×2 averaging. The
+temporary 1280 bytes reuse the existing decoder buffer and are cleared
+with it. The compiled Thumb checks compare the direct and row-buffered
+paths at offsets 0, 1 and 4 across four input patterns. All 3686400
+reduced pixels, 70 crops and 11 rejected crop inputs passed.
+
+The feedback loop now copies the completed 13040-byte statistics block to
+an aligned local buffer before translation. Both translators read from
+cache. The buffer is cleared on scope exit. In the profiled gray 255 run,
+median AE translation went from 693 to 221 µs and AWB translation from
+523 to 47 µs. Snapshot and surrounding bookkeeping added about 438 µs.
+The measured gain for these stages together was about half a millisecond.
+
+The combined three-frame image above ran the following light sweep with
+`--meter`. Decode is the median across matches. Wait, ISP and feedback
+are medians over the last half in µs. The UR source ran at 5 symbols/s.
+
+| Fixture | Light | Matches | First ms | Attempts/s | Matches/s | Decode ms | Wait µs | ISP µs | Feedback µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| address | 255 | 36/36 | 240 | 30.04 | 30.04 | 10.0 | 11833 | 8952 | 1528 |
+| address | 96 | 36/36 | 253 | 30.04 | 30.04 | 10.0 | 11762 | 8952 | 1574 |
+| address | 40 | 35/36 | 355 | 30.09 | 30.09 | 10 | 11888 | 8953 | 1598 |
+| address | 24 | 34/36 | 457 | 30.04 | 30.04 | 11.0 | 10823 | 8952 | 1281 |
+| address | 18 | 34/36 | 451 | 30.09 | 30.09 | 11.0 | 10820 | 8952 | 1288 |
+| address | 16 | 30/36 | 457 | 30.04 | 26.5 | 11.0 | 10172 | 8953 | 1813 |
+| address | 14 | 2/36 | 2317 | 13.12 | 1.54 | 11.0 | 5934 | 8952 | 1068 |
+| address | 0 | 0/36 | — | 10.02 | 0.0 | — | 7542 | 8952 | 1077 |
+| ur-psbt | 255 | 80/96 | 240 | 29.8 | 24.73 | 10.0 | 11881 | 8952 | 1524 |
+| ur-psbt | 40 | 94/96 | 357 | 30.01 | 30.01 | 10.0 | 11788 | 8951 | 1600 |
+| ur-psbt | 24 | 82/96 | 458 | 26.13 | 22.23 | 20.0 | 2094 | 8952 | 1272 |
+| ur-psbt | 20 | 75/96 | 507 | 23.91 | 18.31 | 21 | 576 | 8952 | 1293 |
+
+Bright reduced reads fell to a median 10 ms, and successful native
+tracking reached 20–21 ms in the two dim UR runs. The ISP used about
+8.95 ms regardless of panel level. The short RAW waits at 24 and 20
+indicate that very little idle time remained between frames. Gray 14 is
+still a poor operating point for the ordinary reader. Repeated full
+fallbacks on blank input also limit the aiming rate.
+
+The persistent preview, manual controls, color, flicker, meter and
+repeated-opening gates passed. The C++/MicroPython changes passed the
+rebuilt desktop and mobile simulator tests. Cross checks covered
+camera-test, isp-test, isp-3a-test, runtime-board and full-pico-autostart.

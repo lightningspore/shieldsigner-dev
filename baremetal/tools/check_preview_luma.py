@@ -29,6 +29,10 @@ def compile_reducer(folder):
     entry = folder / 'entry.cpp'
     entry.write_text('''#include "preview_luma.h"
 extern "C" bool check(const uint8_t* src, uint8_t* dst, unsigned operation) {
+    if (operation == 2 || operation == 3) {
+        preview_luma::reduce(src, dst, operation == 3, dst + 320*240);
+        return true;
+    }
     if (operation > 1)
         return preview_luma::crop(src, dst, *reinterpret_cast<PreviewWindow*>(operation));
     preview_luma::reduce(src, dst, operation);
@@ -109,6 +113,14 @@ def main():
                     or arm.mem_read(DST, 76832) != guard + result + guard
                 ):
                     raise AssertionError((cases, offset, bin2))
+                cases += 1
+                arm.mem_write(DST, guard + bytes(76800 + 1280) + guard)
+                if (
+                    execute(SRC + offset, DST + 16, 2 + int(bin2)) != 1
+                    or arm.mem_read(DST, 76816) != guard + result
+                    or arm.mem_read(DST + 76816 + 1280, 16) != guard
+                ):
+                    raise AssertionError(('row buffer', cases, offset, bin2))
                 cases += 1
     print('PASS', cases, 'Thumb reductions,', cases * 76800, 'pixels and destination guards')
 

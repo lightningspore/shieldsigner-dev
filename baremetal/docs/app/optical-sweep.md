@@ -136,3 +136,57 @@ x = −128 and using the compact sizes. The 429 px code at y = −32 had
 zero reads in 30 attempts. At y = +32 it completed in 1928 ms. These
 positions are relative to the center of this particular panel and mount.
 Each framing cell was run once.
+
+## Measure alignment and reflections
+
+The same reserved bench can measure its geometry without exporting a
+camera frame. Include `baremetal/tools/optical_map.py` and
+`baremetal/micropython/optical_map_gate.py` on the monitor host for both
+commands. NumPy is needed only on the workstation for the fit.
+
+```sh
+mise run baremetal:camera:map -- --runner python3 baremetal/tools/bench_session.py --serial ss-pico-lcd
+```
+
+This command shows a grid, then uniform levels 0, 24, 32 and 40. Keep
+the mount and room light steady for all five displays. The board measures
+only marker centroids or 49 Y, Cb and Cr patch averages. The previous
+panel is restored after each trial. Repeat the entire sequence after a
+lighting change. The report is JSON.
+
+The 600 px pattern at x = −128 has a 5×5 lattice at 120 px spacing.
+The larger central square and an off-grid marker identify the positive
+directions. At 300 lines and gain code 128 the Pico thresholds every
+fourth sample in both directions, drops connected components touching
+the frame edge and reports the centers. The workstation requires all
+nine inner markers, at least twelve total, a unique orientation, a
+full-rank projective fit and a maximum residual of 12 camera pixels.
+These limits are for this mount. They cannot account for all lens
+distortion. A few pixels near an edge are an uncertain prediction.
+
+To project a panel location use `optical_map.project(matrix, x, y)`.
+The model uses (x − 384) / 120 and (y − 300) / 120. For the 7×7 grid,
+panel x runs from 204 to 564 and y from 120 to 480 in steps of 60,
+in row-major order. For each uniform level the gate fixes 1224 lines
+and gain code 1450, skips six frames and averages a 7×7 patch at
+two-pixel intervals on six more. The firmware still runs white balance.
+Compare Y at 24 and 0 at the same point. The difference is a local
+display contrast estimate in processed camera levels. It is neither
+a lux measurement nor a calibrated reflectance.
+
+[Numeric field measurements](../../evidence/camera-glare-fields.csv)
+use the first fit for the lamp, adjustment and shaded series. The last
+series refits the markers. It found 21 with 2.51 px RMS error and 5.92 px
+maximum error. The first three runs used the same patch algorithm in a
+temporary probe, with the earlier fit rounded for sampling.
+
+| Field series | Highest black-panel Y | Minimum Y difference | Mean Y difference |
+| --- | ---: | ---: | ---: |
+| Lamp on | 165 | 7 | 24.8 |
+| Adjustment in progress | 122 | 12 | 34.4 |
+| Shaded | 73 | 21 | 41.5 |
+| Shaded, fresh fit | 68 | 25 | 41.9 |
+
+The largest reflection was along the left side of the original target.
+Shading the panel improved the weakest patch substantially. Physical
+position and lighting remain important even with the color fallback.

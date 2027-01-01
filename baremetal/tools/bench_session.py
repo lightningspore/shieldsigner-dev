@@ -15,6 +15,7 @@ import sys
 import time
 
 import bench_fb
+import optical_map
 import optical_trial
 
 TTY = Path('/sys/class/tty/tty0/active')
@@ -78,7 +79,7 @@ def display():
                 write_frame(fd, original)
 
 
-def usb(serial, code, budget):
+def usb(serial, code, budget, parse):
     timeout = budget // 1000 + 8
     result = subprocess.run(
         [
@@ -97,7 +98,7 @@ def usb(serial, code, budget):
     )
     if result.returncode:
         raise RuntimeError('USB console failed. Check the local console log.')
-    return optical_trial.read_result(result.stdout)
+    return parse(result.stdout)
 
 
 def play(show, frames, fps, settle_ms, scan):
@@ -130,7 +131,13 @@ def main():
     if find_spec('serial') is None:
         parser.error('Install pyserial on the monitor host first')
     request = json.loads(sys.stdin.buffer.read(2_000_000))
-    code, frames = prepare(request)
+    if 'pattern' in request:
+        code, frames = optical_map.prepare(request)
+        fps, delay, budget, parse = 1, 300, 15000, optical_map.read_result
+    else:
+        code, frames = prepare(request)
+        fps, delay = request['fps'], request['settle_ms']
+        budget, parse = request['budget_ms'], optical_trial.read_result
 
     def stop(*_):
         raise SystemExit(1)
@@ -141,9 +148,9 @@ def main():
         reply = play(
             show,
             frames,
-            request['fps'],
-            request['settle_ms'],
-            lambda: usb(args.serial, code, request['budget_ms']),
+            fps,
+            delay,
+            lambda: usb(args.serial, code, budget, parse),
         )
         if not active():
             raise RuntimeError('Bench VT switched during scan')

@@ -178,20 +178,18 @@ returned 124/150 hits in 7.944 seconds (18.88 attempts/s). ScanView took
 3.964, 3.420 and 3.888 seconds with matching fixture hashes. The discarded
 prototype using pending ends sometimes failed during ISP readout.
 
-The Pico's live NV12 path uses `qr.decode_preview`. A success permits
-fast-only reads on the next two consecutive preview frames. A third
-consecutive miss gets the full-resolution fallback, as do startup, frame
-gaps and non-camera inputs. `qr.decode` retains unconditional fallback.
-At 64× gain or higher, even a complete miss allows two reduced attempts
-on consecutive frames. This [improves aiming in deep shade](camera-performance.md#aiming-in-deep-shade).
-A drop below 64× cancels that miss budget.
-If a native fallback was needed, fast attempts follow its location at
-full resolution, including inverted targets. See the [tracking tests](camera-performance.md#tracking-dense-qr-symbols).
-At 48× sensor gain and above, a miss in the ordinary reduced reader
-can try two local thresholds. Both must yield identical standard QR bytes.
-See the [dim-target results and limits](camera-performance.md#requiring-two-matching-results).
-The fast-only budget avoids spending ~100 ms retrying a torn QR during a symbol change.
-Two runs with the 5 fps fixture produced 293/300 hits in 10.923 seconds
+The Pico's live NV12 path uses `qr.decode_preview`. After a hit, two fast
+attempts track the last position at the successful resolution. Two misses
+restore a whole-frame search. At 24× gain and above, the reader can also
+try local thresholds. Both must return identical standard QR bytes on
+one frame. After an exhaustive miss at this gain, four cheaper attempts
+alternate filtered and plain reductions before another full search.
+This limits the time spent on partially updated symbols. A frame gap or
+preview restart clears tracking. See the [reader schedule](../../qr/README.md)
+and the [measured tradeoffs](camera-reader-and-isp.md#live-results).
+
+With the earlier schedule, two runs with the 5 fps fixture produced
+293/300 hits in 10.923 seconds
 (27.46 attempts/s, 26.82 successful reads/s including repeats). Individual
 50-frame windows ranged from 24.05 to 30.01 attempts/s. Three full
 ScanView runs took 3.799, 3.855 and 3.855 seconds and matched the public
@@ -434,11 +432,12 @@ of the public SeedQR and reached SeedFinalizeView in 1340 ms. The
 divider remained 14 after the scan.
 
 See [Full Pico optical measurements](camera-performance.md) for reproducible
-gray-level sweeps, first-read latency and preview throughput.
+gray-level sweeps. The [current reader and ISP results](camera-reader-and-isp.md)
+cover startup, LCD submission time, sustained throughput and the application.
 
 ### Interrupted animated PSBT scans
 
 During UR PSBT assembly, a camera frame with an unrelated type now counts
 as a miss. Cancelling a scan still lets the next scan start with another
 type. See the [interruption test](camera-performance.md#recovering-from-an-unrelated-frame)
-and [measured source rates](camera-performance.md#animated-source-rate).
+and [current animated results](camera-reader-and-isp.md#animated-qr-density-and-speed).

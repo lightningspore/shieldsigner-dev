@@ -517,3 +517,49 @@ Bayer, preview, QR, overlay and clock-sweep checks all passed. The
 again injected exactly one text result during live UR PSBT assembly.
 The application verified the public transaction and reached seed
 selection in 2669 ms.
+
+## Animated QR density and speed
+
+Firmware source `2979ef0`, the RAM package above and the public
+one-input, two-output UR PSBT. The [24 standard trials](../../evidence/camera-reader-sweep.csv)
+used a 30-byte fragment limit, 12 source and 12 extra fountain frames.
+The 41-module grid includes the quiet zone. The panel used 11 pixels
+per module, horizontal offset −128, dark value zero and the white
+levels below. The host scheduled playback from its monotonic clock
+and checked framebuffer writes by readback. The panel and camera
+were unsynchronized.
+
+Four passes alternated forward and reverse order. The app ran its
+normal ScanView through transaction assembly. All 24 reached seed
+selection with a matching digest prefix, input and output counts and
+completed LCD DMA. The USB timeout was 12 seconds. Median attempts/s
+uses the rate for each run, calculated from N−1 intervals between N
+decoder calls. Total app time also includes startup, teardown and routing.
+
+| Gray | Requested symbols/s | Verified | Median attempts/s | Median app ms | Range ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 255 | 10 | 4/4 | 28.68 | 1871 | 1871–1872 |
+| 255 | 15 | 4/4 | 28.33 | 1574 | 1558–1582 |
+| 255 | 20 | 4/4 | 24.53 | 1354 | 1327–1428 |
+| 24 | 10 | 4/4 | 25.48 | 2116.5 | 2051–2609 |
+| 24 | 15 | 4/4 | 18.60 | 2638.5 | 2603–2806 |
+| 24 | 20 | 4/4 | 20.06 | 2998.5 | 2634–3679 |
+
+For this fixture use 20 symbols/s in bright conditions and 10 when
+lighting is variable. At gray 24, 10 completed sooner than 15 or 20.
+The faster setting cannot guarantee that all source fragments are
+sampled. Sensor integration spans much of a symbol interval in dim light.
+The individual slower runs elsewhere in these notes still matter.
+
+### Verification scope
+
+The host suite covered 183 bare-metal tests, 10 reader tests, five
+RGB tests, three exposure hold tests, two Bayer tests and nine build
+configurations. Alongside the exposure checks, the Rust reconstruction
+matched the original ARM reference in `camera:rust:statistics` (100),
+`camera:rust:ae-histogram` (1000), `camera:rust:ae-measurement` (2000),
+`camera:rust:awb-translation` (1000) and `camera:rust:awb-measurement`
+(2000). These comparisons cover the selected functions and inputs.
+Browser tests included the packaged simulator, separate desktop and
+mobile sizes, public UR reassembly and camera-based seed generation.
+No firmware was written to persistent storage.

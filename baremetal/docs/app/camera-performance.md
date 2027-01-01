@@ -17,13 +17,13 @@ current behavior.
 
 | Question | Where to look |
 | --- | --- |
-| What is running on the bench? | [Final retest and remaining work](#final-ram-retest-on-2027-01-01) |
-| How quickly can the camera start? | [Three-frame start and repeated openings](#three-frame-preview-start) |
-| What does the actual app achieve? | [Animated source rate](#animated-source-rate) and [complete scans with LCD updates](#application-results-with-row-transfers) |
-| Is the sensor, ISP or decoder taking the time? | [Meter fields](#live-metering) and [measured timings](#cached-camera-reads-and-stage-timing) |
+| What is running on the bench? | [Current firmware and tests](camera-reader-and-isp.md#shared-isp-copies-and-feedback) |
+| How quickly can the camera start? | [Sensor wakeup](camera-reader-and-isp.md#overlapping-white-balance-setup) and [repeated openings](camera-reader-and-isp.md#shared-isp-copies-and-feedback) |
+| What does the actual app achieve? | [Animated QR density and speed](camera-reader-and-isp.md#animated-qr-density-and-speed) and [earlier results](#animated-source-rate) |
+| Is the sensor, ISP or decoder taking the time? | [Meter fields](#live-metering), [reader timing](camera-reader-and-isp.md#moving-the-reader-into-rust) and [display timing](camera-reader-and-isp.md#faster-conversion-of-the-live-isp-output) |
 | How does a moving symbol affect the reader? | [Window tracking](#following-a-full-resolution-read) and [light changes](#recovering-from-a-light-change-during-qr-hold) |
-| How dark can the target get? | [Very dim targets and false positives](#very-dim-targets-and-false-positives) |
-| Which controls can I adjust? | [Color](#session-only-color-controls), [flicker](#anti-flicker-frequency) and [exposure](#fixed-exposure-for-repeatable-comparisons) |
+| How dark can the target get? | [Dim targets and moving symbols](camera-reader-and-isp.md#live-results) and [false positives](camera-reader-and-isp.md#rejecting-unconfirmed-micro-qr-candidates) |
+| Which controls can I adjust? | [Color](#session-only-color-controls), [flicker](#anti-flicker-frequency), [exposure](#fixed-exposure-for-repeatable-comparisons) and [Bayer denoising](camera-reader-and-isp.md#sc3336-spatial-bayer-denoising) |
 
 Panel levels are digital values on one display at fixed geometry. An
 attempt is a frame handed to the decoder. A match is a verified result,
@@ -913,7 +913,7 @@ were checked. This tests recovery independently of the optical cause.
 A host test also inserts an unrelated UR type into a real multipart
 decoder, checks exact reassembly and checks that direct input still raises.
 
-### Final RAM retest on 2027-01-01
+### Earlier RAM retest on 2027-01-01
 
 Firmware source `c2b3405` ran 11 application checks including the
 injection above. The address at 255 took 555 ms and SeedQR at 14 took

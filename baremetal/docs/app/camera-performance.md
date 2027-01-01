@@ -370,3 +370,42 @@ kept 408 lines and gain 152 after the first update. The dim output mean sat at
 renewed the 200 ms hold. On a 255/16 return to bright, the central mean
 stayed around 191 and the 95th percentile saturated at 255. These are useful
 reproductions for testing when the preview should resume automatic control.
+
+## Recovering from a light change during QR hold
+
+The live preview can now release a renewed QR hold early. Two consecutive
+corrected AE histograms must agree on the direction and AE must propose at
+least a twofold increase or decrease in lines × gain. The dark trigger is
+p95 ≤ 12. The bright trigger requires both median ≥ 96 and p95 ≥ 250. These
+thresholds are specific to the measured ISP domain. A single spliced symbol,
+missing statistics or a small AE adjustment cannot trigger release. Manual
+exposure still supplies the same fixed record on every frame.
+
+The first version (image prefix `2062a4a4`) sometimes stopped correcting
+with the bright mean still at 161 or 177. The revised guard permits two
+follow-up corrections in the same direction, each requiring a ratio of at
+least 1.25 between larger and smaller exposure. A reversal, a small proposal
+or missing statistics cancels the follow-up. Run `mise run baremetal:camera:hold`
+to check the state machine.
+
+Image `a990d998fedec20eedb186bd5f58b28595bb3393ebc33693a7a312c6fa205e03`
+ran two 196-frame address captures per pair, alternating the panel light
+every two seconds from 255, with `--meter`. Count extremes as sampled
+central mean Y below 50 or above 170 after the first three frames. Measure
+recovery from the first extreme sample to the first mean in 65–145. These
+are observed sample times and exclude the unknown panel-to-camera delay.
+
+| Alternation | Prior extremes / 197 | Revised extremes / 193 | Matches / 196 | To dim | To bright |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 255 ↔ 40 | 116 | 11, 12 | 193, 193 | 133–161 ms | 333–366 ms |
+| 255 ↔ 16 | 82 | 14, 13 | 175, 180 | 243–249 ms | 447–457 ms |
+
+The revised bright plateaus had median central means of 126–127. The price
+of correcting exposure was 10 or 15 total sensor submissions including
+startup, with tail rates of 27.71 and 25.53–25.98 attempts/s respectively.
+
+A separate manual 408-line, gain 144 run held exactly one submission across
+190 frames at 255 ↔ 40. All 190 matched at 30.00 attempts/s in the tail.
+At constant light, 100 animated samples each at 24, 40 and 255 gave 53, 98
+and 83 matches with 21.00, 30.01 and 29.81 attempts/s respectively. The
+animation changes during exposure, so attempt rate and match rate differ.

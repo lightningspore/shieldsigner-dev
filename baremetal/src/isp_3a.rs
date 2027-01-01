@@ -21,6 +21,8 @@ struct Meter {
 
 pub struct Feedback {
     #[cfg(feature = "full-pico-lcd")]
+    hold: super::camera::exposure_hold::Guard,
+    #[cfg(feature = "full-pico-lcd")]
     meter: Meter,
     fixed_exposure: bool,
     ae: iq::ae_session::Session,
@@ -138,6 +140,8 @@ impl Feedback {
         let awb = iq::awb_session::Session::new(wb, [2304, 1296], 1).map_err(|_| "awb-session")?;
 
         Ok(Self {
+            #[cfg(feature = "full-pico-lcd")]
+            hold: Default::default(),
             #[cfg(feature = "full-pico-lcd")]
             meter: Meter { period_us: frame_us as u32, ..Meter::default() },
             fixed_exposure: manual.is_some(),
@@ -316,14 +320,20 @@ impl Feedback {
     }
     #[cfg(feature="full-pico-lcd")]
     pub fn arm_preview(&mut self, hold_exposure: bool) -> Result<(), &'static str> {
-        // While reading a live symbol, keep the actual latched exposure.
-        // The feedback loop still runs and AWB remains independent.
-        if hold_exposure && self.earliest_end.is_some() {
+        let controls = iq::sensor_submission::linear_controls(&self.next_record);
+        let old = iq::sensor_submission::linear_controls(&self.current_record);
+        // Compare line-gain products in the same fixed linear sensor mode.
+        // Keep the last latched record while reading a symbol unless a
+        // sustained lighting change calls for a large exposure correction.
+        if self.earliest_end.is_some() && self.hold.keep(
+            hold_exposure,
+            self.meter.percentiles,
+            u64::from(old.coarse_integration_time) * u64::from(old.analogue_gain_code),
+            u64::from(controls.coarse_integration_time) * u64::from(controls.analogue_gain_code),
+        ) {
             self.next_record = self.current_record;
             return Ok(());
         }
-        let controls = iq::sensor_submission::linear_controls(&self.next_record);
-        let old = iq::sensor_submission::linear_controls(&self.current_record);
         if self.earliest_end.is_some() && controls.coarse_integration_time == old.coarse_integration_time
             && controls.analogue_gain_code == old.analogue_gain_code {
             return Ok(());

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 //! Original raw-camera diagnostic: named SC3336 and RV1103 receiver drivers.
 //! Phase7 passed; optional ISP diagnostic consumes the last completed raw buffer.
+#[cfg(feature = "full-pico-lcd")]
+pub(crate) mod exposure_hold;
 mod receiver;
 mod sc3336;
 mod sensor_mode;

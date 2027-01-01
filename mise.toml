@@ -1455,6 +1455,14 @@ run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/usb_cons
 description = "Interrupt native acquisition on DUT1 over USB and verify session/heap cleanup"
 run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/preview_interrupt_gate.py"
 
+[tasks."baremetal:camera:hold"]
+description = "Test preview exposure hold, transition rejection and recovery without a board"
+run = [
+  "mkdir -p baremetal/build",
+  "mise exec rust@1.93.1 -- rustc --edition 2021 --test baremetal/src/camera/exposure_hold.rs -o baremetal/build/exposure-hold-tests",
+  "baremetal/build/exposure-hold-tests",
+]
+
 [tasks."baremetal:qr:luma"]
 description = "Compare ARM preview luma reductions with scalar reference pixels in Unicorn"
 run = "uv run --python 3.13 --with pyelftools==0.32 --with unicorn==2.1.4 python baremetal/tools/check_preview_luma.py"

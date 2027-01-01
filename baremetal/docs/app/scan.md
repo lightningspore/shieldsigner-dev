@@ -97,8 +97,10 @@ miss still repaints so the user can aim.
 The full-size Pico keeps both ping-pong RAW slots running while the
 consumer borrows NV12. Changes to exposure or gain require 80 ms of
 settling, followed by a fresh frame. A successful live QR read holds
-the current exposure for up to 200 ms after that hit. White balance and
-the feedback calculation continue. Stop clears the hold.
+the current exposure for up to 200 ms after that hit. Two consecutive
+extreme histograms and a matching large AE proposal can release this
+hold early in automatic mode. See [light change measurements](camera-performance.md#recovering-from-a-light-change-during-qr-hold).
+White balance and the feedback calculation continue. Stop clears the hold.
 
 For unchanged controls, the driver tracks the earliest possible frame end
 using the previous lower bound plus 30 ms and the latest poll with no end

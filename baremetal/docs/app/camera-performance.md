@@ -588,3 +588,24 @@ and statistics DMA regions (`63dd83d8`) moved median preview ready from
 258716 to 258389 µs across 20 openings. Both groups took 277 ms through
 first decode. The ARM disassembly confirmed STRD, but the small change
 did not justify another initialization path. Keep the original full fills.
+
+## Three-frame preview start
+
+Full Pico preview now discards two initial frames and takes the third.
+This gives an A/B/A sequence. Both individual periods must be 30–40 ms
+and both RAW slots must show a DMA change from the initialization pattern.
+Use the mean of the two complete periods for exposure timing. The first
+frame after a sensor configuration change is still excluded. Later changes
+retain the 80 ms settling rule. Still capture and diagnostics keep their
+ten-frame startup and exact final-slot word count.
+
+The combined test image
+`cff898f236619c57512aad32f8e98ae488ad446b31e0acdc260afb0331369dc0`
+also included the statistics snapshot, frame timings and row-copy changes.
+On the 20-opening bright address gate, median first ISP was 206929 µs,
+ready was 225061 µs (225001–225211), first verified read was 240 ms
+and second fetch was 341 ms. The prior four-frame run (`018b1667`) had
+240222 µs, 258716 µs, 277 ms and 374.5 ms respectively. Removing one
+33.33 ms period accounts for most of the difference. All 20 first reads
+matched and both intervening stills passed in about 4.99 seconds. These
+are camera opening times on a running system, separate from boot and UI.

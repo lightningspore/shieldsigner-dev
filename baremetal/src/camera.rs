@@ -255,10 +255,11 @@ pub(crate) fn run_with(options: CaptureOptions) {
     let mut previous_buffer = None;
     let mut first_end = 0;
     let mut last_end = 0;
-    // Use both ping-pong slots twice and measure three complete periods.
+    // Discard two frames after configuring the sensor. The third end
+    // proves a return to the first slot and gives two complete periods.
     // Retain the ten-frame diagnostic for still capture and bring-up.
     #[cfg(feature = "full-pico-lcd")]
-    let frames = if super::camera_preview::active() { 4 } else { 10 };
+    let frames = if super::camera_preview::active() { 3 } else { 10 };
     #[cfg(not(feature = "full-pico-lcd"))]
     let frames = 10;
     for frame in 0..frames {
@@ -287,7 +288,18 @@ pub(crate) fn run_with(options: CaptureOptions) {
                     return;
                 }
                 last_buffer = buffer;
-                last_end = super::cpu::counter();
+                let end = super::cpu::counter();
+                // Validate each preview period individually before using
+                // their mean for exposure timing and RAW slot ownership.
+                #[cfg(feature = "full-pico-lcd")]
+                if frames != 10 && frame > 0
+                    && !(30_000 * 24..=40_000 * 24).contains(&end.wrapping_sub(last_end))
+                {
+                    super::put(b"@@FAIL camera-frame-period\r\n");
+                    let _ = stop_stream();
+                    return;
+                }
+                last_end = end;
                 if frame == 0 {
                     first_end = last_end;
                 }
@@ -334,17 +346,19 @@ pub(crate) fn run_with(options: CaptureOptions) {
         return;
     }
     let base = BUFFERS[last_buffer];
-    // The diagnostic reports an exact count. Preview needs the same
-    // nonzero check, without reading a whole uncached RAW buffer on success.
-    let mut changed = (0..FRAME_BYTES)
-        .step_by(4)
-        .filter(|offset| unsafe { read(base + offset) } != 0xa5a5a5a5);
+    // In preview verify both slots, stopping at the first changed word
+    // in each. Preserve the exact diagnostic count for the selected slot.
+    let changed = |slot: usize| {
+        (0..FRAME_BYTES)
+            .step_by(4)
+            .filter(move |offset| unsafe { read(slot + offset) } != 0xa5a5a5a5)
+    };
     let received = if frames == 10 {
-        let count = changed.count();
+        let count = changed(base).count();
         let _ = writeln!(super::cpu::Console, "@@CAM_DMA changed_words={}\r", count);
         count != 0
     } else {
-        changed.next().is_some()
+        BUFFERS.into_iter().all(|slot| changed(slot).next().is_some())
     };
     if !received {
         super::put(b"@@FAIL camera-dma-unchanged\r\n");

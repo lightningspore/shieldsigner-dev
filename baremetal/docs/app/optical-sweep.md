@@ -97,3 +97,42 @@ completed display submissions separately. A two-attempt result is useful
 for time to completion and weak evidence for sustained speed. See the
 [bounded gate](camera-reader-and-isp.md#bounded-scanview-checks) for
 integrity checks and timeout semantics.
+
+`seen_mask` is a bitset, with bit zero for the first deck entry.
+`exposure_lines`, `gain_code` (Q7) and `ae_mean_q8` come from the last
+attempt before preview teardown. The meter frame number must match the
+attempt count. A final reading can be an early startup value when a scan
+takes just one attempt. Use a sustained probe for settled exposure.
+
+## Physical baseline on the reworked Full Pico
+
+[All 82 trial rows](../../evidence/camera-optical-baseline.csv) came
+from RAM image `2cb1a26635c07baa3db477d4439fed17fd4df5f7c0668241de60ed045ec08596`.
+The first two profiles predate the final-frame snapshot. Blank meter
+fields mean unavailable. The observed deck masks for those profiles
+were recovered from the same console results after cross-checking
+elapsed time, attempts, reads, progress and distinct count. Every trial
+had zero skipped source slots and matching LCD transfer counts.
+
+| Profile | Gray 255 | Gray 24 | Black |
+| --- | ---: | ---: | ---: |
+| Smoke | 4/4 | 3/3 | 0 reads in 12 attempts |
+| Density, forward | 12/12 | 3/12 | — |
+| Density, reverse | 12/12 | 0/12 | — |
+| Framing | 10/14 | 0/12 | — |
+
+Room lighting changed during this investigation. The exact transition
+time is unknown. The dim results in this table cannot rank fragment
+sizes or speeds. On the 30-byte gray-24 deck at 20 symbols/s, one
+partial run recorded 59 matches in 159 attempts. Replaying its 17
+distinct symbols in deck order with the bundled UR decoder left
+source parts 5 and 7 unresolved. Adding any one of symbols 5, 7, 13,
+15 or 19 completed that replay. Progress had reached 99%. The mask
+does not preserve receipt order or explain why those symbols were missed.
+
+At gray 255, three of four large sizes missed every attempt at x = −128.
+Moving the same decks 20 pixels left completed all four, as did keeping
+x = −128 and using the compact sizes. The 429 px code at y = −32 had
+zero reads in 30 attempts. At y = +32 it completed in 1928 ms. These
+positions are relative to the center of this particular panel and mount.
+Each framing cell was run once.

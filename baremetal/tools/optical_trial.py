@@ -105,6 +105,15 @@ def verify(info, case, symbols, budget_ms, expected_digest):
         ):
             raise ValueError('Unexpected public result or application route')
         outcome = 'verified'
+    if any(
+        type(info.get(k)) is not int or not low <= info[k] <= high
+        for k, low, high in (
+            ('exposure_lines', 1, 1352),
+            ('gain_code', 128, 99614),
+            ('ae_mean_q8', 0, 255 * 256),
+        )
+    ):
+        raise ValueError('Invalid exposure snapshot')
     return dict(
         outcome=outcome,
         app_ms=ms,
@@ -112,8 +121,12 @@ def verify(info, case, symbols, budget_ms, expected_digest):
         attempts=frames,
         hits=hits,
         distinct=distinct,
+        seen_mask=mask,
         progress=progress,
         lcd_paints=paints,
         span_ms=span,
         attempts_s=round(1000 * (frames - 1) / span, 2) if span else None,
+        exposure_lines=info['exposure_lines'],
+        gain_code=info['gain_code'],
+        ae_mean_q8=info['ae_mean_q8'],
     )

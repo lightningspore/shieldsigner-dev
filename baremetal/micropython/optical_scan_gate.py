@@ -31,6 +31,7 @@ class ScanBudgetExpired(Exception):
 
 
 if check:
+    import camera
     from seedsigner_port.decode_qr import DecodeQR
 
     extract = DecodeQR.extract_qr_data
@@ -52,18 +53,22 @@ if check:
 
 
 def timed_add(image):
-    global frames, first, last, paints
+    global frames, first, last, paints, final_meter
     last = time.ticks_ms()
     if not frames:
         first = last
     frames += 1
     result = original_add(image)
-    if view.decoder.is_complete:
+    complete = view.decoder.is_complete
+    if complete or (check and ((time.ticks_ms() - t) & 0xFFFFFFFF) >= budget_ms):
         paints = ui.scan_state()['frames']
-    elif check and ((time.ticks_ms() - t) & 0xFFFFFFFF) >= budget_ms:
-        # Stop at a frame boundary so the normal camera and LCD cleanup runs.
-        paints = ui.scan_state()['frames']
-        raise ScanBudgetExpired()
+        if check:
+            # The timing and exposure snapshot disappears during preview teardown.
+            final_meter = camera.meter()
+            assert final_meter['frame'] == frames
+        if not complete:
+            # Stop at a frame boundary so the normal camera and LCD cleanup runs.
+            raise ScanBudgetExpired()
     return result
 
 
@@ -131,6 +136,9 @@ if check:
         first_hit_ms=first_hit,
         seen=seen,
         progress=100 if dec.is_complete else dec.get_percent_complete(),
+        exposure_lines=final_meter['exposure_lines'],
+        gain_code=final_meter['gain_code'],
+        ae_mean_q8=final_meter['ae_mean_q8'],
     )
 if not expired and dec.is_psbt:
     p = dec.get_psbt()

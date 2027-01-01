@@ -26,6 +26,9 @@ class TrialTest(unittest.TestCase):
             first_hit_ms=300,
             seen=0xFFF,
             progress=100,
+            exposure_lines=408,
+            gain_code=167,
+            ae_mean_q8=7900,
             psbt_sha256=self.digest,
             inputs=1,
             outputs=2,
@@ -87,6 +90,9 @@ class TrialTest(unittest.TestCase):
             dict(paints=38),
             dict(view='WrongView'),
             dict(inputs=2),
+            dict(gain_code=0),
+            dict(exposure_lines=1353),
+            dict(ae_mean_q8=None),
             dict(psbt_sha256=self.digest[:16]),
         ):
             with self.assertRaises(ValueError):

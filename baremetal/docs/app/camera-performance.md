@@ -809,3 +809,44 @@ the ready marker each produced KeyboardInterrupt, closed preview status
 means these delays do not establish the exact instruction interrupted.
 Immediately afterward the 20-opening address gate passed, with median
 ready time 225188 µs and two interleaved stills in 4.99 and 5.05 seconds.
+
+## Aiming in deep shade
+
+On 2027-01-01 the full Pico ran RAM image
+`fcecb3d8ca8d3cd1bf5fa7ad93210f3141511d4fddba378a3c2639f6c95d7155`.
+Rebuilding gave the same unwrapped `hello.bin` SHA-256
+`75a1fc8e2e379fc25cced1e4571377ed5a59f81393dee2296f05bd23033e40eb`.
+The download wrapper changed at the timestamp and trailer.
+
+At 64× gain or higher, a complete miss now buys two attempts at reduced
+resolution before another full search. A frame gap, decoder error, gain
+recovery or teardown cancels this search budget. An ordinary success
+still starts the existing tracking budget. General `qr.decode` calls
+keep full fallback. A host stub checked 194 live-reader decisions.
+
+With the panel black the steady rate rose from 7.58 to 14.82 attempts/s.
+After 12 warmup frames, 24 of 72 attempts took over 50 ms. The camera
+made no detections on black or on the address at gray 12.
+
+| Public target | Panel gray | Matches/attempts | First match (ms) | Steady attempts/s |
+| --- | ---: | ---: | ---: | ---: |
+| Blank | 0 | 0/84 | — | 14.82 |
+| Address | 12 | 0/84 | — | 16.08 |
+| Address | 14 | 38/84 | 760 | 18.05 |
+| Address | 16 | 68/84 | 451 | 29.99 |
+| SeedQR | 13 | 33/100 | 1225 | 13.69 |
+| SeedQR | 14 | 134/160 | 494 | 17.37 |
+| Animated UR, 5 symbols/s | 24 | 73/96 | 357 | 24.75 |
+| Animated UR, 5 symbols/s | 40 | 90/96 | 356 | 30.01 |
+| Animated UR, 5 symbols/s | 255 | 88/96 | 240 | 29.77 |
+
+Alternating the address and a black screen every 1.8 seconds produced
+gaps between matches of 1901 ms twice at gray 24 and 1942–1975 ms three
+times at 255. The gaps include the black interval and sampling on both
+sides. The panel and sensor clocks were independent. Reversing animated
+UR polarity every 1.5 seconds gave 111/128 matches.
+
+All seven application checks passed. The address at 255 took 559 ms and
+SeedQR at 14 took 987 ms. Animated UR at 5 symbols/s took 4252, 4235 and
+4213 ms at 255, 64 and 20 respectively. It took 2102 ms at 255 with
+10 symbols/s and 2736 ms at 24 with 8 symbols/s.

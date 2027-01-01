@@ -182,6 +182,9 @@ The Pico's live NV12 path uses `qr.decode_preview`. A success permits
 fast-only reads on the next two consecutive preview frames. A third
 consecutive miss gets the full-resolution fallback, as do startup, frame
 gaps and non-camera inputs. `qr.decode` retains unconditional fallback.
+At 64× gain or higher, even a complete miss allows two reduced attempts
+on consecutive frames. This [improves aiming in deep shade](camera-performance.md#aiming-in-deep-shade).
+A drop below 64× cancels that miss budget.
 If a native fallback was needed, fast attempts follow its location at
 full resolution, including inverted targets. See the [tracking tests](camera-performance.md#tracking-dense-qr-symbols).
 At 48× sensor gain and above, a miss in the ordinary reduced reader

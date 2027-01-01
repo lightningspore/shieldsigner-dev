@@ -8,10 +8,12 @@ extern int bm_qr_decode(const unsigned char *, unsigned, unsigned, unsigned char
 extern int bm_camera_setting(int,int);
 extern int bm_camera_preview(unsigned int);
 static unsigned previous, budget;
+static bool searching;
 static PreviewHint hint;
 
 void bm_qr_preview_reset(void) {
     previous = budget = 0;
+    searching = false;
     hint = (PreviewHint){0};
 }
 
@@ -23,7 +25,7 @@ static mp_obj_t read_luma(mp_obj_t pixels,mp_obj_t width_obj,mp_obj_t height_obj
     unsigned char output[8192];
     // A transition can splice two animated symbols. After a successful
     // read, give up to two successive fresh frames a fast-only attempt.
-    // Always allow the full reader at startup, on gaps and persistent misses.
+    // Always allow the full reader at startup, on gaps and every third miss.
     unsigned frame=0;
 #if BM_FULL_PICO_LCD
     if(preview && image.buf==BM_CAMERA_BUFFER && width==640 && height==480)
@@ -33,12 +35,27 @@ static mp_obj_t read_luma(mp_obj_t pixels,mp_obj_t width_obj,mp_obj_t height_obj
     // Only the full Pico's live camera has a gain record for this frame.
     // The SC3336 gain code is Q7. Use spatial averaging at 16x and above.
     int gain = frame ? bm_camera_setting(3, -1) : 0;
+    // In deep shade, repeated full-frame misses make the viewfinder
+    // sluggish. Search every frame at reduced resolution and at least
+    // every third frame at full resolution. Cancel on a gain recovery.
+    bool very_dark = gain >= 64 * 128;
+    if (searching && !very_dark) bm_qr_preview_reset();
     int count = bm_qr_decode(image.buf, width, height, output, sizeof(output),
         frame && budget, gain > 0 ? (unsigned)gain : 0, frame ? &hint : NULL);
-    if(frame){
-        previous=frame;
-        if(count>0){budget=2;bm_camera_preview(5);}
-        else if (budget && !--budget) bm_qr_preview_reset();
+    if (frame) {
+        previous = frame;
+        if (count > 0) {
+            budget = 2;
+            searching = false;
+            bm_camera_preview(5);
+        } else if (count < 0) {
+            bm_qr_preview_reset();
+        } else if (budget) {
+            if (--budget == 0) bm_qr_preview_reset();
+        } else if (very_dark) {
+            budget = 2;
+            searching = true;
+        }
     }
     if(count<0)mp_raise_OSError(MP_EIO);
     if(count==0)return mp_const_none;

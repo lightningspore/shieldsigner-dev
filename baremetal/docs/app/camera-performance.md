@@ -442,3 +442,95 @@ above with `baremetal/micropython/camera_open_gate.py` and allow 60 seconds.
 Each `@@OPEN` row gives first ISP, ready and their difference in µs, then
 elapsed ms through first decode and second fetch. `@@STILL` is in µs.
 The gate checks the expected address digest and reports no frame contents.
+
+## Tracking dense QR symbols
+
+### Paired reader measurements
+
+A temporary RAM build
+`43e4b94c1f31410a990b93e2fdb04e025feed414390e3eeaad6816d9c0244188`
+ran 17 alternatives on each of 26 frames per scene after six warmup
+fetches. The order rotated by one per frame. Each match had to belong to
+the public fixture and agree with all other matches on that frame. All
+3978 attempts completed. Only counts and elapsed times were saved. This
+comparison holds the input pixels constant across readers. It does not
+measure live FPS or guarantee that all animation fragments were sampled.
+
+Values are matches / mean milliseconds per attempt, including preparation
+and scratch clearing. UR is the 5 symbols/s animated PSBT. UR24 fixed
+used 1224 lines and gain 4100. Other cases used auto exposure. Blank
+used equal gray values of zero.
+
+| Reader | UR24 fixed | UR24 | UR20 | UR32 | UR40 | Address 14 | Address 16 | Seed 16 | Blank |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Point | 0/29 | 0/28 | 0/29 | 23/16 | 26/14 | 0/20 | 8/23 | 20/18 | 0/13 |
+| 2×2 mean | 6/28 | 0/31 | 4/29 | 23/20 | 26/19 | 1/24 | 24/19 | 26/18 | 0/15 |
+| Native fast | 21/48 | 24/43 | 24/48 | 23/38 | 25/31 | 0/38 | 0/46 | 0/48 | 0/44 |
+| Native full | 21/56 | 24/47 | 24/53 | 23/43 | 26/34 | 0/71 | 0/79 | 0/85 | 0/79 |
+| Horizontal pair | 5/27 | 0/29 | 0/30 | 23/18 | 26/17 | 1/24 | 18/20 | 26/18 | 0/15 |
+| Vertical pair | 17/27 | 0/34 | 0/35 | 23/24 | 26/23 | 0/29 | 19/26 | 24/25 | 0/21 |
+| Off-diagonal pair | 13/29 | 0/34 | 6/32 | 23/24 | 26/22 | 0/28 | 23/24 | 24/24 | 0/21 |
+| Middle two | 11/29 | 0/34 | 4/32 | 23/23 | 26/22 | 0/28 | 23/23 | 26/22 | 0/19 |
+| Global histogram | 0/21 | 0/21 | 0/20 | 6/26 | 19/20 | 0/12 | 0/12 | 0/12 | 0/12 |
+| Contrast ×2 around 72 | 0/31 | 0/31 | 0/32 | 23/21 | 25/20 | 4/29 | 24/20 | 26/19 | 0/16 |
+| Unsharp | 14/30 | 0/37 | 15/30 | 23/26 | 26/24 | 0/25 | 3/32 | 11/29 | 0/21 |
+| Four-neighbor blur | 0/33 | 0/34 | 0/33 | 23/23 | 26/22 | 0/27 | 23/22 | 26/21 | 0/16 |
+| Horizontal blur | 0/32 | 0/32 | 0/33 | 23/22 | 26/21 | 0/26 | 19/23 | 26/20 | 0/15 |
+| Vertical blur | 1/33 | 0/33 | 0/33 | 23/23 | 26/22 | 0/27 | 24/22 | 26/21 | 0/16 |
+| Local 11 | 18/25 | 11/25 | 5/26 | 22/24 | 24/23 | 0/17 | 0/17 | 0/18 | 0/18 |
+| Local 19 | 15/28 | 1/34 | 22/24 | 22/24 | 25/23 | 10/26 | 23/23 | 23/23 | 0/18 |
+| Local 29 | 0/34 | 0/34 | 0/35 | 23/23 | 25/23 | 7/30 | 23/24 | 26/22 | 0/18 |
+
+Native uses 640×480. The remaining readers use 320×240. The contrast,
+filter, global and local variants start with the 2×2 mean. For local
+thresholds, mark a pixel black if its luma plus two is below the mean of
+a centered square clipped to the image. Fast passes disable harder search,
+inversion and downscaling. The native full pass enables the regular fallback.
+No trial-only module entry points ship with the application.
+
+A single preprocessing choice loses useful reads. Native resolution handled
+the dense UR at 24, yet missed every address at 16 where averaging recovered
+24. Local 19 recovered 10 matches at 14 where the native and ordinary
+reduced readers together found only one. A global threshold performed
+poorly even at 32. Keep the cheap first pass, then use the last successful
+strategy to guide repeated attempts.
+
+### Following a full-resolution read
+
+The live reader uses the corners of a successful native fallback to choose
+a rectangle for its next two fast attempts. Each new success recenters
+the window and replenishes the two attempts. Include 10% padding on each
+side based on the longer span, at least 24 pixels. Clamp to the frame and
+round outward to 8-pixel boundaries. Preserve inversion by complementing
+the copied pixels when the full reader recognized an inverted code.
+No previous frame or decoded bytes are needed. A gap, two misses or a
+new session clears the hint. The third attempt after two consecutive
+misses searches the whole image. Generic callers still get the full reader.
+
+At gray 24 the first prototype with 1/6 padding (`cb2f63fb`) matched
+130/132. Median successful decode was 28 ms, compared with 69 ms in the
+earlier 44/132 run. Lighting phase matters. With the smaller window and
+startup changes (`018b1667dbfb70dde93827a2788367a2833c5c2402bb185c92cf0aea67580c9a`),
+two 100-frame runs matched 69 and 84, at 19.77 and 20.88 tail attempts/s.
+The fixed 1224/4100 case matched 87/100 versus the earlier 33/72 at
+similar attempt rates. Fresh captures are independent observations.
+
+Moving a gray 24 UR target between horizontal offsets −200 and −56 every
+1.5 s gave 88/125 verified reads. A scale 7 bright UR alternating between
+−210 and −30 gave 108/125. Inserting a blank interval between positions
+gave 51/125 at gray 24, including the blank intervals. White modules on
+black at scale 10 gave 101/125. Alternating normal and inverted every 1.5 s
+gave 99/125. These are jumps on a panel, separate from hand motion or
+optical blur. Run `mise run baremetal:qr:luma` for the Thumb pixel checks
+including normal and inverted crops, boundary guards and invalid windows.
+
+The app reconstructed the public PSBT and reached seed selection in all
+four tests below. The attempt column includes the graphical interface.
+At gray 24 with five symbols/s the end-to-end time stayed near 4.2 s.
+
+| Light | Symbols/s | Attempts/s | Total ms |
+| ---: | ---: | ---: | ---: |
+| 24 | 5 | 14.96 | 4240 |
+| 20 | 5 | 13.30 | 4251 |
+| 24 | 8 | 14.08 | 2528 |
+| 255 | 10 | 21.13 | 1881 |

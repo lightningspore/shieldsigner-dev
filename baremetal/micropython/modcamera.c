@@ -7,6 +7,11 @@ extern int bm_camera_capture(void);
 extern int bm_camera_setting(int,int);
 extern int bm_camera_timing(unsigned int);
 extern int bm_camera_preview(unsigned int);
+#if BM_NATIVE_UI && BM_FULL_PICO_LCD
+extern void bm_qr_preview_reset(void);
+#else
+static inline void bm_qr_preview_reset(void) {}
+#endif
 #if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
 extern int bm_camera_meter(unsigned);
 static mp_obj_t camera_meter(void) {
@@ -68,16 +73,17 @@ static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *k
     }
     int status = bm_camera_preview_start(color, enable_color, lines, gain);
     if (status < 0) mp_raise_OSError(MP_EIO);
+    bm_qr_preview_reset();
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(camera_start_preview_obj, 0, camera_start_preview);
 #else
-static mp_obj_t camera_start_preview(void){if(bm_camera_preview(0)<0)mp_raise_OSError(MP_EIO);return mp_const_none;}
+static mp_obj_t camera_start_preview(void){if(bm_camera_preview(0)<0)mp_raise_OSError(MP_EIO);bm_qr_preview_reset();return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_start_preview_obj,camera_start_preview);
 #endif
 static mp_obj_t camera_next_preview(void){int status=bm_camera_preview(1);if(status==-2)mp_raise_type(&mp_type_KeyboardInterrupt);if(status<0)mp_raise_OSError(MP_EIO);return mp_obj_new_memoryview('B',640*480*3/2,BM_CAMERA_BUFFER);}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_next_preview_obj,camera_next_preview);
-static mp_obj_t camera_stop_preview(void){bm_camera_preview(2);return mp_const_none;}
+static mp_obj_t camera_stop_preview(void){bm_camera_preview(2);bm_qr_preview_reset();return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_stop_preview_obj,camera_stop_preview);
 static mp_obj_t camera_preview_status(void){mp_obj_t a[]={mp_obj_new_bool(bm_camera_preview(3)),mp_obj_new_int(bm_camera_preview(4))};return mp_obj_new_tuple(2,a);}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_preview_status_obj,camera_preview_status);

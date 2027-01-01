@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+
+// In 640x480 output coordinates. A zero width disables tracking.
+typedef struct {
+    unsigned x, y, width, height, inverted;
+} PreviewWindow;
+
+#ifdef __cplusplus
 #include <cstdint>
 #include <cstring>
 
@@ -14,6 +21,25 @@ inline uint64_t load_pair(const uint8_t* src) {
     std::memcpy(&value, src, 8);
 #endif
     return value;
+}
+
+// Pack only complete, aligned DMA transactions. The caller provides
+// a word-aligned scratch area large enough for a whole luma plane.
+inline bool crop(const uint8_t* image, uint8_t* dst, PreviewWindow window) {
+    const auto [x, y, w, h, inverted] = window;
+    if (x >= 640 || y >= 480 || w < 40 || h < 40 || w > 640-x || h > 480-y
+        || ((x | w | reinterpret_cast<uintptr_t>(image) | reinterpret_cast<uintptr_t>(dst)) & 7))
+        return false;
+    const uint64_t mask = inverted ? UINT64_MAX : 0;
+    for (unsigned row = 0; row < h; ++row) {
+        const auto* src = image + (y + row) * 640 + x;
+        for (unsigned i = 0; i < w; i += 8) {
+            const uint64_t pixels = load_pair(src + i) ^ mask;
+            std::memcpy(__builtin_assume_aligned(dst + i, 8), &pixels, 8);
+        }
+        dst += w;
+    }
+    return true;
 }
 
 // Reduce packed 640x480 luma to a separate, word-aligned 320x240 image.
@@ -72,3 +98,4 @@ inline void reduce(const uint8_t* image, uint8_t* data, bool bin2) {
     }
 }
 } // namespace preview_luma
+#endif

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""Execute the real Thumb luma reducer in Unicorn and check every output pixel."""
+"""Execute the Thumb preview reductions and native crops, checking every pixel."""
 
 import json
 import random
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -27,8 +28,11 @@ def compile_reducer(folder):
     compiler = ROOT / '.tools' / config['directory'] / 'bin/arm-none-eabi-g++'
     entry = folder / 'entry.cpp'
     entry.write_text('''#include "preview_luma.h"
-extern "C" void check(const uint8_t* src, uint8_t* dst, unsigned bin2) {
-    preview_luma::reduce(src, dst, bin2);
+extern "C" bool check(const uint8_t* src, uint8_t* dst, unsigned operation) {
+    if (operation > 1)
+        return preview_luma::crop(src, dst, *reinterpret_cast<PreviewWindow*>(operation));
+    preview_luma::reduce(src, dst, operation);
+    return true;
 }
 ''')
     elf = folder / 'entry.elf'
@@ -74,33 +78,78 @@ def main():
     arm.mem_map(address, 0x10000)
     arm.mem_write(address, code)
     arm.mem_map(SRC, 0x4C000, UC_PROT_READ)
-    arm.mem_map(DST, 0x14000)
+    arm.mem_map(DST, 0x4C000)
     arm.mem_map(STACK, 0x10000)
     rng = random.Random(0x3336)
     cases = 0
     guard = b'\xa5' * 16
+
+    def execute(source, dest, operation):
+        for reg, value in (
+            (UC_ARM_REG_R0, source),
+            (UC_ARM_REG_R1, dest),
+            (UC_ARM_REG_R2, operation),
+            (UC_ARM_REG_LR, END | 1),
+            (UC_ARM_REG_SP, STACK + 0x10000),
+        ):
+            arm.reg_write(reg, value)
+        arm.emu_start(entry, END, timeout=5000000, count=6000000)
+        if arm.reg_read(UC_ARM_REG_PC) != END:
+            raise AssertionError('Thumb routine did not return')
+        return arm.reg_read(UC_ARM_REG_R0)
+
     for image in [bytes(307200), b'\xff' * 307200, bytes(range(256)) * 1200, rng.randbytes(307200)]:
         for bin2 in (False, True):
             result = expected(image, bin2)
             for offset in (0, 1, 4):
                 arm.mem_write(SRC + offset, image)
                 arm.mem_write(DST, guard + bytes(76800) + guard)
-                for reg, value in (
-                    (UC_ARM_REG_R0, SRC + offset),
-                    (UC_ARM_REG_R1, DST + 16),
-                    (UC_ARM_REG_R2, int(bin2)),
-                    (UC_ARM_REG_LR, END | 1),
-                    (UC_ARM_REG_SP, STACK + 0x10000),
-                ):
-                    arm.reg_write(reg, value)
-                arm.emu_start(entry, END, timeout=5000000, count=6000000)
                 if (
-                    arm.reg_read(UC_ARM_REG_PC) != END
+                    execute(SRC + offset, DST + 16, int(bin2)) != 1
                     or arm.mem_read(DST, 76832) != guard + result + guard
                 ):
                     raise AssertionError((cases, offset, bin2))
                 cases += 1
     print('PASS', cases, 'Thumb reductions,', cases * 76800, 'pixels and destination guards')
+
+    image = rng.randbytes(640 * 480)
+    arm.mem_write(SRC, image)
+    windows = [(0, 0, 640, 480), (600, 440, 40, 40), (0, 0, 40, 40)]
+    for _ in range(32):
+        x, y = rng.randrange(0, 601, 8), rng.randrange(441)
+        windows.append((x, y, rng.randrange(40, 641 - x, 8), rng.randrange(40, 481 - y)))
+    for x, y, w, h in windows:
+        raw = b''.join(image[i : i + w] for i in range(640 * y + x, 640 * (y + h) + x, 640))
+        for inverted in (0, 1):
+            arm.mem_write(STACK, struct.pack('<5I', x, y, w, h, inverted))
+            arm.mem_write(DST, guard + bytes(w * h) + guard)
+            result = raw.translate(bytes(reversed(range(256)))) if inverted else raw
+            if (
+                execute(SRC, DST + 16, STACK) != 1
+                or arm.mem_read(DST, w * h + 32) != guard + result + guard
+            ):
+                raise AssertionError((x, y, w, h, inverted))
+    invalid = [
+        (0, 0, 0, 0),
+        (0, 0, 32, 40),
+        (0, 0, 40, 39),
+        (1, 0, 40, 40),
+        (0, 0, 41, 40),
+        (608, 440, 40, 40),
+        (600, 441, 40, 40),
+        (0xFFFFFFF8, 0, 40, 40),
+        (8, 0, 0xFFFFFFF8, 40),
+    ]
+    untouched = guard * (640 * 480 // 16 + 2)
+    arm.mem_write(DST, untouched)
+    for rect in invalid:
+        arm.mem_write(STACK, struct.pack('<5I', *rect, 0))
+        if execute(SRC, DST + 16, STACK) or arm.mem_read(DST, len(untouched)) != untouched:
+            raise AssertionError(rect)
+    arm.mem_write(STACK, struct.pack('<5I', 0, 0, 40, 40, 0))
+    if execute(SRC + 1, DST + 16, STACK) or execute(SRC, DST + 20, STACK):
+        raise AssertionError('Unaligned crop accepted')
+    print('PASS', 2 * len(windows), 'Thumb crops,', len(invalid) + 2, 'rejected inputs')
 
 
 if __name__ == '__main__':

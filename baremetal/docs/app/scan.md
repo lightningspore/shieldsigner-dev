@@ -182,6 +182,8 @@ The Pico's live NV12 path uses `qr.decode_preview`. A success permits
 fast-only reads on the next two consecutive preview frames. A third
 consecutive miss gets the full-resolution fallback, as do startup, frame
 gaps and non-camera inputs. `qr.decode` retains unconditional fallback.
+If a native fallback was needed, fast attempts follow its location at
+full resolution, including inverted targets. See the [tracking tests](camera-performance.md#tracking-dense-qr-symbols).
 This avoids spending ~100 ms retrying a torn QR during a symbol change.
 Two runs with the 5 fps fixture produced 293/300 hits in 10.923 seconds
 (27.46 attempts/s, 26.82 successful reads/s including repeats). Individual

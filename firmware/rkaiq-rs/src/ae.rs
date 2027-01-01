@@ -51,6 +51,27 @@ fn corrected(value: u16, gain: i16, black: i16) -> i32 {
     (value as i32 * gain as i32) / 256 - black as i32
 }
 fn luma(red: i32, green: i32, blue: i32, range: LumaRange) -> u16 {
+    // Full-range AE uses 225 cells per preview. On the soft-float Pico
+    // doing two software FMAs for every cell dominates grid correction.
+    // For |channel| <= 1024, the three f32 coefficient errors together
+    // contribute <= 3 * 1024 * 2^-24. Each intermediate has magnitude
+    // below 2048, so the product and two FMAs add <= 3 * 2^-14.
+    // The total is < 0.001. Only exact decimal half-steps can round
+    // differently. Evaluate those with the original instruction order.
+    if matches!(range, LumaRange::Full)
+        && (-1024..=1024).contains(&red)
+        && (-1024..=1024).contains(&green)
+        && (-1024..=1024).contains(&blue)
+    {
+        let milli = (299 * red + 587 * green + 114 * blue).clamp(0, 255000) as u32;
+        if milli % 1000 != 500 {
+            return ((milli + 500) / 1000) as u16;
+        }
+    }
+    luma_reference(red, green, blue, range)
+}
+
+fn luma_reference(red: i32, green: i32, blue: i32, range: LumaRange) -> u16 {
     let (r, g, b, offset) = match range {
         LumaRange::Full => (0.299f32, 0.587f32, 0.114f32, 0.),
         LumaRange::Limited => (0.25, 0.5, 0.1094, 16.),
@@ -157,6 +178,36 @@ fn correct_grid(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn full_range_matches_fused_rounding_at_boundaries() {
+        for red in [-1025, -1024, -500, -1, 0, 1, 127, 255, 1024, 1025] {
+            for green in -1024..=1024 {
+                for blue in [-1025, -1024, -1, 0, 1, 254, 255, 1024, 1025] {
+                    assert_eq!(
+                        luma(red, green, blue, LumaRange::Full),
+                        luma_reference(red, green, blue, LumaRange::Full),
+                        "{red} {green} {blue}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn full_range_exhaustive_rgb8() {
+        for red in 0..=255 {
+            for green in 0..=255 {
+                for blue in 0..=255 {
+                    assert_eq!(
+                        luma(red, green, blue, LumaRange::Full),
+                        luma_reference(red, green, blue, LumaRange::Full),
+                        "{red} {green} {blue}"
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn zero_weights_fail_atomically_except_rgb_only() {
         let unity = Bls {

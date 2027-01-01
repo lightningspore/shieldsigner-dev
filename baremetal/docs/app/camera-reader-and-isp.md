@@ -430,3 +430,42 @@ The attempt rate covers the interval between first and last attempts.
 | 24 | 15 | 19.60 | 2604 |
 | 255 | 15 | 28.33 | 1605 |
 | 255 | 20 | 26.51 | 1382 |
+
+## Full-range exposure grid
+
+The calibrated exposure translator corrects 225 cells per preview.
+For full-range luma with signed channel magnitudes up to 1024, Rust now
+evaluates the decimal weights as integers in thousandths. The bound in
+[ae.rs](../../../firmware/rkaiq-rs/src/ae.rs) limits the difference from
+the original fused calculation to less than one thousandth. Exact
+half-integers still use the fused calculation in its original order.
+Large channels and limited range retain the original path too. This
+leaves the exposure decision, histogram and sensor policy unchanged.
+
+`mise run camera:rust:test` now compares every 8-bit RGB combination
+(16777216) and a signed boundary set to the previous calculation. The
+9050 ARM numerical cases also passed. `mise run camera:rust:ae-grid` and
+`mise run camera:rust:ae-big-grid` reported zero differences over 1000
+cases each against the original instructions with the modeled roundf
+call. They include complete output records and weighted means.
+
+Use [camera_light.py](../../tools/camera_light.py) with `--count 110
+--meter`. Discard the first ten frames and take the median feedback time.
+The first two images used identical camera and display settings. The
+sensor exposure and symbol phase can vary across live sessions.
+
+| Fixture | Gray | Previous µs | Integer grid µs |
+| --- | ---: | ---: | ---: |
+| Address | 255 | 1546 | 1142 |
+| UR at 20 symbols/s | 255 | 1558 | 1391.5 |
+| UR at 15 symbols/s | 24 | 1316.5 | 966.5 |
+| UR at 5 symbols/s | 20 | 1092 | 955.5 |
+
+Image `5e0dbbe37233edcb7643c9ff9277349e94022616fd6a479c0c842c7e67039e26`
+passed all 20 openings, two still captures, manual controls, meter,
+flicker, color, Bayer profiles, preview and QR. The bright address
+gave 110/110 at 30.00 attempts/s on both images. At gray 24 and 15
+symbols/s the matches fell from 91/110 to 41/110, and at 20 and 5
+symbols/s from 47/110 to 25/110. These timings do not establish a
+sensitivity improvement. The app passed all seven cases, including
+UR at 24 at 10, 15 and 20 symbols/s in 2096, 2605 and 3080 ms.

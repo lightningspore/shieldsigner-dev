@@ -296,3 +296,37 @@ With this guard the app checks completed in 507 ms (bright address),
 2388 ms (SeedQR at 16), 11855 ms (15-symbol/s UR at 24) and 1559 ms
 (15-symbol/s UR at 255). The dim UR result is slow despite the measured
 21.99 attempts/s. Track reconstruction time as well as scan cadence.
+
+## Overlapping white balance setup
+
+Temporary RAM image `12c3ede3` timed 12 bright preview openings. The
+median elapsed times below come from the board counter. Probe overhead
+is included. The initial profile parse finished 3982 µs after entry
+while the camera was still waking.
+
+| Stage | Median time from preview start, µs |
+| --- | ---: |
+| Sensor awake | 21027 |
+| Receiver prepared | 26948 |
+| Sensor configuration verified | 50337 |
+| Third RAW frame complete | 152450 |
+| First ISP output verified | 163228 |
+| Start white-balance initialization | 165233 |
+| White-balance session created | 174318 |
+| First feedback result | 177437 |
+| Ready | 177623 |
+
+Constructing the white-balance session took about 9.1 ms. It uses the
+fixed 2304×1296 dimensions and the white-balance calibration only.
+Preview now prepares it alongside the JSON while the sensor wakes.
+The temporary boxed calibration moves into the feedback session and
+is dropped on an error. Live HTS, measured frame period, AE overrides,
+statistics consumption and the three-frame startup stay in order.
+
+Image `30181fbb3508a985d67d5ec4416122f34dbcba2cde478f9da3ee5a6ce2f5dce8`
+gave 163080.5 µs first ISP, 168404.5 µs ready (168154–168633), 179 ms
+to a verified address and 263.5 ms to fetch the second frame, all
+medians over 20 openings. Ready time fell 25.2% from the first Rust
+reader's 225047 µs. The 20 payload and heap checks, two interleaved
+stills, meter, all Bayer presets, manual control, flicker, color,
+persistent preview and generic QR gates passed.

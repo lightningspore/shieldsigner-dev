@@ -1,12 +1,34 @@
 // SPDX-License-Identifier: MIT
 //! Exercise the existing calibrated sessions against real DUT ISP statistics.
 //! Bounded feedback diagnostic; normal AWB time-share measurements; full Phase8 gate still separate.
+#[cfg(feature = "full-pico-lcd")]
+extern crate alloc;
 use core::fmt::Write;
 use shieldsigner_rkaiq as iq;
 const PROFILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/feedback.json"));
-pub fn load_profile() -> Result<serde_json::Value, &'static str> {
+fn load_profile() -> Result<serde_json::Value, &'static str> {
     serde_json::from_slice(PROFILE).map_err(|_| "profile-json")
 }
+
+fn white_balance(profile: &serde_json::Value) -> Result<iq::awb_session::Session, &'static str> {
+    let wb = profile
+        .pointer("/main_scene/0/sub_scene/0/scene_isp32/wb_v32")
+        .ok_or("awb-profile-path")?;
+    iq::awb_session::Session::new(wb, [2304, 1296], 1).map_err(|_| "awb-session")
+}
+
+// The white balance calibration and geometry need neither live statistics
+// nor measured line timing. Keep the large session out of the capture stack.
+#[cfg(feature = "full-pico-lcd")]
+pub type Prepared = alloc::boxed::Box<(serde_json::Value, iq::awb_session::Session)>;
+
+#[cfg(feature = "full-pico-lcd")]
+pub fn prepare_calibration() -> Result<Prepared, &'static str> {
+    let profile = load_profile()?;
+    let awb = white_balance(&profile)?;
+    Ok(alloc::boxed::Box::new((profile, awb)))
+}
+
 const PARAMETERS: &[u8; iq::isp32::PARAMETER_BYTES] =
     include_bytes!("../.tools/isp-initial-parameters.bin");
 const AWB: &[u8; 1204] = include_bytes!("../.tools/isp-awb-sdk.bin");
@@ -95,13 +117,13 @@ impl Feedback {
     ) -> Result<Self, &'static str> {
         let manual = options.manual;
         #[cfg(feature = "full-pico-lcd")]
-        let prepared = options.profile;
+        let prepared = options.prepared.map(|value| *value);
         #[cfg(not(feature = "full-pico-lcd"))]
         let prepared = None;
         #[allow(unused_mut)] // runtime camera settings optionally override the profile's AE target.
-        let mut profile = match prepared {
-            Some(value) => value,
-            None => load_profile()?,
+        let (mut profile, prepared_awb) = match prepared {
+            Some((value, awb)) => (value, Some(awb)),
+            None => (load_profile()?, None),
         };
         #[cfg(feature = "full-pico-lcd")]
         {
@@ -187,10 +209,10 @@ impl Feedback {
                 },
             )
         };
-        let wb = profile
-            .pointer("/main_scene/0/sub_scene/0/scene_isp32/wb_v32")
-            .ok_or("awb-profile-path")?;
-        let awb = iq::awb_session::Session::new(wb, [2304, 1296], 1).map_err(|_| "awb-session")?;
+        let awb = match prepared_awb {
+            Some(awb) => awb,
+            None => white_balance(&profile)?,
+        };
 
         Ok(Self {
             #[cfg(feature = "full-pico-lcd")]

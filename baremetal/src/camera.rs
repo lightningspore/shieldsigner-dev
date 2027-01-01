@@ -220,7 +220,7 @@ fn preview(base: usize) {
 #[derive(Default)]
 pub(crate) struct CaptureOptions {
     #[cfg(feature = "full-pico-lcd")]
-    pub profile: Option<serde_json::Value>,
+    pub prepared: Option<super::isp_3a::Prepared>,
     #[cfg(feature = "full-pico-lcd")]
     pub bayer_nr: Option<super::isp_bayer::Profile>,
     #[cfg(feature = "full-pico-lcd")]
@@ -241,7 +241,7 @@ pub(crate) fn run_with(options: CaptureOptions) {
     if let Err(error) = super::i2c::init_with(|| {
         #[cfg(feature = "full-pico-lcd")]
         if super::camera_preview::active() {
-            options.profile = Some(super::isp_3a::load_profile()?);
+            options.prepared = Some(super::isp_3a::prepare_calibration()?);
         }
         Ok(())
     }) {

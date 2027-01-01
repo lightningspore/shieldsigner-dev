@@ -1,0 +1,8 @@
+case,gray,scale,fps,samples,subsample,bin_2x2,cb,cb_fine_15,cb_fine_17,cb_agree,wrong_outputs
+address,24,13,10,8,0,0,7,8,8,8,0
+address,255,13,10,3,3,3,3,3,3,3,0
+seedqr,24,14,10,8,0,0,8,8,8,8,0
+ur-psbt,24,11,10,20,0,0,12,15,16,15,0
+ur-psbt,32,11,10,16,0,0,7,7,7,7,0
+ur-psbt,40,11,10,16,0,0,6,6,6,6,0
+ur-psbt,48,11,10,16,0,0,2,2,2,2,0

@@ -190,3 +190,6 @@ temporary probe, with the earlier fit rounded for sampling.
 The largest reflection was along the left side of the original target.
 Shading the panel improved the weakest patch substantially. Physical
 position and lighting remain important even with the color fallback.
+
+See [the room-light experiment](camera-glare.md) for same-frame reader
+comparisons, application results and limits of the Cb contrast fallback.

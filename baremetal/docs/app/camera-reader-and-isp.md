@@ -679,3 +679,10 @@ allowed the same target to complete in 1806 ms. A black screen expired
 with zero reads in seven attempts. The next address opened verification
 in 493 ms without a reset. The original unbounded gate remains available
 for paired timing comparisons without per-symbol hashing.
+
+### Reading through a reflection
+
+The [room-light comparison](camera-glare.md) covers matched shutter and
+gain tests, the blue contrast fallback, identical-frame comparisons and
+bounded application trials. The [alignment procedure](optical-sweep.md#measure-alignment-and-reflections)
+measures the weakest part of a target under fixed exposure.

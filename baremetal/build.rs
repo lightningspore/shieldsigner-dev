@@ -1,7 +1,38 @@
 // SPDX-License-Identifier: MIT
+// The runtime feedback sessions consume exactly these three subtrees. Keep
+// the full pinned calibration on the build host and preserve their JSON paths.
+#[cfg(feature = "isp-3a-test")]
+fn camera_profile(root: &std::path::Path) {
+    use serde_json::{json, Value};
+    const SCENE: &str = "/main_scene/0/sub_scene/0/scene_isp32";
+    let source = root.join(".tools/sc3336-iq.json");
+    println!("cargo:rerun-if-changed={}", source.display());
+    let profile: Value = serde_json::from_slice(&std::fs::read(source).unwrap()).unwrap();
+    let scene = profile.pointer(SCENE).expect("missing ISP32 scene");
+    let selected = json!({
+        "sensor_calib": profile["sensor_calib"],
+        "main_scene": [{"sub_scene": [{"scene_isp32": {
+            "ae_calib": scene["ae_calib"],
+            "wb_v32": scene["wb_v32"],
+        }}]}],
+    });
+    let bytes = serde_json::to_vec(&selected).unwrap();
+    // Fail the build on missing inputs or any numeric round-trip change.
+    let check: Value = serde_json::from_slice(&bytes).unwrap();
+    assert!(check["sensor_calib"].is_object());
+    for key in ["ae_calib", "wb_v32"] {
+        assert!(check.pointer(SCENE).unwrap()[key].is_object());
+    }
+    assert!(check == selected, "camera calibration changed while serializing");
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    std::fs::write(out.join("feedback.json"), bytes).unwrap();
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let root = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    #[cfg(feature = "isp-3a-test")]
+    camera_profile(&root);
     let ui = std::env::var_os("CARGO_FEATURE_NATIVE_UI").is_some();
     let script = if ui {"link-ui.ld"} else {"link.ld"};
     println!("cargo:rustc-link-arg=-T{}", root.join(script).display());

@@ -3,7 +3,7 @@
 //! Bounded feedback diagnostic; normal AWB time-share measurements; full Phase8 gate still separate.
 use core::fmt::Write;
 use shieldsigner_rkaiq as iq;
-const PROFILE: &[u8] = include_bytes!("../.tools/sc3336-iq.json");
+const PROFILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/feedback.json"));
 const PARAMETERS: &[u8; iq::isp32::PARAMETER_BYTES] =
     include_bytes!("../.tools/isp-initial-parameters.bin");
 const AWB: &[u8; 1204] = include_bytes!("../.tools/isp-awb-sdk.bin");

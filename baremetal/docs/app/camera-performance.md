@@ -115,3 +115,22 @@ Animated counts were 60/68 and 55/68, step 127/132, low contrast 35/36 and
 SeedQR 28/28. The six application cases passed again. Address took 670 ms
 and dim SeedQR 991 ms. PSBT attempts/s at levels 255 and 64 were 22.00 and
 21.31 at 5 symbols/s, then 17.81 and 20.86 at 10 symbols/s.
+
+## Build-time calibration selection
+
+Image `a4f59cd9fbe16379e199a3d3efe9627bb6ce99c505120031b67c86361ebc8b37`.
+The ARM feedback code was parsing a 432,259-byte file on every open.
+Its only inputs are sensor_calib and the first scene's ae_calib and wb_v32.
+The build script now selects all three subtrees and reparses the compact file
+to check equality. The build tool still verifies the full source hash.
+The 24,136-byte result also passed an independent comparison preserving float
+tokens as strings. The RAM package shrank from 3,461,568 to 3,054,016 bytes.
+Adding a new calibration consumer requires reviewing this selection.
+
+The same 13 runs gave 240 ms median first ISP and 290 ms median ready
+(range 287–308 ms). The bright address first matched at 312 ms. The address
+counts were 36, 36, 36, 35, 35, 35, 0, 0. Animated 68/68 and 55/68, step
+127/132, low contrast 35/36, SeedQR 28/28. All application checks passed.
+Address took 634 ms and dim SeedQR 959 ms. PSBT attempts/s at levels 255
+and 64 were 22.02 and 20.90 at 5 symbols/s, then 20.90 and 20.37 at 10.
+These short trials do not establish a minimum rate.

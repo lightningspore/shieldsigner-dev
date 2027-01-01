@@ -48,6 +48,9 @@ shieldsigner-hash-core = { path = "hash-core", optional = true }
 
 unicode-normalization = { version = "=0.1.22", default-features = false, optional = true }
 
+[build-dependencies]
+serde_json = { version = "1", optional = true }
+
 [profile.release]
 panic = "abort"
 opt-level = "s"

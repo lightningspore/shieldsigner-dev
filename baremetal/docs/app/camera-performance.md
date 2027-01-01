@@ -409,3 +409,36 @@ A separate manual 408-line, gain 144 run held exactly one submission across
 At constant light, 100 animated samples each at 24, 40 and 255 gave 53, 98
 and 83 matches with 21.00, 30.01 and 29.81 attempts/s respectively. The
 animation changes during exposure, so attempt rate and match rate differ.
+
+## First preview frame and repeated openings
+
+The live path already checks ISP and memory-interface completion, error
+status and a change from the DMA fill pattern before marking first ISP.
+Preparing preview then consumes statistics without replacing NV12. Skip
+the second exhaustive count over those same 460800 bytes. Keep the metadata
+writes and barrier for every statistics block, but skip the diagnostic
+dump and word count during Full Pico preview. The calibrated still path
+continues to validate its final output after processing subsequent frames.
+
+With a bright public address, compare these RAM images. Both used the
+same experimental tracking reader, which did not run a crop on first
+frames. Each column reports a median across 20 reopens after the first
+successful QR decode.
+
+| Build | First ISP | Preview ready | First decoded | Second frame |
+| --- | ---: | ---: | ---: | ---: |
+| Before, `cb2f63fb` | 240.23 ms | 287.73 ms | 306 ms | 409 ms |
+| After, `a2c8e733` | 240.22 ms | 258.67 ms | 277 ms | 374 ms |
+
+All 40 first frames matched the fixture. Both runs interleaved two legacy
+still captures, each returning 460800 bytes in 4.98–5.01 seconds. A cold
+run comparing heap size before and after the first QR decode tripped the
+heap assertion. The decoder initializes immutable lookup tables on first
+use. Measure after that warmup. The repeated runs held this baseline after
+every teardown. The separate persistent preview and meter gates passed.
+
+To repeat, display the same address at gray 255, use the USB probe procedure
+above with `baremetal/micropython/camera_open_gate.py` and allow 60 seconds.
+Each `@@OPEN` row gives first ISP, ready and their difference in µs, then
+elapsed ms through first decode and second fetch. `@@STILL` is in µs.
+The gate checks the expected address digest and reports no frame contents.

@@ -152,6 +152,12 @@ unsafe fn statistics(frame: u32, parameters: u32) {
     write_volatile((STATS + MEASUREMENT_OFFSET + 4) as *mut u32, frame);
     write_volatile((STATS + MEASUREMENT_OFFSET + 8) as *mut u32, parameters);
     asm!("dsb sy", options(nostack));
+    // The preview feedback loop parses this same block. Avoid a second
+    // uncached scan just to print diagnostic counters on a quiet console.
+    #[cfg(feature = "full-pico-lcd")]
+    if super::camera_preview::active() {
+        return;
+    }
     let bytes = core::slice::from_raw_parts(STATS as *const u8, BUFFER_BYTES);
     let stats = Statistics::parse(bytes).unwrap();
     let _ = writeln!(
@@ -378,7 +384,7 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
         }
         #[cfg(feature = "runtime-board")]
         {
-            // Distinguish initial processed DMA output from the later32-frame
+            // Distinguish initial processed DMA output from the later 32-frame
             // calibrated acquisition. Neither event establishes app readiness.
             let changed = (0..Y_BYTES * 3 / 2).step_by(4).any(|offset|
                 read_volatile((OUTPUT + offset) as *const u32) != 0xa5a5a5a5);
@@ -414,6 +420,13 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
         fixed_register_audit();
         #[cfg(feature = "isp-3a-test")]
         super::isp_3a::diagnose(STATS, frame_us, options.manual);
+        // Preview preparation consumes statistics only. The first NV12
+        // buffer passed the DMA check above and has not been rewritten.
+        // Still capture processes further frames and needs its final check.
+        #[cfg(feature = "full-pico-lcd")]
+        if super::camera_preview::active() {
+            return;
+        }
         let changed = (0..Y_BYTES * 3 / 2)
             .step_by(4)
             .filter(|offset| read_volatile((OUTPUT + offset) as *const u32) != 0xa5a5a5a5)

@@ -196,15 +196,22 @@ pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool, ar
 // Separable [1, 2, 1] in both directions, rounded once. Use the binned
 // source at the one-pixel border. The largest weighted sum is 4080.
 pub(super) fn smooth(input: &[u8], out: &mut [u8], w: usize) {
-    assert!(w >= 40 && input.len().is_multiple_of(w));
+    assert!(w >= 40 && input.len() >= 3 * w && input.len().is_multiple_of(w));
     out.copy_from_slice(input);
+    // Reuse two adjacent vertical sums for each new output pixel.
     for y in 1..input.len() / w - 1 {
         let line = &input[(y - 1) * w..][..3 * w];
         let dst = &mut out[y * w..][..w];
-        for x in 1..w - 1 {
-            let sum =
-                |j: usize| u16::from(line[j - 1]) + 2 * u16::from(line[j]) + u16::from(line[j + 1]);
-            dst[x] = ((sum(x) + 2 * sum(x + w) + sum(x + 2 * w) + 8) >> 4) as u8;
+        let (a, rest) = line.split_at(w);
+        let (b, c) = rest.split_at(w);
+        let vertical = |i: usize| u16::from(a[i]) + 2 * u16::from(b[i]) + u16::from(c[i]);
+        let mut left = vertical(0);
+        let mut middle = vertical(1);
+        for i in 2..w {
+            let right = vertical(i);
+            dst[i - 1] = ((left + 2 * middle + right + 8) >> 4) as u8;
+            left = middle;
+            middle = right;
         }
     }
 }
@@ -230,10 +237,15 @@ pub(super) fn threshold(input: &[u8], dst: &mut [u8], w: usize, r: usize, bias: 
         add(columns, line);
     }
     for y in 0..h {
-        if y + r < h {
+        if y > r && y + r < h {
+            let entering = &input[(y + r) * w..][..w];
+            let leaving = &input[(y - r - 1) * w..][..w];
+            for ((col, &a), &b) in columns.iter_mut().zip(entering).zip(leaving) {
+                *col = *col - u16::from(b) + u16::from(a);
+            }
+        } else if y + r < h {
             add(columns, y + r);
-        }
-        if y > r {
+        } else if y > r {
             for (col, &value) in columns.iter_mut().zip(&input[(y - r - 1) * w..][..w]) {
                 *col -= value as u16;
             }
@@ -241,21 +253,30 @@ pub(super) fn threshold(input: &[u8], dst: &mut [u8], w: usize, r: usize, bias: 
         let height = ((y + r + 1).min(h) - y.saturating_sub(r)) as u32;
         let src = &input[y * w..][..w];
         let dst = &mut out[y * w..][..w];
-        let mut sum: u32 = columns[..r].iter().map(|&v| v as u32).sum();
-        for x in 0..w {
-            if x + r < w {
-                sum += columns[x + r] as u32;
+        // Only the two edges need a varying area. Across the interior
+        // slide a complete window by subtracting and adding one column.
+        let span = 2 * r + 1;
+        let pixel = |x: usize, width: usize, sum: i32| {
+            let area = height as i32 * width as i32;
+            if (i32::from(src[x]) + i32::from(bias)) * area < sum {
+                0
+            } else {
+                255
             }
-            if x > r {
-                sum -= columns[x - r - 1] as u32;
-            }
-            let width = ((x + r + 1).min(w) - x.saturating_sub(r)) as u32;
-            dst[x] =
-                if (i32::from(src[x]) + i32::from(bias)) * ((height * width) as i32) < sum as i32 {
-                    0
-                } else {
-                    255
-                };
+        };
+        let mut sum: i32 = columns[..r].iter().map(|&v| i32::from(v)).sum();
+        for x in 0..=r {
+            sum += i32::from(columns[x + r]);
+            dst[x] = pixel(x, x + r + 1, sum);
+        }
+        for (i, (&a, &b)) in columns[span..].iter().zip(&*columns).enumerate() {
+            sum += i32::from(a) - i32::from(b);
+            let x = i + r + 1;
+            dst[x] = pixel(x, span, sum);
+        }
+        for x in w - r..w {
+            sum -= i32::from(columns[x - r - 1]);
+            dst[x] = pixel(x, w - x + r, sum);
         }
     }
 }

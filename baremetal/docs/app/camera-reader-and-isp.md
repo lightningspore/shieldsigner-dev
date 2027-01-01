@@ -330,3 +330,48 @@ medians over 20 openings. Ready time fell 25.2% from the first Rust
 reader's 225047 µs. The 20 payload and heap checks, two interleaved
 stills, meter, all Bayer presets, manual control, flicker, color,
 persistent preview and generic QR gates passed.
+
+## Shutter and rolling-sum comparisons
+
+On `30181fbb` we tested the 15-symbol/s public UR at 24. Manual trials
+kept integration lines × requested gain code approximately constant,
+starting from 1224 × 3740. Each test used 68 captures. We reversed
+the order for a second sweep. The 1360-line mode runs near 33.33 ms.
+
+| Lines | Nominal ms | Q7 gain code | Forward matches | Reverse matches |
+| ---: | ---: | ---: | ---: | ---: |
+| Automatic | Variable | Variable | 42 | 33 |
+| 1224 | 30 | 3740 | 34 | 32 |
+| 816 | 20 | 5610 | 33 | 34 |
+| 680 | 16.67 | 6732 | 29 | 33 |
+| 1020 | 25 | 4488 | 32 | 33 |
+| 408 | 10 | 11220 | 30 | 34 |
+| 340 | 8.33 | 13464 | 28 | 14 |
+
+At 20 and 10 symbols/s, starting from 1224 × 4500, the single sweep
+at 1224, 816, 680 and 408 lines produced 22, 13, 2 and 7 matches of
+68. A shorter shutter can reduce mixing while the display changes, but
+increasing gain also amplifies noise and can change the reader path.
+There was no repeatable case for overriding calibrated AE.
+
+The Rust smoother now retains two vertical sums when it moves one
+pixel. The threshold pass updates entering and leaving rows together
+and handles the constant-width interior separately from clipped edges.
+No coefficients or thresholds changed. The independent ARM tests
+passed for the complete and cropped planes.
+
+Image `aef03834770af8175c61725f6fe2cd896ab1bb511b4463ad7ab7220e9cf075a6`
+reduced median preparation and clearing time for two-call confirmed
+UR reads from 9272 to 6105 µs at 20, and from 9247.5 to 6123.5 µs at
+22 compared with `1dc1a92f`. The blank control's single-call local
+misses went from 10312 to 6377 µs, 32 samples in each group. Native
+reader time is excluded. These are different live captures with varying
+tracking regions, so the timings are approximate.
+
+The public UR at 20 gave 49/106 at 24.84 steady attempts/s. At 22 it
+gave 67/106 at 29.87 attempts/s. The bright 15-symbol/s fixture gave
+110/110 at 30.00 attempts/s. Blank gave 0/82. Dim address results varied
+substantially, including 6/106 at 20, despite the unchanged pixel math.
+The app completed the address at 20 in 1638 ms and SeedQR at 16 in
+1051 ms. Animated UR completed in 4899 ms at 20 (5 symbols/s),
+2138 ms at 22 (10), 9976 ms at 24 (15) and 1559 ms at 255 (15).

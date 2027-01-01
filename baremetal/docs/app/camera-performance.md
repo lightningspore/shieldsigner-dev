@@ -686,3 +686,35 @@ In the 192-frame address transition tests, 255 ↔ 40 gave 190 matches
 and 9 extreme samples, and 255 ↔ 16 gave 13 extreme samples. The bright
 plateau recovered to central mean 127 in both runs. These tests used
 the same hold rules and individual period checks described above.
+
+## Very dim targets and false positives
+
+### Threshold sweep
+
+The [threshold sweep CSV](../../evidence/camera-threshold-sweep.csv)
+records 4256 attempts on the same RAM instrumented image `04b7071f`.
+For each scene, six initial fetches preceded 14 captures. On each
+capture, rotate the order of 38 readers. Compare the ordinary 2×2 mean,
+the native reader and 36 locally thresholded mean images. Radii were
+5, 7, 9, 11, 13 and 15. Bias ran from 0 to 5. A pixel is black when
+its value plus bias is strictly below the mean of the clipped square of
+side 2 × radius + 1. Elapsed ms in the CSV is the aggregate across 14
+attempts, including preparation and scratch clearing. The gain and line
+columns bracket the run. Panel level zero represents the blank control.
+
+For radius 9 and zero bias, there were 9/14 address matches at 14,
+14/14 SeedQR matches at 14, 11/14 UR matches at 18, and 13/14 UR matches
+at 20. None of the 38 methods read the address at 12. The 19×19 window
+alone was an encouraging lab result.
+
+### Rejected single-threshold reader
+
+Image `4d3f61e7` tried that one transform in the live path at 32× gain
+and above. One gray 14 SeedQR run stopped because the returned symbol
+failed the expected-digest check. The gate intentionally did not retain
+the returned bytes. The exact cause and reader responsible remain unknown.
+The next 826 frames across SeedQR, address and animated UR stayed within
+the expected sets. A separate diagnostic (`312daa84`) recorded reader type,
+format and polarity across 2560 more frames, giving 1906 matches and 654
+misses. It did not reproduce the mismatch. These repeats cannot clear the
+original failure. Do not rely on a single locally thresholded result.

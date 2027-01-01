@@ -113,3 +113,44 @@ passed the board gate, meter, manual controls, 20 preview reopenings
 (median 224927 µs ready, 240 ms to first address) and both interleaved
 stills. The default app paths passed for the address at 255 (557 ms),
 SeedQR at 24 (987 ms) and the 10-symbol/s UR PSBT at 24 (3416 ms).
+
+## SC3336 control bus
+
+The pinned Linux SDK's `arch/arm/boot/dts/rv1103-luckfox-pico-ipc.dtsi`
+requests 400 kHz for I2C4 with the SC3336 at 0x30. The controller uses
+the RK3399-compatible v1 timing calculation in
+`drivers/i2c/busses/i2c-rk3x.c`. With the existing 24 MHz parent and
+300 ns rise and fall allowances from `drivers/i2c/i2c-core-base.c`,
+round 1300 + 300 ns low and 600 + 300 ns high up to 5 and 3 groups of
+eight clocks. CLKDIV is 0x00020004, giving 375000 Hz. SDA configuration
+3 encodes as 2 in bits 9–8, with both START and STOP encoded as 0.
+The [driver](../../src/i2c.rs) applies the tuning to each START.
+`camera.meter()['sensor_i2c_hz']` reports the divider's nominal rate.
+There was no oscilloscope measurement of the waveform.
+
+The first identification stays at 100 kHz. Only Full Pico preview
+checks ID again at 375 kHz. If setup fails it restores the original
+divider, checks identity and restarts configuration from sensor reset
+once. Live control errors still propagate. The mode table, exposure
+and gain readbacks, 24 MHz sensor MCLK in the receiver, frame timing,
+80 ms control settling, RAW slot checks and still path are unchanged.
+
+| 20 openings, medians | First ISP µs | Ready µs | First address ms | Second fetch ms |
+| --- | ---: | ---: | ---: | ---: |
+| 100 kHz, `0bc121a7` | 206941.5 | 224927 | 240 | 341 |
+| 375 kHz, `3ebbe227` | 163212 | 180551.5 | 191 | 297 |
+
+Image `3ebbe227232c0a0ae4b3848290dbc1dc9f272dbfdd47e45a8d1630e8795162d5`
+reported 375000 in all six meter samples. The 20 bright first reads
+matched, the heap returned to baseline, and stills after openings 6 and
+20 took 4991133 and 4992250 µs. The Bayer, meter, manual, flicker, color,
+persistent preview and native QR gates passed. The app read the address
+at 255 in 509 ms and SeedQR at 24 in 938 ms. UR PSBT completed in 1566 ms
+at 255 and 15 symbols/s and in 2126 ms at 24 and 10 symbols/s. The
+sustained sensor cadence is still about 30 frames/s.
+
+The temporary `e584d832` build forced the fast configuration check to
+fail after the real sensor sequence had succeeded. The retry reset and
+configured the sensor at 100 kHz, reported that divider, and produced
+frames. This checks the software recovery path on a working camera.
+There was no physical bus fault or test of marginal wiring.

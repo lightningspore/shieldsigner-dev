@@ -136,6 +136,30 @@ fn replay() -> Result<(), &'static str> {
     }
     Ok(())
 }
+#[cfg(not(feature = "camera-replay"))]
+fn configure_sensor() -> Result<(), &'static str> {
+    let pattern = cfg!(feature = "camera-pattern");
+    #[cfg(feature = "full-pico-lcd")]
+    if super::camera_preview::active() {
+        super::i2c::set_preview_speed(true);
+        if super::i2c::programmed_hz() == 375_000
+            && super::i2c::read_id(0x30, false, false) == Ok(0xcc41)
+            && sc3336::configure(pattern).is_ok()
+        {
+            return Ok(());
+        }
+        // Before stream-on, retry the whole sequence from sensor reset.
+        // Do not retry individual writes or relax any readback checks.
+        super::i2c::set_preview_speed(false);
+        if super::i2c::programmed_hz() != 100_000
+            || super::i2c::read_id(0x30, false, false) != Ok(0xcc41)
+        {
+            return Err("sensor-retry-id");
+        }
+    }
+    sc3336::configure(pattern)
+}
+
 fn configure_camera() -> Result<(), &'static str> {
     #[cfg(feature = "camera-replay")]
     {
@@ -148,7 +172,7 @@ fn configure_camera() -> Result<(), &'static str> {
         unsafe {
             receiver::configure();
         }
-        sc3336::configure(cfg!(feature = "camera-pattern"))?;
+        configure_sensor()?;
         if cfg!(feature = "isp-3a-test") {
             Ok(())
         } else {

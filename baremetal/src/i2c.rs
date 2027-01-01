@@ -7,6 +7,12 @@ use core::sync::atomic::{AtomicU32, Ordering};
 static EVENTS: AtomicU32 = AtomicU32::new(0);
 static IRQ_COUNT: AtomicU32 = AtomicU32::new(0);
 const BASE: usize = 0xff470000;
+const STANDARD_DIV: u32 = (14 << 16) | 14;
+// The Full Pico IPC device tree requests 400 kHz for I2C4. With xin24m
+// and 300 ns rise/fall allowances, the rk3x v1 minima are 5 low periods
+// and 3 high periods of 8 clocks. Both fields encode periods minus one.
+#[cfg(feature = "full-pico-lcd")]
+const FAST_DIV: u32 = (2 << 16) | 4;
 unsafe fn read(a: usize) -> u32 {
     read_volatile(a as *const u32)
 }
@@ -93,7 +99,7 @@ pub fn init() -> Result<(), &'static str> {
         write(BASE + 0x18, 0);
         write(BASE + 0x1c, 255);
         // SCL = 24MHz / [8*((14+1)+(14+1))] =100kHz.
-        write(BASE + 4, (14 << 16) | 14);
+        write(BASE + 4, STANDARD_DIV);
         asm!("dsb sy", options(nostack));
         let _ = writeln!(
             super::cpu::Console,
@@ -104,6 +110,36 @@ pub fn init() -> Result<(), &'static str> {
         );
         Ok(())
     }
+}
+
+// Called with the bus idle, after identifying the sensor at 100 kHz.
+#[cfg(feature = "full-pico-lcd")]
+pub fn set_preview_speed(fast: bool) {
+    unsafe {
+        write(BASE + 4, if fast { FAST_DIV } else { STANDARD_DIV });
+        asm!("dsb sy", options(nostack));
+    }
+}
+
+#[cfg(feature = "full-pico-lcd")]
+pub fn programmed_hz() -> u32 {
+    match unsafe { read(BASE + 4) } {
+        FAST_DIV => 375_000,
+        STANDARD_DIV => 100_000,
+        _ => 0,
+    }
+}
+
+#[inline]
+fn tuning() -> u32 {
+    #[cfg(feature = "full-pico-lcd")]
+    if programmed_hz() == 375_000 {
+        // rk3x v1 SDA update 3 (encoded 2), START/STOP 1 (encoded 0).
+        // The controller is disabled between transfers. Restore the
+        // tuning bits on every START, including the combined read.
+        return 2 << 8;
+    }
+    0
 }
 
 /// Bounded sensor write: address byte + big-endian16-bit register + one data byte.
@@ -118,7 +154,7 @@ pub fn write_sensor(register: u16, value: u8) -> Result<(), &'static str> {
             | (((register & 255) as u32) << 16)
             | ((value as u32) << 24);
         write(BASE + 0x100, bytes);
-        write(BASE, 1 | 8 | 64);
+        write(BASE, tuning() | 1 | 8 | 64);
         write(BASE + 0x10, 4);
         let result = wait(4);
         stop();
@@ -137,7 +173,7 @@ pub fn read_sensor(register: u16) -> Result<u8, &'static str> {
         write(BASE + 8, (1 << 24) | 0x60);
         let bytes = ((register >> 8) as u32) | (((register & 255) as u32) << 8);
         write(BASE + 12, (3 << 24) | bytes);
-        write(BASE, 1 | 2 | 8 | 32 | 64);
+        write(BASE, tuning() | 1 | 2 | 8 | 32 | 64);
         write(BASE + 0x14, 1);
         let result = wait(8);
         let value = if result.is_ok() {
@@ -216,7 +252,7 @@ pub fn read_id(address: u8, interrupt: bool, missed_interrupt: bool) -> Result<u
         write(BASE + 8, (1 << 24) | ((address as u32) << 1));
         write(BASE + 12, (3 << 24) | 0x0731);
         write(BASE + 0x18, if interrupt { 0x48 } else { 0 });
-        write(BASE, 1 | 2 | 8 | 32 | 64);
+        write(BASE, tuning() | 1 | 2 | 8 | 32 | 64);
         write(BASE + 0x14, 2);
         let result = if interrupt {
             wait_irq(if missed_interrupt { 48000 } else { 2400000 })

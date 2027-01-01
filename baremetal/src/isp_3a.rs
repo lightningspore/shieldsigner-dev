@@ -381,6 +381,7 @@ impl Feedback {
             14 if self.index > 0 => m.isp_us as i32,
             15 => m.feedback_us as i32,
             16 => m.bayer_nr_iso as i32,
+            17 => super::i2c::programmed_hz() as i32,
             _ => -1,
         }
     }

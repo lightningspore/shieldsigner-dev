@@ -16,12 +16,14 @@ def meter_gate():
             assert start['sensor_submissions'] == 0 and start['frame'] == 1
             assert start['raw_wait_us'] is None and start['isp_us'] is None
             assert start['feedback_us'] > 0
+            assert start['sensor_i2c_hz'] in (100000, 375000)
             for number in range(1, 17):
                 camera.next_preview()
                 m = camera.meter()
                 actual = camera.settings()
                 assert m == camera.meter()
                 assert m['frame'] == number and m['manual'] == (lines is not None)
+                assert m['sensor_i2c_hz'] == start['sensor_i2c_hz']
                 assert m['feedback_us'] > 0
                 if number == 1:
                     assert m['raw_wait_us'] is None and m['isp_us'] is None

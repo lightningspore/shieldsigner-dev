@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: MIT
+"""Exercise public ScanView result validation without USB or the UR encoder."""
+
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import optical_trial as trial
+
+
+class TrialTest(unittest.TestCase):
+    def setUp(self):
+        self.digest = trial.digest(b'public')
+        self.info = dict(
+            case='ur-psbt',
+            qr_type='psbt__ur2',
+            view='PSBTSelectSeedView',
+            complete=True,
+            expired=False,
+            ms=1800,
+            attempts=37,
+            paints=12,
+            span_ms=1200,
+            hits=28,
+            first_hit_ms=300,
+            seen=0xFFF,
+            progress=100,
+            psbt_sha256=self.digest,
+            inputs=1,
+            outputs=2,
+        )
+
+    def test_probe(self):
+        text = trial.script('address', [self.digest], 1500)
+        compile(text, 'probe', 'exec')
+        self.assertIn('SCAN_CHECK=(1500, ', text)
+        self.assertIn(self.digest, text)
+        for case, hashes, budget in (
+            ('unknown', [self.digest], 500),
+            ('ur-psbt', [], 500),
+            ('ur-psbt', ['bad'], 500),
+            ('ur-psbt', [self.digest] * 2, 500),
+            ('seedqr', [self.digest, 'b' * 64], 500),
+            ('address', [self.digest], 499),
+            ('address', [self.digest], 60001),
+        ):
+            with self.assertRaises(ValueError):
+                trial.script(case, hashes, budget)
+
+    def test_completion_requires_clean_usb_and_matching_dma(self):
+        serial = (
+            "=== print('@@SCAN_RESULT', info)\r\n"
+            '@@OPTICAL_RESET_BEFORE None\r\n'
+            '@@SCAN_DMA before/after 990 1002\r\n'
+            f'@@SCAN_RESULT {self.info!r}\r\n'
+            '@@CONSOLE_DONE ' + '0' * 24 + '\r\n'
+        )
+        self.assertEqual(trial.read_result(serial), self.info)
+        for bad in (
+            serial.replace('1002', '1001'),
+            serial.replace('None', 'watchdog'),
+            serial.replace('@@CONSOLE_DONE', 'echo'),
+            serial + serial,
+            serial + 'Traceback (most recent call last)',
+        ):
+            with self.assertRaises(ValueError):
+                trial.read_result(bad)
+
+    def check(self, **changes):
+        return trial.verify(dict(self.info, **changes), 'ur-psbt', 24, 1600, self.digest)
+
+    def test_verified(self):
+        result = self.check()
+        self.assertEqual(result['outcome'], 'verified')
+        self.assertEqual(result['attempts_s'], 30)
+        self.assertEqual(result['distinct'], 12)
+        self.assertNotIn(self.digest, str(result))
+        for bad in (
+            dict(attempts=27),
+            dict(span_ms=0),
+            dict(expired=True),
+            dict(ms=200),
+            dict(hits=11),
+            dict(hits=True),
+            dict(seen=1 << 24),
+            dict(paints=38),
+            dict(view='WrongView'),
+            dict(inputs=2),
+            dict(psbt_sha256=self.digest[:16]),
+        ):
+            with self.assertRaises(ValueError):
+                self.check(**bad)
+
+    def test_static(self):
+        for case in ['address', 'seedqr']:
+            view, qr_type, key = trial.CASES[case]
+            info = dict(
+                self.info,
+                case=case,
+                view=view,
+                qr_type=qr_type,
+                attempts=1,
+                hits=1,
+                seen=1,
+                span_ms=0,
+                paints=0,
+                words=12,
+            )
+            info[key] = self.digest
+            result = trial.verify(info, case, 1, 1600, self.digest)
+            self.assertIsNone(result['attempts_s'])
+            with self.assertRaises(ValueError):
+                trial.verify(info, case, 1, 1600, self.digest[:-1] + 'x')
+
+    def test_expiry_is_a_result_only_after_cleanup(self):
+        self.info.update(expired=True, complete=False, view=None, progress=40)
+        self.info.pop('psbt_sha256')
+        self.assertEqual(self.check()['outcome'], 'partial')
+        self.info.update(hits=0, first_hit_ms=0, seen=0, progress=0, qr_type='None')
+        self.assertEqual(self.check()['outcome'], 'no_matches')
+        for changes in (dict(progress=40), dict(view='A'), dict(ms=1550)):
+            with self.assertRaises(ValueError):
+                self.check(**changes)

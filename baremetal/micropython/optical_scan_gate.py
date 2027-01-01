@@ -19,6 +19,36 @@ view = ScanView()
 # Measure first-to-last intervals separately from startup and routing.
 frames = first = last = paints = 0
 original_add = view.decoder.add_image
+# Only the regression suite enables the public deck check and scan budget.
+# Observe extraction before DecodeQR suppresses consecutive duplicate parts.
+check = globals().pop('SCAN_CHECK', None)
+hits = first_hit = seen = 0
+expired = False
+
+
+class ScanBudgetExpired(Exception):
+    pass
+
+
+if check:
+    from seedsigner_port.decode_qr import DecodeQR
+
+    extract = DecodeQR.extract_qr_data
+    budget_ms, expected = check
+    assert 500 <= budget_ms <= 60000 and 1 <= len(expected) <= 32
+
+    def checked_extract(image, is_binary=False):
+        global hits, first_hit, seen
+        data = extract(image, is_binary)
+        if data is not None:
+            digest = hashlib.sha256(data).hexdigest()
+            if digest not in expected:
+                raise AssertionError('Unexpected optical symbol')
+            if not hits:
+                first_hit = (time.ticks_ms() - t) & 0xFFFFFFFF
+            hits += 1
+            seen |= 1 << expected.index(digest)
+        return data
 
 
 def timed_add(image):
@@ -30,6 +60,10 @@ def timed_add(image):
     result = original_add(image)
     if view.decoder.is_complete:
         paints = ui.scan_state()['frames']
+    elif check and ((time.ticks_ms() - t) & 0xFFFFFFFF) >= budget_ms:
+        # Stop at a frame boundary so the normal camera and LCD cleanup runs.
+        paints = ui.scan_state()['frames']
+        raise ScanBudgetExpired()
     return result
 
 
@@ -57,8 +91,14 @@ if sync:
 
 t = time.ticks_ms()
 try:
+    if check:
+        DecodeQR.extract_qr_data = staticmethod(checked_extract)
     d = view.run()
+except ScanBudgetExpired:
+    expired = True
 finally:
+    if check:
+        DecodeQR.extract_qr_data = staticmethod(extract)
     if sync:
         ScanPreview.begin = original_begin
     view.decoder.add_image = original_add
@@ -77,20 +117,38 @@ dec = view.decoder
 info = {
     'case': CASE,
     'ms': ms,
-    'view': d.View_cls.__name__,
+    'view': None if expired else d.View_cls.__name__,
     'complete': dec.is_complete,
     'qr_type': str(dec.qr_type),
 }
-if dec.is_psbt:
+if check:
+    info.update(
+        expired=expired,
+        attempts=frames,
+        paints=paints,
+        span_ms=span,
+        hits=hits,
+        first_hit_ms=first_hit,
+        seen=seen,
+        progress=100 if dec.is_complete else dec.get_percent_complete(),
+    )
+if not expired and dec.is_psbt:
     p = dec.get_psbt()
-    info['psbt_sha256'] = hashlib.sha256(p.serialize()).hexdigest()[:16]
+    digest = hashlib.sha256(p.serialize()).hexdigest()
+    info['psbt_sha256'] = digest if check else digest[:16]
     info['inputs'] = len(p.inputs)
     info['outputs'] = len(p.outputs)
-if dec.is_address:
-    info['address'] = dec.get_address()
-if dec.is_seed:
+if not expired and dec.is_address:
+    if check:
+        info['address_sha256'] = hashlib.sha256(dec.get_address().encode()).hexdigest()
+    else:
+        info['address'] = dec.get_address()
+if not expired and dec.is_seed:
     words = dec.get_seed_phrase()
     info['words'] = len(words)
-    info['first_last'] = (words[0], words[-1])  # PUBLIC test seed only
+    if check:
+        info['seed_sha256'] = hashlib.sha256(' '.join(words).encode()).hexdigest()
+    else:
+        info['first_last'] = (words[0], words[-1])  # PUBLIC test seed only
 print('@@SCAN_RESULT', info)
 gc.collect()

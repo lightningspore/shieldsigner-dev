@@ -651,3 +651,31 @@ attempts/s. These are individual scans on the same reworked board.
 After all density trials the meter gate passed again. The interactive
 ShieldSigner application restarted from RAM and stayed in the foreground
 for the seven-second check. The host touch menu resumed on tty8.
+
+### Bounded ScanView checks
+
+[The optical trial helper](../../tools/optical_trial.py) enables an optional
+mode of the existing [ScanView gate](../../micropython/optical_scan_gate.py).
+Give `script` the case, the SHA-256 hashes of the public deck in playback
+order, and a 500–60000 ms application budget. The test observes extraction
+before the consecutive-part filter. It checks every nonempty result against
+the deck, counts repeats and records which symbols appeared. The application
+still parses and reconstructs the transaction. The host checks the final
+route, full digest, input and output counts, completion marker and LCD
+transfer count. SeedQR and address checks compare a full digest too.
+Use only public fixtures.
+
+On expiry the test unwinds after the next attempted frame, closes the
+camera and drains the display. This is a cooperative budget. Startup,
+a long read, teardown and successful routing can take the total past
+the budget. Keep a separate USB timeout to catch a hung board. A clean
+expiry can distinguish zero reads from partial reconstruction. A reset,
+unknown symbol, wrong digest or missing completion marker invalidates
+the run. A single attempt has no first-to-last rate.
+
+On the reworked Full Pico, a deliberate 800 ms limit on the 30-byte UR
+deck reached 28% with 15 reads, then exited cleanly. A 5500 ms limit
+allowed the same target to complete in 1806 ms. A black screen expired
+with zero reads in seven attempts. The next address opened verification
+in 493 ms without a reset. The original unbounded gate remains available
+for paired timing comparisons without per-symbol hashing.

@@ -413,7 +413,7 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
         }
         fixed_register_audit();
         #[cfg(feature = "isp-3a-test")]
-        super::isp_3a::diagnose(STATS, frame_us);
+        super::isp_3a::diagnose(STATS, frame_us, options.manual);
         let changed = (0..Y_BYTES * 3 / 2)
             .step_by(4)
             .filter(|offset| read_volatile((OUTPUT + offset) as *const u32) != 0xa5a5a5a5)

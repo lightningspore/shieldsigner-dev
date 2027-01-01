@@ -12,7 +12,17 @@ from pathlib import Path
 COLOR_KEYS = ('brightness', 'contrast', 'saturation', 'hue')
 
 
-def probe(parts, count, seed, target, decode=True, flicker_hz=None, **color):
+def probe(
+    parts,
+    count,
+    seed,
+    target,
+    decode=True,
+    flicker_hz=None,
+    exposure_lines=None,
+    gain_code=None,
+    **color,
+):
     if not 4 <= count <= 512 or not 1 <= seed <= 1352 or not (target == 0 or 8 <= target <= 200):
         raise ValueError('Expected 4..512 samples, 1..1352 lines and target 0 or 8..200')
     hashes = [hashlib.sha256(part.encode()).hexdigest() for part in parts]
@@ -22,10 +32,18 @@ def probe(parts, count, seed, target, decode=True, flicker_hz=None, **color):
         raise ValueError('Expected preview color controls in 0..255')
     if flicker_hz not in (None, 0, 50, 60):
         raise ValueError('Expected 0, 50 or 60 Hz')
+    if exposure_lines is not None:
+        if not 1 <= exposure_lines <= 1352 or target or seed != 122 or flicker_hz is not None:
+            raise ValueError('Use 1..1352 manual lines without auto-exposure overrides')
+        color['exposure_lines'] = exposure_lines
+    if gain_code is not None:
+        if exposure_lines is None or not 128 <= gain_code <= 99614:
+            raise ValueError('Use 128..99614 gain with manual lines')
+        color['gain_code'] = gain_code
     gate = Path(__file__).resolve().parents[1] / 'micropython/camera_light_gate.py'
     return (
         f'TARGET={target}\nSEED={seed}\nCOUNT={count}\nDECODE={decode}\nEXPECTED={hashes!r}\n'
-        + f'COLOR={color!r}\nFLICKER_HZ={flicker_hz!r}\n'
+        + f'PREVIEW={color!r}\nFLICKER_HZ={flicker_hz!r}\n'
         + gate.read_text()
     )
 
@@ -71,6 +89,8 @@ def main():
     parser.add_argument('--seed', type=int, default=122)
     parser.add_argument('--target', type=int, default=0)
     parser.add_argument('--flicker-hz', type=int, choices=(0, 50, 60))
+    parser.add_argument('--exposure-lines', type=int)
+    parser.add_argument('--gain-code', type=int)
     parser.add_argument('--no-decode', action='store_true')
     for key in COLOR_KEYS:
         parser.add_argument('--' + key, type=int, help='Full Pico preview control (0..255)')
@@ -88,6 +108,8 @@ def main():
                 args.target,
                 not args.no_decode,
                 flicker_hz=args.flicker_hz,
+                exposure_lines=args.exposure_lines,
+                gain_code=args.gain_code,
                 **{key: vars(args)[key] for key in COLOR_KEYS if vars(args)[key] is not None},
             ),
             end='',

@@ -195,6 +195,8 @@ fn preview(base: usize) {
 pub(crate) struct CaptureOptions {
     #[cfg(feature = "full-pico-lcd")]
     pub preview_color: Option<shieldsigner_rkaiq::isp_color::ColorProcessing>,
+    #[cfg(feature = "isp-3a-test")]
+    pub manual: Option<shieldsigner_rkaiq::exposure::Codes>,
 }
 
 pub fn run() {
@@ -221,6 +223,16 @@ pub(crate) fn run_with(options: CaptureOptions) {
         let _ = writeln!(super::cpu::Console, "@@FAIL camera-configure {}\r", error);
         let _ = stop_stream();
         return;
+    }
+    #[cfg(feature = "full-pico-lcd")]
+    if let Some(codes) = options.manual {
+        // Apply before streaming, including the usual register readbacks.
+        // The first statistics record must describe these same controls.
+        if let Err(error) = sc3336::apply_linear(codes.integration_time, codes.gain) {
+            let _ = writeln!(super::cpu::Console, "@@FAIL camera-manual {}\r", error);
+            let _ = stop_stream();
+            return;
+        }
     }
     // Configuration readbacks for comparison with REF. No full-range claim;
     // frame/interrupt status values are dynamic and must be interpreted separately.

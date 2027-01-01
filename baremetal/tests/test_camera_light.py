@@ -13,7 +13,18 @@ class LightTest(unittest.TestCase):
         script = probe(['public symbol'], 36, 122, 0)
         self.assertNotIn('public symbol', script)
         compile(script, 'probe', 'exec')
-        self.assertIn("COLOR={}", script)
+        self.assertIn("PREVIEW={}", script)
+        self.assertIn(
+            "'gain_code': 128", probe(['test'], 4, 122, 0, exposure_lines=20, gain_code=128)
+        )
+        for bad in (
+            {'gain_code': 128},
+            {'exposure_lines': 0},
+            {'exposure_lines': 1, 'gain_code': 127},
+            {'exposure_lines': 122, 'flicker_hz': 60},
+        ):
+            with self.assertRaises(ValueError):
+                probe(['test'], 4, 122, 0, **bad)
         self.assertIn("'saturation': 0", probe(['test'], 4, 122, 0, saturation=0))
         self.assertIn('FLICKER_HZ=0', probe(['test'], 4, 122, 0, flicker_hz=0))
         with self.assertRaises(ValueError):

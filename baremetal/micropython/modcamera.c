@@ -8,26 +8,43 @@ extern int bm_camera_setting(int,int);
 extern int bm_camera_timing(unsigned int);
 extern int bm_camera_preview(unsigned int);
 #if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
-extern int bm_camera_preview_color(unsigned char, unsigned char, unsigned char, unsigned char);
+extern int bm_camera_preview_start(unsigned, unsigned, unsigned, unsigned);
 static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *kwargs) {
     // No keywords keeps the startup trace's bypass. Opt-in controls live
     // only for this preview session and never affect a subsequent capture.
     static const mp_arg_t allowed[] = {
-        {MP_QSTR_brightness, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
-        {MP_QSTR_contrast, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
-        {MP_QSTR_saturation, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
-        {MP_QSTR_hue, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
+        {MP_QSTR_brightness, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_contrast, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_saturation, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_hue, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_exposure_lines, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_gain_code, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
     };
     mp_arg_val_t v[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all(n, args, kwargs, MP_ARRAY_SIZE(allowed), allowed, v);
-    for (size_t i = 0; i < MP_ARRAY_SIZE(allowed); ++i) {
-        if (v[i].u_int < 0 || v[i].u_int > 255) {
-            mp_raise_ValueError(MP_ERROR_TEXT("preview color must be 0..255"));
+    unsigned color = 0, enable_color = 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        mp_int_t channel = 128;
+        if (v[i].u_obj != MP_OBJ_NULL) {
+            channel = mp_obj_get_int(v[i].u_obj);
+            enable_color = 1;
         }
+        if (channel < 0 || channel > 255)
+            mp_raise_ValueError(MP_ERROR_TEXT("preview color must be 0..255"));
+        color |= (unsigned)channel << (8 * i);
     }
-    int status = kwargs->used
-        ? bm_camera_preview_color(v[0].u_int, v[1].u_int, v[2].u_int, v[3].u_int)
-        : bm_camera_preview(0);
+    mp_int_t lines = 0, gain = 128;
+    if (v[4].u_obj != MP_OBJ_NULL) {
+        lines = mp_obj_get_int(v[4].u_obj);
+        if (lines < 1 || lines > 1352)
+            mp_raise_ValueError(MP_ERROR_TEXT("exposure_lines must be 1..1352"));
+    }
+    if (v[5].u_obj != MP_OBJ_NULL) {
+        gain = mp_obj_get_int(v[5].u_obj);
+        if (!lines || gain < 128 || gain > 99614)
+            mp_raise_ValueError(MP_ERROR_TEXT("gain_code needs exposure_lines and range 128..99614"));
+    }
+    int status = bm_camera_preview_start(color, enable_color, lines, gain);
     if (status < 0) mp_raise_OSError(MP_EIO);
     return mp_const_none;
 }

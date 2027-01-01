@@ -9,6 +9,7 @@ const PARAMETERS: &[u8; iq::isp32::PARAMETER_BYTES] =
 const AWB: &[u8; 1204] = include_bytes!("../.tools/isp-awb-sdk.bin");
 
 pub struct Feedback {
+    fixed_exposure: bool,
     ae: iq::ae_session::Session,
     awb: iq::awb_session::Session,
     current_record: iq::ae_publication::Record,
@@ -26,7 +27,11 @@ pub struct Feedback {
     earliest_end: Option<u64>,
 }
 impl Feedback {
-    pub fn new(stats_address: usize, frame_us: u64) -> Result<Self, &'static str> {
+    pub fn new(
+        stats_address: usize,
+        frame_us: u64,
+        manual: Option<iq::exposure::Codes>,
+    ) -> Result<Self, &'static str> {
         #[allow(unused_mut)] // runtime camera settings optionally override the profile's AE target.
         let mut profile: serde_json::Value =
             serde_json::from_slice(PROFILE).map_err(|_| "profile-json")?;
@@ -93,10 +98,10 @@ impl Feedback {
         let ae = iq::ae_session::Session::from_profile(&profile, timing, 2304, 1296)
             .map_err(|_| "ae-session")?;
         let current_record = {
-            let codes = iq::exposure::Codes {
+            let codes = manual.unwrap_or_else(|| iq::exposure::Codes {
                 integration_time: super::camera::initial_control_lines(),
                 gain: 128,
-            };
+            });
             let decoded = iq::exposure::decode_linear(codes, -1, sensor.conversion(timing))
                 .map_err(|_| "exposure-decode")?;
             iq::ae_publication::pack(
@@ -120,6 +125,7 @@ impl Feedback {
         let awb = iq::awb_session::Session::new(wb, [2304, 1296], 1).map_err(|_| "awb-session")?;
 
         Ok(Self {
+            fixed_exposure: manual.is_some(),
             ae,
             awb,
             current_record,
@@ -164,7 +170,13 @@ impl Feedback {
                 self.current_record,
             )
             .map_err(|_| "ae-step")?;
-        let proposed = output.publication.final_record;
+        // Continue AE metering for AWB, without publishing automatic
+        // sensor changes when the preview requested fixed controls.
+        let proposed = if self.fixed_exposure {
+            self.current_record
+        } else {
+            output.publication.final_record
+        };
         let controls = iq::sensor_submission::linear_controls(&proposed);
         let _ = writeln!(super::cpu::Console,"@@ISP_3A_AE frame={} mean_q8={} proposed_lines={} proposed_gain={} normalized_brightness={}\r",index,measurement.mean,controls.coarse_integration_time,controls.analogue_gain_code,self.ae.preprocessing.normalized_brightness);
         let mut frame = [0; iq::awb_preparation::FRAME_BYTES];
@@ -304,7 +316,7 @@ impl Feedback {
     }
 }
 fn run(stats_address: usize, frame_us: u64) -> Result<(), &'static str> {
-    let mut state = Feedback::new(stats_address, frame_us)?;
+    let mut state = Feedback::new(stats_address, frame_us, None)?;
     for index in 0..32 {
         state.consume()?;
         if index == 31 {
@@ -315,10 +327,12 @@ fn run(stats_address: usize, frame_us: u64) -> Result<(), &'static str> {
     }
     Ok(())
 }
-pub fn diagnose(stats_address: usize, frame_us: u64) {
+pub fn diagnose(stats_address: usize, frame_us: u64, manual: Option<iq::exposure::Codes>) {
+    #[cfg(not(feature = "runtime-board"))]
+    let _ = manual;
     #[cfg(feature = "runtime-board")]
     if super::camera_preview::active() {
-        super::camera_preview::prepare(stats_address, frame_us);
+        super::camera_preview::prepare(stats_address, frame_us, manual);
         return;
     }
     match run(stats_address, frame_us) {

@@ -15,7 +15,8 @@ def light_gate():
         gc.collect()
         samples = []
         started = time.ticks_ms()
-        camera.start_preview(**globals().get('COLOR', {}))
+        preview = globals().get('PREVIEW', {})
+        camera.start_preview(**preview)
         first = camera.timings()
         for number in range(COUNT):
             t0 = time.ticks_ms()
@@ -24,6 +25,9 @@ def light_gate():
             payload = qr.decode_preview(frame[:307200], 640, 480) if DECODE else None
             t2 = time.ticks_ms()
             value = camera.settings()
+            if 'exposure_lines' in preview:
+                assert value['exposure_lines'] == preview['exposure_lines']
+                assert value['gain_code'] == preview.get('gain_code', 128)
             hit = 0
             if payload is not None:
                 digest = hashlib.sha256(payload).hexdigest()

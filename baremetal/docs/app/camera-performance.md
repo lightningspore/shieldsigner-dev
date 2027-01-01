@@ -268,3 +268,57 @@ the PSBT completed in 2574 ms. At gray 24 and 5 symbols/s it completed in
 4178 ms (18.03 attempts/s). The 20 attempts/s target is still conditional,
 especially under dim animation. Level 14 is unreliable even with the new
 reducer. Raising contrast to 192 gave only 2/30 in one pass there.
+
+## Fixed exposure for repeatable comparisons
+
+Full Pico development image
+`a8c2917ffc5c6933aac40e7fc27697358141b6eb764fc5eac59a0b8e755c5b57`.
+
+```python
+import camera
+
+camera.init()
+camera.start_preview(exposure_lines=408, gain_code=256)
+try:
+    frame = camera.next_preview()
+    print(camera.settings()['exposure_lines'])
+finally:
+    camera.stop_preview()
+```
+
+On this sensor mode one line is approximately 24.5 µs. Use 1–1352 lines
+and a gain code of 128–99614. Gain defaults to unity (128). To set gain
+supply the line count too. The code is a requested multiplier in Q7 units.
+The sensor implements this with coarse stages and quantized fine steps.
+The register writes are read back before the stream starts. The feedback
+session uses the same initial exposure record and keeps it fixed. Metering
+and automatic white balance continue. Color controls may be combined with
+these keywords. Ending the session releases the override. A subsequent
+ordinary preview or still capture uses its own automatic exposure again.
+
+For a reproducible scan, supply `--exposure-lines 408 --gain-code 256`
+to the probe generator. It rejects mixing manual settings with an AE target,
+nondefault seed or flicker override. The gate checks reported controls on
+every frame. The regular `--seed` option only sets the initial automatic
+exposure and is distinct from holding the shutter fixed.
+
+With a stationary public address at 255, `micropython/camera_manual_gate.py`
+checked invalid values, 12 frames per setting and automatic restart. The
+central mean after the first two frames was 48 at 61 lines, 65 at 122 lines
+and 88 at 244 lines with unity gain. At 122 lines and gain code 256 the mean
+was also 88. Brightness 160 shifted the 122-line unity case from 65 to 97.
+Both endpoints (1/128 and 1352/99614) ran, followed by a repeat at 122/128
+with mean 65. These are numerical checks using a fixed optical setup.
+
+A sweep at level 16 returned 27/30, 26/30 and 24/30 for 1352/5800,
+1224/6400 and 1020/7680 (lines/gain code). At level 14 none of eight fixed
+combinations exceeded 3/30. For a level 24 animated PSBT, 1352/3500,
+1224/4100, 1020/4864, 816/6144 and 680/7360 gave 32, 33, 33, 30 and 27
+matches out of 72. Shortening the shutter at similar overall exposure did
+not consistently improve reads. The unmodified app routes passed seven times,
+including three complete dim PSBT scans at 5 symbols/s with 50, 60 and 50 Hz
+timing (4245, 4183 and 4236 ms). Keep fixed controls optional.
+
+The hardware gates, 179 host tests, target checks for camera-test, isp-test,
+isp-3a-test, runtime-board and full-pico-autostart, and the rebuilt web
+simulator checks passed. The manual controls are hardware-only.

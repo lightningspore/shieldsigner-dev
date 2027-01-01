@@ -196,6 +196,8 @@ fn preview(base: usize) {
 #[derive(Default)]
 pub(crate) struct CaptureOptions {
     #[cfg(feature = "full-pico-lcd")]
+    pub bayer_nr: Option<super::isp_bayer::Profile>,
+    #[cfg(feature = "full-pico-lcd")]
     pub preview_color: Option<shieldsigner_rkaiq::isp_color::ColorProcessing>,
     #[cfg(feature = "isp-3a-test")]
     pub manual: Option<shieldsigner_rkaiq::exposure::Codes>,

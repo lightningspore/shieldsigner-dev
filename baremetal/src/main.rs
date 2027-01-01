@@ -68,6 +68,8 @@ mod i2c;
 mod interrupts;
 #[cfg(feature = "isp-test")]
 mod isp;
+#[cfg(feature = "full-pico-lcd")]
+mod isp_bayer;
 #[cfg(feature = "isp-3a-test")]
 mod isp_3a;
 #[cfg(feature = "isp-3a-test")]

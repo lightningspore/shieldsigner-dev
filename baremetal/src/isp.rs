@@ -344,6 +344,8 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
                     continue;
                 }
             }
+            #[cfg(feature = "full-pico-lcd")]
+            let literal = options.bayer_nr.map_or(literal, |p| p.substitute(offset, literal));
             let value = match role {
                 0 => literal,
                 1 => OUTPUT as u32,
@@ -382,6 +384,14 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
             super::put(b"@@FAIL isp-first-frame-mi-error\r\n");
             return;
         }
+        #[cfg(feature = "full-pico-lcd")]
+        if let Some(profile) = options.bayer_nr {
+            if !profile.matches(|offset| read(offset)) {
+                write(0x1c00, read(0x1c00) & !1);
+                super::put(b"@@FAIL isp-bayer-readback\r\n");
+                return;
+            }
+        }
         #[cfg(feature = "runtime-board")]
         {
             // Distinguish initial processed DMA output from the later 32-frame
@@ -419,7 +429,7 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
         }
         fixed_register_audit();
         #[cfg(feature = "isp-3a-test")]
-        super::isp_3a::diagnose(STATS, frame_us, options.manual);
+        super::isp_3a::diagnose(STATS, frame_us, options);
         // Preview preparation consumes statistics only. The first NV12
         // buffer passed the DMA check above and has not been rewritten.
         // Still capture processes further frames and needs its final check.

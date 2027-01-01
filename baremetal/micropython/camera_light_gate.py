@@ -30,6 +30,8 @@ def light_gate():
             if meters is not None:
                 m = camera.meter()
                 assert m['frame'] == number + 1
+                if 'bayer_nr_iso' in preview:
+                    assert m['bayer_nr_iso'] == preview['bayer_nr_iso']
                 assert m['exposure_lines'] == value['exposure_lines']
                 assert m['gain_code'] == value['gain_code']
                 meters.append(

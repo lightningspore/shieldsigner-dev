@@ -23,7 +23,7 @@ static mp_obj_t camera_meter(void) {
         MP_QSTR_ae_p05, MP_QSTR_ae_p50, MP_QSTR_ae_p95,
         MP_QSTR_suggested_lines, MP_QSTR_suggested_gain_code,
         MP_QSTR_sensor_submissions, MP_QSTR_manual,
-        MP_QSTR_raw_wait_us, MP_QSTR_isp_us, MP_QSTR_feedback_us,
+        MP_QSTR_raw_wait_us, MP_QSTR_isp_us, MP_QSTR_feedback_us, MP_QSTR_bayer_nr_iso,
     };
     if (bm_camera_meter(0) < 0) return mp_const_none;
     mp_obj_t result = mp_obj_new_dict(MP_ARRAY_SIZE(keys));
@@ -36,7 +36,7 @@ static mp_obj_t camera_meter(void) {
     return result;
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_meter_obj, camera_meter);
-extern int bm_camera_preview_start(unsigned, unsigned, unsigned, unsigned);
+extern int bm_camera_preview_start(unsigned, unsigned, unsigned, unsigned, unsigned);
 static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *kwargs) {
     // No keywords keeps the startup trace's bypass. Opt-in controls live
     // only for this preview session and never affect a subsequent capture.
@@ -47,6 +47,7 @@ static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *k
         {MP_QSTR_hue, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
         {MP_QSTR_exposure_lines, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
         {MP_QSTR_gain_code, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_bayer_nr_iso, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
     };
     mp_arg_val_t v[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all(n, args, kwargs, MP_ARRAY_SIZE(allowed), allowed, v);
@@ -72,7 +73,13 @@ static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *k
         if (!lines || gain < 128 || gain > 99614)
             mp_raise_ValueError(MP_ERROR_TEXT("gain_code needs exposure_lines and range 128..99614"));
     }
-    int status = bm_camera_preview_start(color, enable_color, lines, gain);
+    mp_int_t iso = 0;
+    if (v[6].u_obj != MP_OBJ_NULL) {
+        iso = mp_obj_get_int(v[6].u_obj);
+        if (iso < 50 || iso > 51200 || iso % 50 || ((iso / 50) & ((iso / 50) - 1)))
+            mp_raise_ValueError(MP_ERROR_TEXT("bayer_nr_iso must be 50 times a power of two up to 51200"));
+    }
+    int status = bm_camera_preview_start(color, enable_color, lines, gain, iso);
     if (status < 0) mp_raise_OSError(MP_EIO);
     bm_qr_preview_reset();
     return mp_const_none;

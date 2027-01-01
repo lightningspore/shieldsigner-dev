@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: MIT
+#[cfg(feature = "full-pico-lcd")]
+mod bayer_tables;
+
 // The runtime feedback sessions consume exactly these three subtrees. Keep
 // the full pinned calibration on the build host and preserve their JSON paths.
 #[cfg(feature = "isp-3a-test")]
@@ -25,6 +28,12 @@ fn camera_profile(root: &std::path::Path) {
     }
     assert!(check == selected, "camera calibration changed while serializing");
     let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    #[cfg(feature = "full-pico-lcd")]
+    {
+        println!("cargo:rerun-if-changed=bayer_tables.rs");
+        println!("cargo:rerun-if-changed=src/isp_replay_data.rs");
+        bayer_tables::generate(scene, &out);
+    }
     std::fs::write(out.join("feedback.json"), bytes).unwrap();
 }
 

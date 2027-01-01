@@ -60,3 +60,56 @@ symbols/s for UR. The bright address median was 7597 µs in ZXing and
 The corrected build also passed the generic QR fixtures and all four
 application checks. The address took 558 ms, SeedQR 987 ms, and animated
 UR at 10 symbols/s took 2140 ms at 255 and 2674 ms at 24.
+
+## SC3336 spatial Bayer denoising
+
+The startup replay leaves the ISP32 Bayer 2D noise reducer enabled at
+its ISO 50 values. Full Pico preview can now select a fixed calibration
+with `camera.start_preview(bayer_nr_iso=1600)` or the optical probe's
+`--bayer-nr-iso 1600`. Valid indices are 50 times powers of two through
+51200. The number selects a denoising table. It does not set sensor gain,
+integration time or a photographic ISO. Omission keeps the replay, and
+`camera.meter()['bayer_nr_iso']` reports 0 in that case. There is no
+temporal denoising, extra DMA allocation or change to still capture.
+
+[Table generation](../../bayer_tables.rs) reuses the Rust calibration
+model and the pinned SC3336 normal linear LSNR profile. It follows the
+SDK's `isp_baynr_config` packing in `isp_params_v32.c`. The build checks
+all 38 ISO 50 words, both writes to the enable register and the addresses
+of every possible difference. Only Gaussian guidance, bilateral thresholds
+and weight, sigma Y and gain Y may change. The profile is set before
+streaming ISP frames. Automatic per-frame switching remains off.
+
+The first strict readback test failed even at ISO 50. In a temporary
+instrumented image (`f7884d39`), all 11 profiles read back bit 31 set
+in CTRL after the first frame. The final six gain words at 0x3a80–0x3a94
+always returned zero. The other 31 words matched, including the two gain
+words at 0x3a78 and 0x3a7c. We retain the reference writes, mask only
+CTRL bit 31 and check the first 32 words. The optical results cannot
+establish whether the last six words have an effect on this silicon.
+`mise run baremetal:camera:bayer` checks profile bounds, enable order and
+every single-bit error in the readable portion using synthetic rows.
+[The board gate](../../micropython/camera_bayer_gate.py) exercises all
+11 real rows between two default sessions, checks manual controls and
+rejects nine invalid indices.
+
+In that instrumented sweep, bright addresses gave 16/16 on each of replay,
+50, 1600 and 3200. At gray 20 all eight settings missed the address
+(32 frames each) and the 5-symbol/s UR PSBT (48 frames each). At 16
+they also missed SeedQR (32 frames each). At 24 the same animated
+fixture at 15 symbols/s gave the following matches in acquisition order.
+
+| Bayer preset | 12800 | 6400 | 3200 | 1600 | 800 | 400 | 50 | Replay |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Matches of 48 | 44 | 42 | 43 | 22 | 34 | 24 | 28 | 31 |
+
+These are single runs with varying camera and display phase. At 20 even
+the best preset failed to restore a readable signal for the existing
+reader. Keep the fixed control for repeatable experiments.
+
+Corrected RAM image
+`0bc121a7c5966156d87ebf06280d45e65d0cf9732081dc50d6e71d7cb72531ac`
+passed the board gate, meter, manual controls, 20 preview reopenings
+(median 224927 µs ready, 240 ms to first address) and both interleaved
+stills. The default app paths passed for the address at 255 (557 ms),
+SeedQR at 24 (987 ms) and the 10-symbol/s UR PSBT at 24 (3416 ms).

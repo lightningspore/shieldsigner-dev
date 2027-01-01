@@ -1463,6 +1463,14 @@ run = [
   "baremetal/build/exposure-hold-tests",
 ]
 
+[tasks."baremetal:camera:bayer"]
+description = "Check Bayer preset selection, register bounds and readback fault detection"
+run = [
+  "mkdir -p baremetal/build",
+  "mise exec rust@1.93.1 -- rustc --edition 2021 --test baremetal/src/isp_bayer.rs -o baremetal/build/bayer-tests",
+  "baremetal/build/bayer-tests",
+]
+
 [tasks."baremetal:qr:reader"]
 description = "Check the Rust QR reader schedule, tracking and confirmation against controlled results"
 run = [

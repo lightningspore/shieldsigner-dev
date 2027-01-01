@@ -11,8 +11,8 @@ static mut FIRST: bool = false;
 pub fn active() -> bool {
     ACTIVE.load(Ordering::Acquire)
 }
-pub fn prepare(address: usize, frame_us: u64, manual: Option<shieldsigner_rkaiq::exposure::Codes>) {
-    if let Ok(mut state) = super::isp_3a::Feedback::new(address, frame_us, manual) {
+pub fn prepare(address: usize, frame_us: u64, options: super::camera::CaptureOptions) {
+    if let Ok(mut state) = super::isp_3a::Feedback::new(address, frame_us, options) {
         if state.consume().is_ok() {
             state.publish_controls();
             unsafe {
@@ -39,10 +39,13 @@ fn start(options: super::camera::CaptureOptions) -> i32 {
 #[cfg(feature = "full-pico-lcd")]
 #[no_mangle]
 pub extern "C" fn bm_camera_preview_start(
-    color: u32, enable_color: u32, lines: u32, gain: u32,
+    color: u32, enable_color: u32, lines: u32, gain: u32, bayer_iso: u32,
 ) -> i32 {
     let [brightness, contrast, saturation, hue] = color.to_le_bytes();
+    let bayer_nr = super::isp_bayer::Profile::from_iso(bayer_iso);
+    if bayer_iso != 0 && bayer_nr.is_none() { return -1; }
     start(super::camera::CaptureOptions {
+        bayer_nr,
         preview_color: (enable_color != 0).then_some(shieldsigner_rkaiq::isp_color::ColorProcessing {
             enabled: true, brightness, contrast, saturation, hue,
         }),

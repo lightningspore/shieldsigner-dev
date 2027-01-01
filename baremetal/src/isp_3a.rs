@@ -20,6 +20,7 @@ struct Meter {
     raw_wait_us: u32,
     isp_us: u32,
     feedback_us: u32,
+    bayer_nr_iso: u32,
 }
 
 // DMA has completed and the metadata barrier has run. Snapshot the
@@ -87,8 +88,9 @@ impl Feedback {
     pub fn new(
         stats_address: usize,
         frame_us: u64,
-        manual: Option<iq::exposure::Codes>,
+        options: super::camera::CaptureOptions,
     ) -> Result<Self, &'static str> {
+        let manual = options.manual;
         #[allow(unused_mut)] // runtime camera settings optionally override the profile's AE target.
         let mut profile: serde_json::Value =
             serde_json::from_slice(PROFILE).map_err(|_| "profile-json")?;
@@ -185,7 +187,11 @@ impl Feedback {
             #[cfg(feature = "full-pico-lcd")]
             hold: Default::default(),
             #[cfg(feature = "full-pico-lcd")]
-            meter: Meter { period_us: frame_us as u32, ..Meter::default() },
+            meter: Meter {
+                period_us: frame_us as u32,
+                bayer_nr_iso: options.bayer_nr.map_or(0, |p| p.iso()),
+                ..Meter::default()
+            },
             fixed_exposure: manual.is_some(),
             ae,
             awb,
@@ -374,6 +380,7 @@ impl Feedback {
             13 if self.index > 0 => m.raw_wait_us as i32,
             14 if self.index > 0 => m.isp_us as i32,
             15 => m.feedback_us as i32,
+            16 => m.bayer_nr_iso as i32,
             _ => -1,
         }
     }
@@ -442,7 +449,7 @@ impl Feedback {
     }
 }
 fn run(stats_address: usize, frame_us: u64) -> Result<(), &'static str> {
-    let mut state = Feedback::new(stats_address, frame_us, None)?;
+    let mut state = Feedback::new(stats_address, frame_us, Default::default())?;
     for index in 0..32 {
         state.consume()?;
         if index == 31 {
@@ -453,12 +460,12 @@ fn run(stats_address: usize, frame_us: u64) -> Result<(), &'static str> {
     }
     Ok(())
 }
-pub fn diagnose(stats_address: usize, frame_us: u64, manual: Option<iq::exposure::Codes>) {
+pub fn diagnose(stats_address: usize, frame_us: u64, options: super::camera::CaptureOptions) {
     #[cfg(not(feature = "runtime-board"))]
-    let _ = manual;
+    let _ = options;
     #[cfg(feature = "runtime-board")]
     if super::camera_preview::active() {
-        super::camera_preview::prepare(stats_address, frame_us, manual);
+        super::camera_preview::prepare(stats_address, frame_us, options);
         return;
     }
     match run(stats_address, frame_us) {

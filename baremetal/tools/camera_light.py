@@ -11,6 +11,7 @@ from pathlib import Path
 from statistics import median
 
 
+BAYER_ISO = tuple(50 << i for i in range(11))
 COLOR_KEYS = ('brightness', 'contrast', 'saturation', 'hue')
 
 
@@ -23,6 +24,7 @@ def probe(
     flicker_hz=None,
     exposure_lines=None,
     gain_code=None,
+    bayer_nr_iso=None,
     meter=False,
     **color,
 ):
@@ -33,6 +35,10 @@ def probe(
         raise ValueError('Expected 1..32 public symbols')
     if any(key not in COLOR_KEYS or not 0 <= value <= 255 for key, value in color.items()):
         raise ValueError('Expected preview color controls in 0..255')
+    if bayer_nr_iso is not None:
+        if bayer_nr_iso not in BAYER_ISO:
+            raise ValueError('Expected a calibrated Bayer noise-reduction ISO')
+        color['bayer_nr_iso'] = bayer_nr_iso
     if flicker_hz not in (None, 0, 50, 60):
         raise ValueError('Expected 0, 50 or 60 Hz')
     if exposure_lines is not None:
@@ -168,6 +174,7 @@ def main():
     parser.add_argument('--flicker-hz', type=int, choices=(0, 50, 60))
     parser.add_argument('--exposure-lines', type=int)
     parser.add_argument('--gain-code', type=int)
+    parser.add_argument('--bayer-nr-iso', type=int, choices=BAYER_ISO)
     parser.add_argument('--meter', action='store_true', help='Include per-frame ISP readings')
     parser.add_argument('--no-decode', action='store_true')
     for key in COLOR_KEYS:
@@ -188,6 +195,7 @@ def main():
                 flicker_hz=args.flicker_hz,
                 exposure_lines=args.exposure_lines,
                 gain_code=args.gain_code,
+                bayer_nr_iso=args.bayer_nr_iso,
                 meter=args.meter,
                 **{key: vars(args)[key] for key in COLOR_KEYS if vars(args)[key] is not None},
             ),

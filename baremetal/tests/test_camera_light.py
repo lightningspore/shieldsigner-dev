@@ -17,7 +17,11 @@ class LightTest(unittest.TestCase):
         self.assertIn(
             "'gain_code': 128", probe(['test'], 4, 122, 0, exposure_lines=20, gain_code=128)
         )
+        self.assertIn("'bayer_nr_iso': 1600", probe(['test'], 4, 122, 0, bayer_nr_iso=1600))
         for bad in (
+            {'bayer_nr_iso': 0},
+            {'bayer_nr_iso': 175},
+            {'bayer_nr_iso': 102400},
             {'gain_code': 128},
             {'exposure_lines': 0},
             {'exposure_lines': 1, 'gain_code': 127},

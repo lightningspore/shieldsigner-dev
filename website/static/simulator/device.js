@@ -21,13 +21,24 @@ function buttons() {
   return active;
 }
 
+// A fixed, public texture translated across the sensor on each exposure.
+// A camera aimed at a static subject still produces distinct frames. Deliberately
+// repeatable test pixels, never a source of secure entropy.
+const grain = new Uint8Array(65536);
+for (let i = 0; i < grain.length; i++) {
+  const x = Math.imul(i, 0x9e3779b1);
+  grain[i] = (x ^ (x >>> 11) ^ (x >>> 21)) & 31;
+}
+let phase = 0;
 function capture(memory, start) {
   memory.fill(128, start, start + 460800);
   if (!luma) return;
+  phase = (phase + 4051) & 65535;
   for (let y = 0; y < 240; y++) {
     let dst = start + y * 1280;
     for (let x = 0; x < 320; x++) {
-      const value = luma[y * 320 + x];
+      const i = y * 320 + x;
+      const value = Math.min(204, Math.max(16, luma[i] - 16)) + grain[(i + phase) & 65535];
       memory[dst] = memory[dst+1] = memory[dst+640] = memory[dst+641] = value;
       dst += 2;
     }

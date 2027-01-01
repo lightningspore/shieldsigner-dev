@@ -8,6 +8,8 @@
     root * /srv
     @health path /healthz
     header @health Content-Type application/json
+    @simulator path /simulator/* /static/simulator/*
+    header @simulator Cache-Control "no-transform"
     @files path /files/*
     header @files Cache-Control no-cache
     @download {

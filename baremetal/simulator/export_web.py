@@ -41,12 +41,14 @@ def public_targets():
         'SHIELDSIGNER TEXT QR 1',
         'Coffee at the station',
         'Hello from the test bench!',
-        'The moon is a satellite.',
+        'The moon is in orbit now!',
         'Northbound train 42',
         'Blue skies over Denver',
         'Lucky fox, green board',
         'A postcard from orbit',
     ):
+        # These byte lengths can be parsed as binary CompactSeedQR.
+        assert len(text.encode()) not in (16, 20, 24, 28, 32)
         yield 'text', text
 
 

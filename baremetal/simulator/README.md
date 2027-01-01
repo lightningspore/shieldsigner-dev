@@ -38,7 +38,12 @@ Asyncify lets the blocking firmware yield during sleep, capture and GC.
 
 Use arrows and Enter, or click the board buttons. Keys 1–3 follow the device
 screen's own auxiliary key bindings. Left then OK usually returns from a menu.
-The scanner exits on Left or Right. Changing the camera target changes pixels
+The scanner exits on Left or Right. For Tools → New seed with the camera icon,
+wait for the first five frames, press OK to capture, then Left to reshoot or
+Right to accept. The worker shifts a fixed grayscale texture over every subject,
+even the empty view. This supplies varying test frames to the unchanged camera
+checks. The grain is predictable and cannot provide secure entropy.
+Changing the camera target changes pixels
 only. The running firmware decides when to end a scan, reject a QR or retain
 partial progress. Restart destroys the worker and boots a fresh application
 with the selected camera target. The initial development warning is part of

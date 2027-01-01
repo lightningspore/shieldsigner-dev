@@ -154,6 +154,8 @@ class StaticSiteTests(unittest.TestCase):
         html = page('/simulator/')
         root = DIST/'static/simulator'
         self.assertIn('NOTICE.txt', html)
+        self.assertIn("default-src 'self'", html)
+        self.assertNotIn('alpine.min.js', html)
         binary = (root/'signer.wasm').read_bytes()
         self.assertEqual(binary[:8], b'\0asm\x01\0\0\0')
         for private_path in (b'/Users/', b'/home/'):
@@ -169,6 +171,8 @@ class StaticSiteTests(unittest.TestCase):
         for number, item in enumerate(targets['animated'], start=1):
             self.assertTrue(item['text'].startswith(f"UR:CRYPTO-PSBT/{number}-{len(targets['animated'])}/"))
         self.assertEqual(targets['nothing'][0]['rows'], [])
+        for sample in targets['text']:
+            self.assertNotIn(len(sample['text'].encode()), (16, 20, 24, 28, 32))
         for kind in ('seed', 'animated', 'text'):
             for item in targets[kind]:
                 rows = item['rows']

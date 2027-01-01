@@ -4,6 +4,13 @@
 (() => {
   const $ = id => document.getElementById(id);
   const root = document.querySelector('[data-simulator]');
+  // This page excludes the shared expression evaluator and third-party scripts.
+  const menu = document.querySelector('header .menu');
+  menu.setAttribute('aria-expanded', 'false');
+  menu.onclick = () => {
+    const hidden = $('mobile-nav').toggleAttribute('x-cloak');
+    menu.setAttribute('aria-expanded', String(!hidden));
+  };
   const all = selector => root.querySelectorAll(selector);
   const assets = new URL(document.currentScript.src);
   const url = name => new URL(name + assets.search, assets);
@@ -48,7 +55,7 @@
         const hint = {
           opening_splash_screen: 'Starting ShieldSigner…',
           main_menu_screen: 'Choose Scan to read the selected camera target.',
-          camera: 'Camera active. Press ◀ or ▶ to leave the scanner.'
+          camera: 'Simulated camera · Follow the LCD prompts. Generated seeds are predictable.'
         };
         status(data.screen, hint[data.screen] || 'Use the arrows to move and OK to select.');
       }

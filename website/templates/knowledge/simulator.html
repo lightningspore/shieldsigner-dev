@@ -1,5 +1,9 @@
 {% extends 'base.html' %}
-{% block head %}<link rel="stylesheet" href="/static/simulator/simulator.css?v={{ site_revision }}">{% endblock %}
+{% block head %}
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <link rel="stylesheet" href="/static/simulator/simulator.css?v={{ site_revision }}">
+{% endblock %}
+{% block site_scripts %}{% endblock %}
 {% block content %}
 <section class="sim" data-simulator>
   <p class="eyebrow">INTERACTIVE DEMO &nbsp; / &nbsp; 320 × 240</p>
@@ -71,7 +75,11 @@
     <div class="sim-options"><button type="button" id="large-pause">Pause</button><button type="button" id="close-target">Close</button></div>
     <p>Public test data only · Never fund a demo seed</p>
   </dialog>
-  <p class="sim-scope">The camera sees only the selected target. Restart clears the device’s memory. Never send funds to a wallet shown here.</p>
+  <p class="sim-scope">The simulated camera adds predictable grain to the selected target. Every seed generated here is unsafe for real funds. Restart clears the device’s memory.</p>
+  <details>
+    <summary>Try generating a camera seed</summary>
+    <p>Choose <strong>Tools → New seed</strong> with the camera icon. Wait a moment for the preview, then press <strong>OK</strong> to capture. Press Left to reshoot or Right to accept, then choose a word count. Even the empty view works. The camera uses synthetic frames and never opens your webcam.</p>
+  </details>
   <details>
     <summary>Try a testnet transaction</summary>
     <ol>

@@ -26,7 +26,9 @@ def exercise(browser, width, height):
       constructor(...args) {
         super(...args);
         this.addEventListener('message', async ({data}) => {
+          if (data.screen) window.previewFrames = 0;
           if (data.lcd) {
+            window.previewFrames++;
             const bytes = await crypto.subtle.digest('SHA-256', data.lcd);
             window.frameHash = Array.from(new Uint8Array(bytes), x=>x.toString(16).padStart(2,'0')).join('');
           }
@@ -76,6 +78,10 @@ def exercise(browser, width, height):
     print(width, 'Home hash, camera and unknown QR passed', flush=True)
 
     if mobile:
+        click('header .menu')
+        expect(find('#mobile-nav')).to_be_visible()
+        click('header .menu')
+        expect(find('#mobile-nav')).to_be_hidden()
         click('[data-target=seed]')
         click('[data-words="24"]')
         click('#target-view')
@@ -154,7 +160,40 @@ def exercise(browser, width, height):
     click('[data-target=nothing]')
     press('e')
     screen('camera')  # The prior seed did not survive restart.
+    click('#reset')
+    screen('opening_splash_screen')
+    startup()
+    if mobile:
+        click('[data-target=seed]')  # A stationary QR must also work.
+    press('dee')
+    screen('camera')
+
+    def capture():
+        # The firmware needs five distinct preview samples and a key release.
+        page.wait_for_function('() => window.previewFrames >= 9')
+        press('e')
+        page.wait_for_timeout(350)
+
+    capture()
+    if not mobile:
+        press('l')  # Reshoot, then collect a new pool.
+        capture()
+    press('r')
+    screen('button_list_screen')
+    press('de' if mobile else 'e')
+    screen('large_icon_status_screen')
+    press('e')
+    screen('seed_words_screen')
+    pages = 6 if mobile else 3
+    for _ in range(pages):
+        screen('seed_words_screen')
+        press('e')
+    screen('button_list_screen')
+    press('dde')  # Skip the optional backup quiz for this public fixture.
+    screen('seed_finalize_screen')
+    print(width, 'Camera capture through', pages * 4, 'words and finalization passed', flush=True)
     assert not errors, errors
+    assert not any('/cdn-cgi/rum' in url for url in requests), requests
     assert all(url.startswith(base + '/') for url in requests), requests
     assert any('/signer.wasm' in url for url in requests)
     page.close()

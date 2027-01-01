@@ -41,9 +41,11 @@
     </div>
     <small><span class="site-version">{{ site_version }}</span> · revision <a href="{{ site_revision_url }}">{{ site_revision }}</a>{% if site_dirty %} · local changes{% endif %} · Development hardware · use public test data only.</small>
   </footer>
+  {% block site_scripts %}
   <script src="/static/js/site.js?v={{ site_revision }}" defer></script>
   <script src="/static/js/alpine.min.js" defer></script>
   <script src="/static/js/enclosure-loader.js?v={{ site_revision }}" defer></script>
+  {% endblock %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

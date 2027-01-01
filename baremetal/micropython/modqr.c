@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "buffers.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
 extern int bm_qr_decode(const unsigned char *,unsigned int,unsigned int,unsigned char *,unsigned int,unsigned int);
@@ -15,7 +16,7 @@ static mp_obj_t read_luma(mp_obj_t pixels,mp_obj_t width_obj,mp_obj_t height_obj
     static unsigned previous, budget;
     unsigned frame=0;
 #if BM_FULL_PICO_LCD
-    if(preview && image.buf==(void *)0x03800000 && width==640 && height==480)
+    if(preview && image.buf==BM_CAMERA_BUFFER && width==640 && height==480)
         frame=bm_camera_preview(4);
 #endif
     if(frame && (frame==1 || frame!=previous+1))budget=0;

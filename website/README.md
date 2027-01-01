@@ -17,6 +17,7 @@ mise run build
 mise run dev        # http://127.0.0.1:8030; rebuild after editing sources
 mise run check
 UI_BASE_URL=http://127.0.0.1:8030 mise run ui:test
+UI_BASE_URL=http://127.0.0.1:8030 mise run ui:simulator
 UI_BASE_URL=http://127.0.0.1:8030 mise run ui:enclosure
 ```
 
@@ -37,6 +38,9 @@ archive of the static document root and Caddy/container deployment files.
 - `/` introduces the full-size Pico with a simulated LCD, the original carrier artwork,
   the rear assembly and a 3D model that loads near the viewport. The screen and the
   test guide share the public text fixture in `docs/pico-test-qr.svg`.
+- `/simulator/` runs the [full-size Pico application in WebAssembly](../baremetal/simulator/README.md#browser-simulator).
+  Choose an empty target, 12 or 24 public words, a testnet PSBT or a randomly
+  selected text sample. The enlarged view also works as a target for a board.
 - `/guides/` features five build guides. Edit the PCB checklist in `docs/workflows.json`
   for `/build/pcb/`. The other steps use `docs/PICO-ASSEMBLY.md`, `docs/PICO-CASE.md`,
   `docs/PICO-TEST.md` and `docs/PICO-MICROSD.md`. Keep the Mini print files clearly identified until a full-size
@@ -58,6 +62,13 @@ archive of the static document root and Caddy/container deployment files.
 - `/talk/` is the illustrated presentation: reading mode, fullscreen/keyboard
   presentation mode, source links, presenter notes, a multi-vendor multisig example
   and the existing assembly viewer. Its model loads when the section is visible.
+
+The simulator’s static WebAssembly build boots the frozen MicroPython controller,
+renders the actual LVGL framebuffer and reads synthetic camera pixels with ZXing.
+Only the simulator page loads the worker. It requests no webcam access and has no
+persistent wallet storage. Use test data only. The synthetic transaction can be
+signed with the public 12-word seed. See the [rebuild and verification steps](../baremetal/simulator/README.md#rebuild-and-verify)
+for firmware updates and outstanding upstream notices.
 
 Edit presentation content in `knowledge/talk.json`, layout in
 `templates/knowledge/talk.html`, and behavior/styles in `static/js/talk.js` and

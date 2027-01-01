@@ -11,7 +11,10 @@ import subprocess
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--desktop', action='store_true')
-desktop = parser.parse_args().desktop
+parser.add_argument('--web', action='store_true')
+args = parser.parse_args()
+web = args.web
+desktop = args.desktop or web
 root = Path(__file__).resolve().parents[1]
 repo = root.parent
 cfg = json.loads((root / 'cxx-toolchain.json').read_text())
@@ -23,7 +26,7 @@ for name in ('application', 'screens', 'lvgl'):
         ['git', 'rev-parse', 'HEAD'], cwd=sources / name, text=True
     ).strip()
     assert actual == lock[name]['commit'], name + ' source pin changed'
-out = root / ('build/desktop' if desktop else 'build/ui')
+out = root / ('build/web/ui' if web else 'build/desktop' if desktop else 'build/ui')
 out.mkdir(parents=True, exist_ok=True)
 original = sources / 'screens/components/seedsigner'
 patched = out / 'source'
@@ -111,11 +114,14 @@ flags = [
     '-DJSON_NO_IO=1',
 ]
 if desktop:
-    cxx = shutil.which('c++')
-    cc = shutil.which('cc')
+    cxx = shutil.which('em++' if web else 'c++')
+    cc = shutil.which('emcc' if web else 'cc')
     cfg = {'sha256': subprocess.check_output([cxx, '--version'], text=True)}
-    cpp.append(root / 'simulator/host.cpp')
+    if not web:
+        cpp.append(root / 'simulator/host.cpp')
     flags = ['-Os', '-fPIC', *(flag for flag in flags if flag.startswith('-D'))]
+if web:
+    flags += ['-fexceptions', '-ffile-prefix-map=' + str(repo) + '=.']
 flags += [
     '-I' + str(p)
     for p in (
@@ -159,6 +165,11 @@ def compile_one(source):
 
 with ThreadPoolExecutor(max_workers=4) as pool:
     built = list(pool.map(compile_one, sorted(c + cpp)))
+if web:
+    archive = out / 'libsignerui.a'
+    archive.unlink(missing_ok=True)
+    subprocess.run(['emar', 'rcs', str(archive), *map(str, built)], check=True)
+    raise SystemExit
 if desktop:
     preview = out / 'libpreview.a'
     subprocess.run(

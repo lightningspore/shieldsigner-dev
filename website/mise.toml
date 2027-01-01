@@ -45,3 +45,7 @@ run = "uv run python scripts/pinout-ui-check.py"
 [tasks."ui:talk"]
 description = "Test presentation controls against UI_BASE_URL (requires a running site)"
 run = "uv run python scripts/talk-ui-check.py"
+
+[tasks."ui:simulator"]
+description = "Test the browser LCD and all public QR camera targets"
+run = "uv run python scripts/simulator-ui-check.py"

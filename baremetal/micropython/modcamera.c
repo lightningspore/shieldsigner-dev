@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "buffers.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
 extern int bm_camera_init(void);
@@ -8,7 +9,7 @@ extern int bm_camera_timing(unsigned int);
 extern int bm_camera_preview(unsigned int);
 static mp_obj_t camera_start_preview(void){if(bm_camera_preview(0)<0)mp_raise_OSError(MP_EIO);return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_start_preview_obj,camera_start_preview);
-static mp_obj_t camera_next_preview(void){int status=bm_camera_preview(1);if(status==-2)mp_raise_type(&mp_type_KeyboardInterrupt);if(status<0)mp_raise_OSError(MP_EIO);return mp_obj_new_memoryview('B',640*480*3/2,(void *)0x03800000);}
+static mp_obj_t camera_next_preview(void){int status=bm_camera_preview(1);if(status==-2)mp_raise_type(&mp_type_KeyboardInterrupt);if(status<0)mp_raise_OSError(MP_EIO);return mp_obj_new_memoryview('B',640*480*3/2,BM_CAMERA_BUFFER);}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_next_preview_obj,camera_next_preview);
 static mp_obj_t camera_stop_preview(void){bm_camera_preview(2);return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_stop_preview_obj,camera_stop_preview);
@@ -16,7 +17,7 @@ static mp_obj_t camera_preview_status(void){mp_obj_t a[]={mp_obj_new_bool(bm_cam
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_preview_status_obj,camera_preview_status);
 static mp_obj_t camera_init(void){if(bm_camera_init()<0)mp_raise_OSError(MP_EIO);return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_init_obj,camera_init);
-static mp_obj_t camera_capture(void){if(bm_camera_capture()<0)mp_raise_OSError(MP_EIO);return mp_obj_new_memoryview('B',640*480*3/2,(void *)0x03800000);}
+static mp_obj_t camera_capture(void){if(bm_camera_capture()<0)mp_raise_OSError(MP_EIO);return mp_obj_new_memoryview('B',640*480*3/2,BM_CAMERA_BUFFER);}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_capture_obj,camera_capture);
 static mp_obj_t camera_timings(void){
     mp_obj_t result=mp_obj_new_dict(0);

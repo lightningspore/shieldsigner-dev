@@ -1746,3 +1746,12 @@ run = "uv run --python 3.13 --with pillow==11.3.0 --with pyserial python baremet
 [tasks."upstream:check"]
 description = "Compare the locked ShieldSigner app and LVGL screen library to their upstream branches"
 run = "uv run --python 3.13 python scripts/check-upstream.py"
+
+[tasks."baremetal:web:build"]
+description = "Build the full Pico application and LCD for the website"
+depends = ["baremetal:web:samples"]
+run = "bash baremetal/simulator/web/build.sh"
+
+[tasks."baremetal:web:samples"]
+description = "Regenerate the browser's public camera targets"
+run = "uv run --python 3.13 --with pillow==11.3.0 --with segno==1.6.6 --with urtypes==1.0.1 --with embit==0.8.0 python baremetal/simulator/export_web.py"

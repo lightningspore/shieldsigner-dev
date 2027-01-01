@@ -72,6 +72,8 @@ topic_by_slug = {g['slug']: topic for topic in topics for g in topic['entries']}
 assert sorted(by_slug) == sorted(list(BUILD_ARTICLES) + [s for _, _, slugs in APPENDIX for s in slugs]), 'Each guide must have one home'
 topics.append(dict(id='tools', title='Earlier checklists and tools', entries=legacy))
 render('/', 'knowledge/home.html', steps=steps, **enclosure)
+render('/simulator/', 'knowledge/simulator.html', title='Simulator',
+       description='Try the ShieldSigner LCD, buttons and simulated camera with public SeedQR, animated PSBT and text samples.')
 talk=json.loads((SITE/'knowledge/talk.json').read_text())
 assert len({s['id'] for s in talk['slides']})==len(talk['slides']), 'Duplicate talk section IDs'
 render('/talk/', 'knowledge/talk.html', talk=talk, **enclosure,

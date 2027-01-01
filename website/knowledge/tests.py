@@ -149,8 +149,34 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('/guides/full-size-pico-pinout/', Links(page(steps[1])).urls)
         self.assertIn('/files/variants/full-size-pico/manufacturing/assembly-factory-front.png', page('/'))
 
+    def test_simulator_public_frames_and_decoder(self):
+        self.assertIn('/simulator/', Links(page('/')).urls)
+        html = page('/simulator/')
+        root = DIST/'static/simulator'
+        self.assertIn('NOTICE.txt', html)
+        binary = (root/'signer.wasm').read_bytes()
+        self.assertEqual(binary[:8], b'\0asm\x01\0\0\0')
+        for private_path in (b'/Users/', b'/home/'):
+            self.assertNotIn(private_path, binary)
+        for name in ('device.js', 'signer.js', 'simulator.js'):
+            self.assertTrue((root/name).is_file())
+            self.assertNotIn('getUserMedia', (root/name).read_text())
+        self.assertFalse((root/'lcd.png').exists())
+        targets = json.loads((root/'samples.json').read_text())['targets']
+        self.assertEqual(set(targets), {'nothing', 'seed', 'animated', 'text'})
+        self.assertEqual([x['text'] for x in targets['seed']], ['0000'*11+'0003', '0000'*23+'0102'])
+        self.assertEqual(targets['nothing'][0]['text'], '')
+        for number, item in enumerate(targets['animated'], start=1):
+            self.assertTrue(item['text'].startswith(f"UR:CRYPTO-PSBT/{number}-{len(targets['animated'])}/"))
+        self.assertEqual(targets['nothing'][0]['rows'], [])
+        for kind in ('seed', 'animated', 'text'):
+            for item in targets[kind]:
+                rows = item['rows']
+                self.assertTrue(21 <= len(rows) <= 192)
+                self.assertTrue(all(len(row) == len(rows) and set(row) <= {'0','1'} for row in rows))
+
     def test_all_guides_tasks_and_card_pages_exist(self):
-        paths=['/','/guides/','/downloads/',*[f'/guides/{g[0]}/' for g in GUIDES],
+        paths=['/','/simulator/','/guides/','/downloads/',*[f'/guides/{g[0]}/' for g in GUIDES],
                *[f"/build/{t['slug']}/" for t in workflows.tasks()],
                *[f'/build/cards/{c}/' for c in ['seedkeeper','satochip','diy']]]
         for url in paths:

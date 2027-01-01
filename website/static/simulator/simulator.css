@@ -1,0 +1,75 @@
+.sim { max-width: 1380px; margin: auto; padding: 42px 5vw 55px; }
+.sim h1 { margin: 6px 0 12px; }
+.sim .eyebrow { margin-bottom: 10px; }
+.sim-intro { margin: 0 0 26px; font-size: 18px; }
+.sim strong { color: var(--text); }
+.bench { display: grid; grid-template-columns: minmax(0,1fr) clamp(300px,28vw,360px); gap: 3vw; align-items: start; }
+.sim button, .sim select { font: 550 14px system-ui; cursor: pointer; min-height: 42px; }
+.sim button:not(.button), .sim select { background: var(--panel); border: 1px solid #414c3d; border-radius: 6px; padding: 8px 13px; color: var(--text); }
+.sim button:hover:not(:disabled), .sim select:hover { border-color: var(--lime); }
+.sim button[aria-pressed=true]:not(.button) { color: var(--lime); border-color: var(--lime); background: #293720; }
+.instrument { background: radial-gradient(ellipse, #64864d38, transparent 72%), radial-gradient(#ffffff18 1px, transparent 1px) center / 19px 19px; padding: 6% 0; }
+.handheld { container-type: inline-size; width: 100%; aspect-ratio: 868 / 360; position: relative; border-radius: 21% / 51%; background: url('/files/variants/full-size-pico/manufacturing/assembly-factory-front.png') center / 181% auto no-repeat; box-shadow: inset 0 0 0 2px #748168, 0 5px 0 #313827, 0 15px 24px #0008; }
+.glass { position: absolute; inset: 3% 18.7% 3% 26%; padding: 1.25%; border-radius: 4%; background: linear-gradient(135deg, #35423c, #141c1b 70%); box-shadow: inset 0 0 0 1px #758482, 0 3px 6px #080b07; display: grid; place-items: center; }
+.sim-screen { position: relative; height: 100%; aspect-ratio: 4/3; max-width: 100%; }
+#lcd { position: absolute; inset: 0; width: 100%; height: 100%; }
+#lcd { outline: none; background: black; border-radius: 3px; }
+.pad, .aux { display: grid; position: absolute; top: 50%; transform: translateY(-50%); gap: .45cqw; }
+.pad { left: 2.85%; grid-template-columns: repeat(3, 1fr); }
+.aux { right: 10.1%; }
+.pad [data-key="Up"] { grid-column: 2; }
+.pad [data-key="Left"] { grid-column: 1; }
+.pad [data-key="Down"] { grid-column: 2; }
+.sim .handheld [data-key] { display: grid; place-items: center; min-height: 0; width: 6.16cqw; height: 6.16cqw; padding: 0; border-radius: 50%; font: bold 1.9cqw system-ui; background: linear-gradient(#333b32,#171c18); border: 1px solid #9aa18b; box-shadow: 0 2px 0 1px #151b10, 0 4px 6px #0006; }
+.sim .handheld [data-key="Select"] { color: var(--lime); }
+.sim .handheld [data-key]:active, .sim .handheld [data-key].pressed { color: #132309; background: var(--lime); transform: translateY(2px); }
+.sim-toolbar, .sim-options { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.target-caption { font-size: 15px; overflow-wrap: anywhere; }
+.sim-toolbar { padding-block: 12px; border-block: 1px solid var(--line); }
+#sim-state { flex: 1; font-size: 15px; }
+.mobile-keys { display: none; }
+.sim button[data-key] { touch-action: manipulation; }
+.sim-toolbar #reset { margin-left: auto; color: var(--muted); background: transparent; border-color: transparent; }
+.key-hint, .sim-scope, .sim details { font-size: 14px; }
+.key-hint kbd { border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-left: 5px; }
+.targets { background: var(--panel); border: 1px solid var(--line); padding: 20px; border-radius: 12px; }
+.targets h2 { font-size: 23px; margin: 0 0 16px; }
+.target-options { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.target-options button { white-space: nowrap; }
+.sim #target-view { display: grid; place-items: center; position: relative; border: none; width: 100%; height: 220px; background: #11170f; margin: 15px 0; padding: 0; cursor: zoom-in; }
+.sim #target-view:disabled { color: var(--muted); cursor: default; }
+#target-view:disabled .expand { display: none; }
+.expand { position: absolute; right: 5px; bottom: 0; color: var(--lime); font-size: 21px; }
+#target-qr, #large-qr { image-rendering: pixelated; display: block; width: 196px; height: auto; }
+.sim-options { justify-content: center; }
+.sim-options button, .sim-options select { flex: auto; }
+.target-caption { margin-top: 12px; min-height: 3.2em; }
+.sim-scope { margin: 28px 0 10px; }
+.sim details { max-width: 80ch; margin-top: 10px; }
+.sim details li { margin-bottom: 8px; }
+.sim summary { color: var(--lime); cursor: pointer; }
+.sim details p { max-width: 75ch; }
+#large-target { padding: 16px; border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 12px; }
+#large-target::backdrop { background: #050804ed; }
+#large-qr { width: min(83vw, 72vh); margin: auto auto 15px; }
+#large-target p { font-size: 13px; margin: 12px 0 0; text-align: center; }
+@media(max-width: 900px) {
+  .bench { grid-template-columns: 1fr; gap: 16px; }
+  .sim { max-width: 740px; padding-top: 24px; }
+  .targets { padding: 16px; }
+  .sim-intro { font-size: 16px; margin-bottom: 12px; }
+  .key-hint { display: none; }
+  .sim .handheld [data-key] { font-size: max(9px, 1.9cqw); }
+  .sim-toolbar { gap: 5px; }
+  .sim h1 { font-size: clamp(26px, 7.6vw, 40px); letter-spacing: -.9px; }
+  .targets h2 { font-size: 19px; margin-bottom: 10px; }
+}
+@media(max-width: 720px) {
+  .mobile-keys { display: grid; grid-template-columns: repeat(8,1fr); margin-bottom: 10px; gap: 3px; }
+  .sim .mobile-keys button:not(.button) { padding: 4px 0; }
+  .mobile-keys [data-key=Select] { color: var(--lime); }
+  #sim-state { font-size: 14px; }
+}
+@media(max-width: 400px) {
+  .targets { padding: 12px; }
+}

@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block head %}<link rel="stylesheet" href="/static/simulator/simulator.css?v={{ site_revision }}">{% endblock %}
+{% block content %}
+<section class="sim" data-simulator>
+  <p class="eyebrow">INTERACTIVE DEMO &nbsp; / &nbsp; 320 × 240</p>
+  <h1 class="page-title">ShieldSigner simulator</h1>
+  <p class="sim-intro"><strong>Use test data only.</strong> Never enter a real seed, passphrase or private key.</p>
+  <noscript>This simulator needs JavaScript. You can still <a href="/guides/test/#scan">scan the public test QR</a> with a board.</noscript>
+  <p id="sim-load" role="status">Loading the LCD and camera samples…</p>
+  <div class="bench" hidden>
+    <section class="console" aria-label="Simulated device">
+      <div class="instrument">
+        <div class="handheld">
+          <div class="pad" role="group" aria-label="Directional controls">
+            {% for key, symbol in [('Up','▲'), ('Left','◀'), ('Select','OK'), ('Right','▶'), ('Down','▼')] %}
+            <button type="button" data-key="{{ key }}" aria-label="{{ key }}">{{ symbol }}</button>
+            {% endfor %}
+          </div>
+          <div class="glass">
+            <div class="sim-screen">
+              <canvas id="lcd" tabindex="-1" width="320" height="240" aria-label="Simulated LCD"></canvas>
+            </div>
+          </div>
+          <div class="aux" role="group" aria-label="Device buttons">
+            {% for key in ['1','2','3'] %}
+            <button type="button" data-key="{{ key }}" aria-label="Key {{ key }}">{{ key }}</button>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="mobile-keys" role="group" aria-label="Large device buttons">
+        {% for key, symbol in [('Left','◀'),('Up','▲'),('Down','▼'),('Right','▶'),('Select','OK'),('1','1'),('2','2'),('3','3')] %}
+        <button type="button" data-key="{{ key }}" aria-label="{{ key }}">{{ symbol }}</button>
+        {% endfor %}
+      </div>
+      <div class="sim-toolbar">
+        <span id="sim-state" role="status">Starting ShieldSigner…</span>
+        <button type="button" id="reset">Restart</button>
+      </div>
+      <p class="key-hint">Click the board buttons or use the arrow keys, <kbd>Enter</kbd> and <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>.</p>
+    </section>
+    <section class="targets" aria-labelledby="target-heading">
+      <h2 id="target-heading">Camera target</h2>
+      <div class="target-options" role="group" aria-label="What the camera sees">
+        {% for id, name in [('nothing','Nothing'), ('seed','SeedQR'), ('animated','Animated QR'), ('text','Random text')] %}
+        <button type="button" data-target="{{ id }}" aria-pressed="false">{{ name }}</button>
+        {% endfor %}
+      </div>
+      <button type="button" id="target-view" aria-label="Enlarge the camera target">
+        <canvas width="320" height="320" id="target-qr" aria-label="Public QR target"></canvas>
+        <span id="empty" hidden>No code in view</span>
+        <span class="expand" aria-hidden="true">⤢</span>
+      </button>
+      <div id="seed-controls" class="sim-options" role="group" aria-label="SeedQR length">
+        <button type="button" data-words="12">12 words</button>
+        <button type="button" data-words="24">24 words</button>
+      </div>
+      <div id="animated-controls" class="sim-options" hidden>
+        <button type="button" id="pause">Pause</button>
+        <button type="button" id="next-frame">Step</button>
+        <select aria-label="Animated QR speed" id="speed">
+          {% for fps in [1, 3, 6, 10, 15, 20] %}<option value="{{ fps }}" {% if fps == 6 %}selected{% endif %}>{{ fps }} fps</option>{% endfor %}
+        </select>
+      </div>
+      <div class="sim-options" id="text-controls" hidden><button type="button" id="shuffle">New text</button></div>
+      <p class="target-caption" id="target-caption"></p>
+    </section>
+  </div>
+  <dialog id="large-target" aria-label="Camera target for an external scanner">
+    <canvas id="large-qr" width="600" height="600" aria-label="Enlarged public test QR"></canvas>
+    <div class="sim-options"><button type="button" id="large-pause">Pause</button><button type="button" id="close-target">Close</button></div>
+    <p>Public test data only · Never fund a demo seed</p>
+  </dialog>
+  <p class="sim-scope">The camera sees only the selected target. Restart clears the device’s memory. Never send funds to a wallet shown here.</p>
+  <details>
+    <summary>Try a testnet transaction</summary>
+    <ol>
+      <li>Choose <strong>Settings → Advanced → Bitcoin network → Testnet</strong>. Press Left then OK to go back one level. Repeat until you reach Home.</li>
+      <li>Choose the <strong>12-word SeedQR</strong> camera target. Select <strong>Scan</strong> on the device and confirm fingerprint <strong>73c5da0a</strong> with Done.</li>
+      <li>Switch the camera to <strong>Animated QR</strong> and choose <strong>Scan transaction</strong>. If playback is paused, press Play.</li>
+      <li>Review the recipient, fee and change. Approving signs a test transaction with a fictional input and displays the result as a QR code. Nothing is broadcast.</li>
+    </ol>
+  </details>
+  <details>
+    <summary>How the simulator works</summary>
+    <p>The <a href="https://github.com/lightningspore/shieldsigner-dev/tree/main/baremetal/simulator">ShieldSigner application</a> runs locally in WebAssembly. Its firmware draws the LCD, handles the buttons and reads QR pixels with ZXing. The camera, buttons and clock are simulated. Your webcam, smart cards and physical device are never accessed. Hardware-dependent actions can be unavailable.</p>
+    <p>The startup warning comes from the development firmware. The browser build has no USB console or persistent storage. See the <a href="/static/simulator/NOTICE.txt">software credits and licenses</a>.</p>
+    <p>To try real hardware, enlarge the target and point the Pico camera at your screen. The playback rate controls the source. It doesn’t measure device speed. <a href="/guides/test/">See the device test →</a></p>
+  </details>
+</section>
+{% endblock %}
+{% block scripts %}
+<script defer src="/static/simulator/simulator.js?v={{ site_revision }}"></script>
+{% endblock %}

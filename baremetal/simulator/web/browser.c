@@ -74,7 +74,12 @@ int bm_ui_flush(unsigned x, unsigned y, unsigned w, unsigned h, const uint8_t *d
     dirty = true;
     return 0;
 }
-int bm_ui_dma(unsigned op) { return 0; }
+// The full Pico composes the current camera image and progress together when
+// a snapshot is available (op 11). The worker is always ready: bm_ui_flush
+// already copied the pixels and yield_ms posts them before the next capture.
+// Reporting unavailable would select the slow SPI fallback, which holds the
+// previous image for as long as multipart decoding is making progress.
+int bm_ui_dma(unsigned op) { return op == 11; }
 unsigned bm_ui_heap_used(void) { return 0; }
 void bm_ui_fatal(void) { abort(); }
 int bm_display(unsigned op, unsigned x, unsigned y, unsigned w, unsigned h, const uint8_t *data,

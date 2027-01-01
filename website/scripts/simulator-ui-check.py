@@ -54,6 +54,22 @@ def exercise(browser, width, height):
         screen('main_menu_screen')
         page.wait_for_function('h => window.frameHash === h', arg=hashes['home-scan'])
 
+    def check_preview():
+        # Compare the QR itself, ignoring simulated sensor grain and the native
+        # progress overlay. A moving bar on a stale camera image must fail.
+        page.wait_for_function("""() => {
+          const target = document.querySelector('#target-qr');
+          const lcd = document.querySelector('#lcd');
+          const n = target.width, x = (320 - n) >> 1, y = (240 - n) >> 1;
+          const h = Math.min(n, 193 - y);
+          const qr = target.getContext('2d').getImageData(0, 0, n, h).data;
+          const pixels = lcd.getContext('2d').getImageData(x, y, n, h).data;
+          for (let i = 0; i < qr.length; i += 4) {
+            if ((pixels[i] < 128) !== (qr[i] < 128)) return false;
+          }
+          return true;
+        }""", polling=40, timeout=2500)
+
     def startup():
         screen('large_icon_status_screen')
         if mobile:
@@ -119,12 +135,16 @@ def exercise(browser, width, height):
         screen('seed_finalize_screen')
         press('e')
         screen('button_list_screen')
-        click('[data-target=animated]')
-        click('#pause')
+        click('[data-target=nothing]')
         press('e')
         screen('camera')
-        click('#next-frame')
-        page.wait_for_timeout(350)
+        page.wait_for_function('() => window.previewFrames >= 3')
+        click('[data-target=animated]')
+        click('#pause')
+        check_preview()
+        for _ in range(3):
+            click('#next-frame')
+            check_preview()
         screen('camera')
         page.screenshot(path=artifacts / 'simulator-parts-1440.png', full_page=True)
         click('#pause')

@@ -1,1 +1,32 @@
-{% extends 'base.html' %}{% block content %}<div class="docs-layout"><aside><p class="eyebrow">BUILD GUIDES</p>{% for guide in guides %}<a href="/guides/{{ guide.slug }}/" {% if guide.slug == slug %}aria-current="page"{% endif %}>{{ guide.title }}</a>{% endfor %}</aside><article class="prose"><div class="article-meta"><a href="/guides/">← All guides</a><span>{{ category }}</span></div>{% if slug == "enclosure" %}{{ lead }}{% include "knowledge/enclosure-viewer.html" %}{% endif %}{% if slug == "full-size-pico-pinout" %}{{ lead }}{% include "knowledge/full-pico-pinout.html" %}{% endif %}{% if slug == "luckfox-pinout" %}{{ lead }}{% include "knowledge/luckfox-pinout.html" %}{% endif %}{{ body }}<hr><p class="caption">Source: <a href="https://github.com/lightningspore/shieldsigner-dev/tree/main/{{ source }}">{{ source }} ↗</a>. Documentation describes reviewed evidence; it does not replace physical testing.</p></article></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<div class="docs-layout">
+  <aside>
+    <p class="eyebrow">BUILD GUIDES</p>
+    {% for step in steps %}
+    <a href="{{ step.url }}" {% if step.slug == slug %}aria-current="page"{% endif %}>0{{ loop.index }} · {{ step.title }}</a>
+    {% endfor %}
+    <a class="appendix-link" href="/guides/appendix/">Appendix →</a>
+  </aside>
+  <article class="prose">
+    <div class="article-meta">
+      {% if topic %}
+      <a href="/guides/appendix/#{{ topic.id }}">← Appendix</a><span>{{ topic.title }}</span>
+      {% else %}
+      <a href="/guides/">← Build guides</a><span>Step {{ number }} of {{ steps|length }}</span>
+      {% endif %}
+    </div>
+    {% if slug == "enclosure" %}{{ lead }}{% include "knowledge/enclosure-viewer.html" %}{% endif %}
+    {% if slug == "full-size-pico-pinout" %}{{ lead }}{% include "knowledge/full-pico-pinout.html" %}{% endif %}
+    {% if slug == "luckfox-pinout" %}{{ lead }}{% include "knowledge/luckfox-pinout.html" %}{% endif %}
+    {{ body }}
+    {% if following %}
+    <a class="guide-next" href="{{ following.url }}">Next · {{ following.title }} →</a>
+    {% elif not topic %}
+    <a class="guide-next" href="/guides/appendix/">Explore the appendix →</a>
+    {% endif %}
+    <hr>
+    <p class="caption"><a href="https://github.com/lightningspore/shieldsigner-dev/tree/main/{{ source }}">{{ source }} ↗</a> · Development prototype</p>
+  </article>
+</div>
+{% endblock %}

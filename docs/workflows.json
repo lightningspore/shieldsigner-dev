@@ -5,46 +5,52 @@
     {
       "slug": "pcb",
       "number": 1,
-      "title": "Make & order the PCB",
-      "summary": "Inspect the ordered full-size Pico prototype, its matched files and pending factory review.",
+      "title": "Order the PCB",
+      "summary": "Download the factory files and get a JLCPCB quote for an assembled carrier.",
       "needs": [
-        "Full-size Luckfox Pico or Pico Plus, unheadered",
-        "HOTHMI HTM-TFT028A16-SPI, no touch"
+        "A JLCPCB account for the quote",
+        "A plan for the Pico headers and a source for the card socket"
       ],
-      "result": "A matched four-layer prototype kit; physical bring-up and final factory approval remain open.",
+      "result": "A quote for assembled carriers. You’ll fit the Pico, display and camera yourself.",
       "steps": [
         {
-          "title": "Use the current full-size Pico prototype",
+          "title": "Check the parts you’ll fit",
           "items": [
-            "Ten prototype carriers have been ordered. This is the 160×70 mm four-layer full-size Pico design, with microSD facing outward.",
-            "Two XKB C2883777 SMT male strips mount directly on the carrier; fit two Harwin M20-7822042 female strips to the unheadered module. No adapter PCB.",
-            "HOTHMI is the intended display. Waveshare 2-inch and ILI9341 electrical alternatives have separate mounting and firmware limits."
+            "Find an unheadered full-size Luckfox Pico. The proposed removable build uses two Harwin M20-7822042 female strips under the Pico. The working prototype needed hand rework.",
+            "Plan for one HOTHMI HTM-TFT028A16-SPI display without touch, an eight-pin 2.54 mm connection, M2.5 supports and an SC3336 camera with ribbon. The available cases are for the Mini. Plan to test the full-size board without a case.",
+            "Verify you have a full-size RAM build or the inputs to compile it, including the camera files. Read the errata before committing to a quantity."
           ],
-          "choices": [
+          "links": [
             {
-              "title": "Current prototype",
-              "text": "Checked geometry, module stack and assembly notes.",
-              "url": "/guides/full-size-pico/"
+              "label": "Header and card issues",
+              "url": "/guides/full-size-pico-errata/"
             },
             {
-              "title": "40-pin and LCD maps",
-              "text": "Pico/Plus signals and retained manufacturer documents.",
-              "url": "/guides/full-size-pico-pinout/"
+              "label": "Assembly parts list",
+              "url": "/guides/assemble/#parts"
+            },
+            {
+              "label": "Firmware prerequisites",
+              "url": "/guides/pico-firmware/"
             }
           ]
         },
         {
-          "title": "Keep the manufacturing files together",
+          "title": "Upload the Gerbers",
           "items": [
-            "Use the full-size Pico kit as one set. Do not mix it with earlier Mini or FPC kits.",
-            "The factory BOM/CPL contain 46 placements / 19 catalog identities. J203/J204 are physical header strips; U202 is the logical module interface.",
-            "Upload only the inner Gerber ZIP for PCB fabrication, then its matching BOM/CPL for assembly."
+            "Unzip shieldsigner-full-pico-prototype-10.zip once. Keep its files together. Upload only shieldsigner-full-pico-gerbers.zip to the PCB quote.",
+            "Check for a single 160 × 70 mm capsule with four copper layers. Choose 1.6 mm FR-4, 1 oz outer copper, green mask, white silkscreen and ENIG finish.",
+            "Request epoxy filled and capped vias at the U601 exposed pad. Confirm the stackup and via process with the factory."
+          ]
+        },
+        {
+          "title": "Add two-sided assembly",
+          "items": [
+            "Choose Standard PCBA on both sides. Set both PCB and assembly quantities. The original batch used ten of each.",
+            "Upload bom-jlcpcb.csv as the parts list and cpl-jlcpcb.csv as the placement file. Leave cpl-native-reference.csv out. The upload file already corrects J301, J601 and U601.",
+            "Expect 19 catalog lines and 46 placements per board, with 11 on top and 35 underneath. J203 and J204 are physical header strips. U202 represents the Pico and stays off the factory list."
           ],
           "downloads": [
-            {
-              "label": "All files + prototype review notes",
-              "url": "/files/shieldsigner-full-pico-prototype-10.zip"
-            },
             {
               "label": "Assembly BOM",
               "url": "/files/variants/full-size-pico/manufacturing/bom-jlcpcb.csv"
@@ -60,75 +66,50 @@
           ]
         },
         {
-          "title": "Review the factory production files",
+          "title": "Match the exact parts",
           "items": [
-            "Specify four copper layers, 1.6mm FR-4, green/white, ENIG and two-sided Standard assembly. The ordered quote includes epoxy-filled/capped vias.",
-            "Keep manual production and placement approval. Review routed tabs, rails, fiducials/tooling and USB/card access before release.",
-            "Verify the alternating R2 tails on both new header rows. The CPL already contains J301/J601/U601 supplier corrections; do not apply them twice.",
-            "Confirm exact parts, private-inventory allocation and assembly attrition with the factory. Public stock snapshots are not reservations."
+            "J203 and J204 · two XKB X6511WVS-20H-C60D48R2 strips (C2883777) per board. Check the R2 tail pattern. Reject R1 and through-hole substitutes.",
+            "J601 · one Amphenol 7312P0225A13LF socket (C5417011). U601 · one SEC1210/PV-UR2 reader (C633309). Keep the UR2 suffix.",
+            "Check available stock, any parts already in your library, and extra pieces the factory requires for losses. The inventory notes inside the kit were specific to the original order. Resolve shortages before payment."
           ]
         },
         {
-          "title": "Fit the customer modules",
+          "title": "Review the preview before approval",
           "items": [
-            "Factory assembly excludes the Pico, module-side female sockets, LCD/header and mechanical supports. Fit one display only.",
-            "HOTHMI uses four mounting points. The alternate ILI9341 uses two slotted supports; Waveshare 2-inch needs a different mounting arrangement.",
-            "Keep the component side and microSD outward. Match the carrier USB END mark. The Mini enclosure is not qualified for this taller stack."
+            "Keep manual approval for both placement and production files. Check both bottom header rows run along the short axis, 17.78 mm apart. Zoom in on all 40 alternating tails. Each must land on its pad.",
+            "Check USB mouth and stakes, card socket holes and contacts, LED polarity, and pin 1 on the reader and regulators. Leave both display connectors unpopulated for hand assembly.",
+            "Ask JLCPCB to review panel-proposal.svg for removable rails, routed tabs, fiducials and tooling. Keep the order number on a rail. Confirm that depanelization leaves both USB and card openings clear.",
+            "Compare the final total including assembly, sourcing, tooling and shipping. Hold approval for any unresolved substitution, offset or missing placement. Save the accepted previews with the order files."
           ],
           "links": [
             {
-              "label": "Display and host source review",
-              "url": "/guides/full-size-pico-pinout/"
-            }
-          ]
-        },
-        {
-          "title": "Bring up one unit first",
-          "items": [
-            "Inspect joints, check for shorts and measure regulated rails with current limiting before inserting modules. Use one power source at a time.",
-            "Test one unit through controls, display, camera/microSD and smartcard operation; measure display current and regulator temperature.",
-            "The existing firmware evidence comes from a Mini bench board. Full-size BSP, pinmux, display initialization and powered behavior remain unqualified."
-          ],
-          "links": [
-            {
-              "label": "First-article bring-up",
-              "url": "/guides/bringup/"
+              "label": "Inspect both sides",
+              "url": "/#pcb-views"
             },
             {
-              "label": "Earlier Mini electrical/firmware evidence",
-              "url": "/guides/pcb-software-compatibility/"
+              "label": "Header placement drawing",
+              "url": "/files/variants/full-size-pico/manufacturing/header-assembly.png"
             }
           ]
         }
       ],
-      "notice": "PCB 0.0.13-dev is stock_review_required: exact switch, socket and UR2 reader sourcing, new supplier placement/DFM review, stackup and panel/tooling approval remain required before checkout. Old cart/preview evidence is historical.",
-      "next": "parts",
+      "notice": "Check before buying. The factory installs male pins. A Pico with male pins cannot plug in. The removable socket combination still needs a fit test. Card detection failed on two boards. If you need working smartcards or a proven plug-in fit, wait for a retest.",
+      "next": null,
       "references": [
         {
-          "label": "Pill design and rationale",
-          "url": "/guides/lcd-module/"
+          "label": "Full-size carrier specifications",
+          "url": "/guides/full-size-pico/"
         },
         {
-          "label": "BOM and dated stock",
-          "url": "/guides/modular-bom/"
+          "label": "Pinout and LCD options",
+          "url": "/guides/full-size-pico-pinout/"
         },
         {
-          "url": "/guides/build-tips/",
-          "label": "Practical build checks"
-        },
-        {
-          "label": "Optional DigiKey self-assembly",
-          "url": "/guides/self-assembly/"
-        },
-        {
-          "label": "Current first-article readiness",
-          "url": "/guides/pcb-order-readiness/"
-        },
-        {
-          "label": "Carrier firmware profile compatibility",
-          "url": "/guides/pcb-software-compatibility/"
+          "label": "Original ten-board order notes",
+          "url": "/files/variants/full-size-pico/manufacturing/ORDER.md"
         }
-      ]
+      ],
+      "checkedAt": "31 December 2026"
     },
     {
       "slug": "parts",

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section guide-hub">
+  <a class="text-link" href="/guides/">← Build guides</a>
+  <div class="appendix-heading">
+    <h1 class="page-title">Appendix</h1>
+    {% include 'knowledge/guide-search.html' %}
+  </div>
+  <div class="appendix-grid">
+    <nav aria-label="Appendix topics">
+      {% for topic in topics %}<a href="#{{ topic.id }}">{{ topic.title }}</a>{% endfor %}
+    </nav>
+    <div id="results">
+      {% for topic in topics %}
+      <section class="reference-rows" id="{{ topic.id }}">
+        <h2>{{ topic.title }}</h2>
+        {% for guide in topic.entries %}{% include 'knowledge/results.html' %}{% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

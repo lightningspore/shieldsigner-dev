@@ -2,46 +2,57 @@
 {% block content %}
 <section class="build-hero">
   <div>
-    <p class="eyebrow">FULL-SIZE LUCKFOX PICO / CONTACT SMARTCARDS</p>
-    <h1>Build a ShieldSigner.</h1>
-    <p class="lede">An offline Bitcoin signer built around the full-size Luckfox Pico, a 2.8-inch HOTHMI display and contact smartcards. Ten carriers have been assembled. The display, buttons and QR scanner work on a reworked prototype. Card detection is still under investigation.</p>
-    <p><a class="text-link" href="/talk/">The build story: PCB, 3D and firmware with AI →</a></p>
-    <div class="actions"><a class="button" href="/build/pcb/">Build the main PCB →</a><a class="text-link" href="/guides/full-size-pico/">Prototype & files →</a><a class="button" href="#pcb-views">See PCB top & bottom ↓</a><a class="text-link" href="#3d-model">View 3D model ↓</a><a class="text-link" href="/guides/full-size-pico-pinout/">Explore the Luckfox pinout →</a><a class="text-link" href="/guides/enclosure/">Earlier Mini case reference →</a><a class="text-link" href="/build/flash/">Already have hardware? Flash it →</a></div>
+    <p class="eyebrow">OPEN HARDWARE &nbsp; / &nbsp; FULL-SIZE LUCKFOX PICO</p>
+    <h1>Build your own<br>Bitcoin signer<span>.</span></h1>
+    <p class="lede">ShieldSigner is a handheld prototype for signing Bitcoin transactions offline. It’s designed to scan a QR code from your wallet, show you the details and return the signed transaction by QR.</p>
+    <div class="actions">
+      <a class="button" href="#build">Build guides ↓</a>
+      <a class="text-link" href="#3d-model">Explore in 3D ↓</a>
+    </div>
+    <p class="prototype-note">Development hardware · Use public test data only.</p>
   </div>
-  <a class="board-frame compact-board" href="/guides/full-size-pico/" aria-label="Open the full-size Pico prototype guide">
-    <div class="frame-top"><span>PILL CARRIER</span><span>2.8-INCH / 8-PIN SPI</span></div>
-    <img src="/files/variants/full-size-pico/assembly-back.png?v={{ site_revision }}" alt="Full-size Luckfox Pico on the ShieldSigner carrier, with the microSD slot facing outward" width="1576" height="876">
-    <div class="frame-bottom"><span>46 SMT PARTS · 4 LAYERS</span><span>FULL-SIZE PICO · NO ADAPTER ↗</span></div>
-  </a>
+  <figure class="device" x-data="{ view: 'lcd' }" :data-view="view" data-view="lcd">
+    <div class="device-stage">
+      {# Crop the native 1568 × 872 render to include the Pico and both USB ports. #}
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs><clipPath id="rear-outline" clipPathUnits="objectBoundingBox">
+          <rect x=".224" y=".295" width=".552" height=".409" rx=".115" ry=".206"/>
+          <rect x=".581" y=".276" width=".071" height=".03"/>
+          <rect x=".602" y=".262" width=".029" height=".025"/>
+        </clipPath></defs>
+      </svg>
+      <div class="board-frame">
+        <img class="front" src="/files/variants/full-size-pico/manufacturing/assembly-factory-front.png" alt="ShieldSigner carrier with navigation buttons on the left and three action buttons on the right" width="1568" height="872">
+        <img class="rear" src="/files/variants/full-size-pico/assembly-back.png" alt="Full-size Pico above the power connector, with the card socket to the left" width="1568" height="872">
+        <div class="lcd">
+          <a href="/guides/test/#scan" aria-label="Open the full-size test QR and scanning instructions">
+            <img src="/files/docs/pico-test-qr.svg" alt="Sample text QR">
+          </a>
+        </div>
+      </div>
+    </div>
+    <div class="view-controls" role="group" aria-label="Board view" x-cloak>
+      {% for key, name in [('lcd','Display'),('front','Silkscreen'),('rear','Back')] %}
+      <button type="button" @click="view = '{{ key }}'" :aria-pressed="view === '{{ key }}'">{{ name }}</button>
+      {% endfor %}
+    </div>
+    <figcaption aria-live="polite">
+      <span class="lcd-caption">2.8″ LCD mockup · <a href="/guides/test/#scan">Try the test QR ↗</a></span>
+      <span class="front-caption">Eight buttons around the <a href="#pcb-views">front artwork ↓</a></span>
+      <span class="rear-caption">Full-size Pico · <a href="/guides/full-size-pico-pinout/">View all 40 pins ↗</a></span>
+    </figcaption>
+  </figure>
 </section>
-<section class="section" aria-labelledby="firmware-title">
-  <p class="eyebrow">FIRMWARE ON REAL HARDWARE</p>
-  <h2 id="firmware-title">LVGL screens. Rust camera. Original signing logic.</h2>
-  <p class="lede">The current development image boots on Luckfox Mini: bench testing confirmed the LVGL interface and camera QR scanning. Python still owns the wallet workflow; native LVGL draws the screens, Rust controls the camera, and ZXing-C++ decodes QR pixels.</p>
-  <div class="choice-grid">
-    <div class="choice"><div><h3>Tested bench image</h3><p><code>lvgl-dev.cb6170a37a5a</code> uses the standard 240×240 display/button board. Its result does not qualify the separate 2.8-inch pill carrier.</p></div></div>
-    <div class="choice"><div><h3>Measured, with boundaries</h3><p>Packaged-runtime tests observed Python at 11,012 KiB at Home and 13,576 KiB during preview, counting private anonymous RAM plus logical swap. These are workload observations, not total device RAM.</p></div></div>
-    <div class="choice"><div><h3>What remains</h3><p>Public-fixture signing and export checks pass. Real-wallet end-to-end acceptance is pending; carrier and smartcard qualification remain separate.</p></div></div>
-  </div>
-  <div class="actions"><a class="button" href="/guides/firmware-status/">Firmware, memory & test status →</a><a href="/build/compile/">Build and iterate →</a><a href="/build/flash/">Verify a local image →</a></div>
+<section class="hardware-strip" aria-label="What’s on the prototype">
+  <div><h2>Camera</h2><p>The SC3336 reads single and animated QR codes, including transactions split across frames.</p></div>
+  <div><h2>Screen and buttons</h2><p>A 320 × 240 display shows the camera preview. Five navigation buttons and three action keys control the menus.</p></div>
+  <div><h2>Luckfox Pico</h2><p>The Pico runs a port of SeedSigner. Load the test build over USB. Removing power clears the app from RAM.</p></div>
+  <div><h2>Smartcard reader</h2><p>The reader is disabled in the app. Two prototypes failed to detect cards. <a href="/guides/full-size-pico-errata/">Bench notes&nbsp;→</a></p></div>
 </section>
-{% include "knowledge/pcb-faces.html" %}
+<section class="task-section" id="build" aria-labelledby="path-title">
+  <div class="task-heading"><h2 id="path-title">Build guides</h2><a href="/guides/appendix/">Browse the appendix →</a></div>
+  {% include 'knowledge/guide-steps.html' %}
+</section>
 {% include "knowledge/full-pico-viewer.html" %}
-<section class="section"><h2>Understand the build</h2><p>This prototype combines SeedSigner’s signing workflow with the ShieldSigner smartcard fork and a custom carrier. Hardware, firmware and website versions are separate.</p><div class="actions"><a class="button" href="/guides/start-here/">Start here →</a><a href="/guides/firmware-status/">Current firmware</a><a href="/guides/software-features/">Upstream features & defaults</a><a href="/guides/wallet-backups/">Wallets & backups</a><a href="/guides/troubleshooting/">Troubleshooting</a><a href="/guides/build-tips/">Practical build tips</a><a href="/guides/multisig-practice/">Practice multisig</a><a href="/guides/useful-sources/">Useful sources</a></div></section>
-<section class="task-section" aria-labelledby="task-title">
-  <div class="task-heading"><h2 id="task-title">What do you want to do?</h2><a href="/guides/">Looking for component details? Reference →</a></div>
-  <div class="task-grid">
-    {% for task in tasks %}
-    <a class="task-card" href="/build/{{ task.slug }}/">
-      <span class="task-number">0{{ task.number }}</span>
-      <div><h3>{{ task.title }}</h3><p>{{ task.summary }}</p></div>
-      <span class="task-go">→</span>
-    </a>
-    {% endfor %}
-  </div>
-</section>
-<section class="project-state">
-  <div><span class="dot"></span><strong>Prototype status</strong><p>Check the header pair before fitting a Pico. Read the <a href="/guides/full-size-pico-errata/">bench errata</a> for LCD access and smartcard test results.</p></div>
-  <a href="/guides/bringup-results/">See what’s actually tested →</a>
-</section>
+{% include "knowledge/pcb-faces.html" %}
 {% endblock %}

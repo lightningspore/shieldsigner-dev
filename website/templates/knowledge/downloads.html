@@ -5,7 +5,7 @@
   <h1 class="page-title">Downloads.</h1>
   <p class="lede">Choose the matching set for your carrier. Modular and standard FPC files describe different PCBs; do not mix their BOMs, placement files or Gerbers.</p>
   <h2>Assembled prototype · full-size Pico</h2>
-  <p>Ten carriers assembled, 46 placements / 19 SKUs. <a href="/guides/full-size-pico/">Full-size Pico assembly and checked files →</a> · <a href="/guides/full-size-pico-pinout/">40-pin and LCD maps / retained datasheets →</a>. See the <a href="/guides/full-size-pico-errata/">bench errata</a> before assembly. Enclosure fit remains unverified.</p>
+  <p>Ten carriers assembled, 46 placements / 19 SKUs. <a href="/build/pcb/">PCB order guide and kit →</a> · <a href="/guides/assemble/">Assembly guide →</a> · <a href="/guides/full-size-pico-pinout/">40-pin and LCD maps / retained datasheets →</a>. See the <a href="/guides/full-size-pico-errata/">bench errata</a> before assembly. Enclosure fit remains unverified.</p>
   <p><a href="/files/variants/full-size-pico/manufacturing/shieldsigner-full-pico-schematic.pdf">Full-size Pico schematic PDF ↓</a></p>
   <h2>Earlier Mini review release</h2>
   <div class="actions"><a class="button" href="/files/shieldsigner-modular-order.zip">Earlier Mini order kit ↓</a><a href="/guides/modular-assembly/">Header & module assembly →</a></div>
@@ -13,14 +13,14 @@
   <p>160 × 70 mm capsule, 44 SMT placements / 18 SKUs, four copper layers, an eight-pin LCD header and alternate DNP 14-pin ILI9341 socket. Matched prototype quote files, native KiCad, schematic PDF and 3D assemblies. Fit one display only; never bridge both display supply straps. Alternate ILI9341 supports, enclosure fit and powered operation remain unqualified.</p>
   <p><strong>Order review required:</strong> the 0.0.13 four-layer revision includes nine factory Keystone points, M2.5 bracket mounts and an alternate display socket; exact switch, socket and UR2 reader sourcing still needs confirmation. Read <a href="/guides/pcb-order-readiness/">current sourcing and supplier gates</a> and the <a href="/guides/pcb-software-compatibility/">carrier firmware requirements</a> before ordering or powering modules.</p>
   <div class="downloads">{% for file in modular_files %}<a href="/files/{{ file.name }}?v={{ file.sha256[:12] }}"><strong>{{ file.name }}</strong><span>{{ file.size|filesizeformat }} ↓</span></a>{% endfor %}</div>
-  <h2>Printed enclosure · {{ enclosure_version }}</h2>
+  <h2>Earlier Mini · printed enclosure · {{ enclosure_version }}</h2>
   <p>Flat print orientations, a removable service cover and captured buttons. <a href="/guides/enclosure/">Inspect the assembled and exploded models and read the assembly guide →</a></p>
   <div class="downloads">{% for file in enclosure_files %}<a href="/files/{{ file.name }}?v={{ file.sha256[:12] }}"><strong>{{ file.name }}</strong><span>{{ file.size|filesizeformat }} ↓</span></a>{% endfor %}</div>
-  <h2>PCB assembly &amp; case fit · {{ fit_version }}</h2>
+  <h2>Earlier Mini · PCB assembly &amp; case fit · {{ fit_version }}</h2>
   <p>Full carrier, display, Luckfox, mating headers and spacers. STEP and assembled case STL parts share a millimetre coordinate frame; GLBs use metres. <a href="/files/variants/lcd-module-2.8/FIT-MODEL.md">Import instructions &amp; measured dimensions →</a></p>
   <div class="downloads">{% for file in fit_files %}<a href="{{ file.href }}"><strong>{{ file.name }}</strong><span>{{ file.size|filesizeformat }} ↓</span></a>{% endfor %}</div>
   <h2>Standard FPC carrier</h2>
-  <div class="actions"><a href="/files/shieldsigner-jlcpcb-order.zip">Standard FPC order bundle ↓</a><a href="/build/pcb/">Standard ordering steps →</a></div>
+  <div class="actions"><a href="/files/shieldsigner-jlcpcb-order.zip">Standard FPC order bundle ↓</a><a href="/guides/bom/">FPC parts and assembly →</a></div>
   <div class="downloads">{% for file in primary_files %}<a href="/files/{{ file.name }}?v={{ file.sha256[:12] }}"><strong>{{ file.name }}</strong><span>{{ file.size|filesizeformat }} ↓</span></a>{% endfor %}</div>
   <div class="actions"><a href="/files/manufacturing/jlcpcb/bom-carrier-jlcpcb.csv">Assembly BOM ↓</a><a href="/files/manufacturing/jlcpcb/cpl-carrier-jlcpcb.csv">Placement CPL ↓</a><a href="/build/flash/">Firmware & flash instructions →</a></div>
   <h2>Datasheets & drawings</h2>

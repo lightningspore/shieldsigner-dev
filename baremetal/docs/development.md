@@ -49,6 +49,14 @@ monkeypatches modules can affect the next one, so reload before a suite.
 
 ## microSD image
 
+For the **full-size Pico**, use the [microSD build guide](../../docs/PICO-MICROSD.md).
+After testing the `full-pico-autostart` build with USB identity `ss-pico-lcd`,
+run `mise run baremetal:full-pico:sd:prepare` on the build host. It creates
+`baremetal/build/full-pico-sd.img` and its manifest. Physical SD boot remains
+unverified for this profile.
+
+For the **Mini (DUT1)**, use the existing separate profile.
+
 ```sh
 mise run baremetal:app:autostart:dut1:build
 mise run baremetal:app:sd:prepare          # -> baremetal/build/app-sd.img + manifest

@@ -34,16 +34,24 @@ archive of the static document root and Caddy/container deployment files.
 
 ## Pages and interaction
 
-- `/` links the six build/use tasks and the 3D model.
-- `/build/<task>/` contains the PCB, parts, compile, flash, use and smartcard workflows.
-- `/guides/` lists all guides. Browser-side search reads the generated, public-only
-  `/static/guide-search.json`; it does not call a search backend.
+- `/` introduces the full-size Pico with a simulated LCD, the original carrier artwork,
+  the rear assembly and a 3D model that loads near the viewport. The screen and the
+  test guide share the public text fixture in `docs/pico-test-qr.svg`.
+- `/guides/` features five build guides. Edit the PCB checklist in `docs/workflows.json`
+  for `/build/pcb/`. The other steps use `docs/PICO-ASSEMBLY.md`, `docs/PICO-CASE.md`,
+  `docs/PICO-TEST.md` and `docs/PICO-MICROSD.md`. Keep the Mini print files clearly identified until a full-size
+  kit has been tested. The USB commands live in the appendix at `docs/PICO-FIRMWARE.md`.
+  Keep existing article URLs stable.
+- `/guides/appendix/` groups supporting articles by topic and links older workflows.
+  Register each supporting article in both `GUIDES` and a single `APPENDIX` topic
+  in `knowledge/catalog.py`. Search loads the public `/static/guide-search.json`
+  on demand.
 - `/build/parts/` filters the two carrier variants and calculates quantities locally.
   Its pre-rendered templates preserve exact values, ratings and variant-specific BOMs.
   Query-string bookmarks remain supported with JavaScript.
 - `/build/cards/seedkeeper/`, `/build/cards/satochip/` and `/build/cards/diy/` are actual
   static HTML pages. Old `?card=...` bookmarks redirect in the browser.
-- `/costs/` shows a static pie chart of priced first-article items, explicit unquoted costs and quantity examples. It reads the reviewed BOM budget at build time; unknown costs have no chart slice.
+- `/costs/` covers the earlier Mini and shows a static pie chart of priced first-article items, explicit unquoted costs and quantity examples. It reads the reviewed BOM budget at build time; unknown costs have no chart slice.
 - `/downloads/` and `/files/` provide reviewed, checksum-verified hardware sources,
   PDFs, matching fabrication kits and enclosure models.
 - `/healthz` is a generated JSON file with hosting mode, version and source revision.
@@ -133,4 +141,4 @@ enclosure suite loads both actual GLBs and exercises controls and static fallbac
 Website checks do not qualify the physical hardware; the existing first-article limitations
 remain part of the documentation.
 
-The homepage and PCB ordering task share `knowledge/pcb-faces.html`: large, stacked full-size Pico top/bottom PCB views with PNG and native SVG links. Regenerate the unobstructed 2800 px images with `mise exec -- uv run python scripts/render-board-faces.py --pico-full` from the repository root after a PCB change. This uses a temporary model-free rendering copy and asserts that the native board bytes are unchanged. `scripts/prepare-full-pico-web.py` extracts the 40 native carrier nets and copies reviewed SVG faces. Review regenerated assets and refresh their SHA256 receipts in `web-assets.json` before publishing. `mise run ui:test` checks both images and the full-size link on desktop/mobile.
+The PCB ordering checklist links to the homepage section rendered from `knowledge/pcb-faces.html` with large, stacked full-size Pico top/bottom PCB views with PNG and native SVG links. Regenerate the unobstructed 2800 px images with `mise exec -- uv run python scripts/render-board-faces.py --pico-full` from the repository root after a PCB change. This uses a temporary model-free rendering copy and asserts that the native board bytes are unchanged. `scripts/prepare-full-pico-web.py` extracts the 40 native carrier nets and copies reviewed SVG faces. Review regenerated assets and refresh their SHA256 receipts in `web-assets.json` before publishing. `mise run ui:test` checks both images and the full-size link on desktop/mobile.

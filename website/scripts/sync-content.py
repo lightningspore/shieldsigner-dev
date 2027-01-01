@@ -21,7 +21,7 @@ for directory in [content, public]:
     if directory.exists(): shutil.rmtree(directory)
     directory.mkdir()
 url_map = {str((ROOT / source).resolve()): f"/guides/{slug}/" for slug, source, *_ in GUIDES}
-files = ["assets/talk/tscircuit/assembly-3d.png", "assets/talk/tscircuit/pcb-bottom.png", "assets/branding/denver-space-silkscreen.svg", "reverse-engineering/rkaiq/memory/python-deep-2026-10-29/allocations.png", "reverse-engineering/rkaiq/memory/python-deep-2026-10-29/summary.json", "reverse-engineering/rkaiq/memory/memory-packed-image-1200.png", "reverse-engineering/rkaiq/memory/gui-packed-image-1200-result.json", *(f"reference/pdfs/{p.name}" for p in sorted((ROOT / "reference/pdfs").glob("*.pdf"))),
+files = ["docs/pico-test-qr.svg", "assets/talk/tscircuit/assembly-3d.png", "assets/talk/tscircuit/pcb-bottom.png", "assets/branding/denver-space-silkscreen.svg", "reverse-engineering/rkaiq/memory/python-deep-2026-10-29/allocations.png", "reverse-engineering/rkaiq/memory/python-deep-2026-10-29/summary.json", "reverse-engineering/rkaiq/memory/memory-packed-image-1200.png", "reverse-engineering/rkaiq/memory/gui-packed-image-1200-result.json", *(f"reference/pdfs/{p.name}" for p in sorted((ROOT / "reference/pdfs").glob("*.pdf"))),
 *(f"datasheets/{p.name}" for p in sorted((ROOT/"datasheets").glob("*")) if p.suffix in {".pdf",".md",".json"}), "docs/luckfox-mini-pinout.json", "docs/luckfox-pinout-check.json", "docs/workflows.json", "docs/system-parts.json", "docs/card-workflows.json", "docs/os-build-benchmark.json", "docs/pdf-references.json", "docs/drc-assembly-exceptions.json",
 "enclosure/previews/assembled.png", "enclosure/previews/exploded.png",
 "manufacturing/jlcpcb/bom-carrier-jlcpcb.csv", "manufacturing/jlcpcb/cpl-carrier-jlcpcb.csv"]
@@ -118,11 +118,18 @@ for name in full_files:
     assert hashlib.sha256(source.read_bytes()).hexdigest()==web_manifest['files'][name],name
     destination=public/'variants/full-size-pico'/name
     destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,destination)
-    url_map[str(source.resolve())]='/files/variants/full-size-pico/'+name
+    url_map.setdefault(str(source.resolve()), '/files/variants/full-size-pico/'+name)
 kit=full/'manufacturing/shieldsigner-full-pico-prototype-10.zip'
 assert hashlib.sha256(kit.read_bytes()).hexdigest()==web_manifest['files']['manufacturing/'+kit.name]
 with ZipFile(kit) as archive:
     assert json.loads(archive.read('provenance/audit.json'))['boardSha256']==full_sha
+    # Use only these reviewed drawings from the hash-checked ten-board kit.
+    for name in ('assembly-factory-front.png', 'header-assembly.png'):
+        source = full/'manufacturing'/name
+        drawing = archive.read(name)
+        assert source.read_bytes() == drawing, name
+        (public/'variants/full-size-pico/manufacturing'/name).write_bytes(drawing)
+        url_map[str(source.resolve())] = '/files/variants/full-size-pico/manufacturing/'+name
 shutil.copyfile(kit,public/kit.name)
 # Enclosure and carrier are versioned separately; their manifests must target the same PCB.
 enclosure_manifest=json.loads((ROOT/'assets/enclosure-downloads.json').read_text())

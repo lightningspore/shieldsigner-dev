@@ -1,10 +1,15 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="workbench" x-data="taskProgress('{{ task.slug }}', {{ task.steps|length }})">
-  <aside class="task-nav" aria-label="Build and use tasks">
-    <p class="eyebrow">BUILD & USE</p>
+<div class="workbench" x-data="taskProgress('{{ 'pcb-full-pico' if task.slug == 'pcb' else task.slug }}', {{ task.steps|length }})">
+  <aside class="task-nav{% if build_guides %} build-nav{% endif %}" aria-label="Build and use tasks">
+    {% if build_guides %}
+    <p class="eyebrow">BUILD GUIDES</p>
+    {% for guide in build_guides %}<a href="{{ guide.url }}" {% if guide.slug == task.slug %}aria-current="page"{% endif %}><span>0{{ loop.index }}</span>{{ guide.title }}</a>{% endfor %}
+    {% else %}
+    <p class="eyebrow">CHECKLISTS</p>
     {% for item in tasks %}<a href="/build/{{ item.slug }}/" {% if item.slug == task.slug %}aria-current="page"{% endif %}><span>0{{ item.number }}</span>{{ item.title }}</a>{% endfor %}
-    <a class="reference-link" href="/guides/">Reference library ↗</a>
+    {% endif %}
+    <a class="reference-link" href="/guides/appendix/">Appendix ↗</a>
     <div class="progress-panel" x-cloak>
       <strong x-text="count + ' / {{ task.steps|length }} steps checked'"></strong>
       <progress :value="count" max="{{ task.steps|length }}" aria-label="Your checklist progress"></progress>
@@ -13,16 +18,20 @@
     </div>
   </aside>
   <div class="task-content">
-    <p class="eyebrow">TASK 0{{ task.number }}</p>
+    {% if build_guides %}
+    <div class="article-meta"><a href="/guides/">← Build guides</a><span>Step 1 of {{ build_guides|length }}</span></div>
+    {% else %}
+    <p class="eyebrow">APPENDIX · EARLIER WORKFLOWS</p>
+    <p>For the full-size Pico prototype, use the <a href="/guides/">current build guides</a>.</p>
+    {% endif %}
     <h1 class="page-title">{{ task.title }}</h1>
     <p class="task-summary">{{ task.summary }}</p>
     <div class="mobile-progress" x-cloak><span x-text="count + ' / {{ task.steps|length }} steps checked'"></span><button type="button" @click="reset()">Reset</button></div>
     <div class="task-facts"><div><span>You need</span><ul>{% for need in task.needs %}<li>{{ need }}</li>{% endfor %}</ul></div><div><span>You’ll have</span><p>{{ task.result }}</p></div></div>
-    {% if task.slug in ['compile', 'flash', 'use'] %}<p class="task-notice">Current bench firmware: LVGL + Rust camera, tested on the standard 240×240 display/button board. <a href="/guides/firmware-status/">Read the exact image, memory measurements and acceptance limits →</a></p>{% endif %}
+    {% if task.slug in ['compile', 'flash', 'use'] %}<p class="task-notice">This earlier Linux build uses LVGL and the Rust camera on the 240×240 display/button board. <a href="/guides/firmware-status/">Read the exact image, memory measurements and acceptance limits →</a></p>{% endif %}
     {% if task.notice %}<div class="task-notice">{{ task.notice }}</div>{% endif %}
     {% if task.slug == 'parts' %}{% include 'knowledge/parts.html' %}{% endif %}
-    {% if task.slug == 'pcb' %}<div class="order-launch"><a class="button" href="/files/shieldsigner-full-pico-prototype-10.zip">Download JLC order files ↓</a><a href="https://jlcpcb.com/" target="_blank" rel="noopener">Open JLCPCB quote ↗</a><span>Pill Gerbers + BOM + CPL · {{ pcb_spec.layers }} layers · {{ pcb_spec.thickness }} mm · {{ pcb_spec.width }} × {{ pcb_spec.height }} mm</span></div>{% endif %}
-    {% if task.slug == 'pcb' %}{% include "knowledge/pcb-faces.html" %}{% endif %}
+    {% if task.slug == 'pcb' %}<div class="order-launch"><a class="button" href="/files/shieldsigner-full-pico-prototype-10.zip">Download JLC order files ↓</a><a href="https://jlcpcb.com/" target="_blank" rel="noopener">Open JLCPCB quote ↗</a><span>Full-size Pico · Unzip once for Gerbers, BOM and CPL</span></div>{% endif %}
     <nav class="step-jump" aria-label="Steps on this page">{% for step in task.steps %}<a href="#step-{{ loop.index }}">{{ loop.index }}. {{ step.title }}</a>{% endfor %}</nav>
     <div class="steps">
       {% for step in task.steps %}
@@ -39,6 +48,7 @@
       </section>
       {% endfor %}
     </div>
+    {% if build_guides %}<a class="guide-next" href="{{ build_guides[1].url }}">Next · {{ build_guides[1].title }} →</a>{% endif %}
     {% if task.next %}<a class="next-task" href="/build/{{ task.next }}/"><span>Continue the build</span><strong>{{ next_task.title }} →</strong></a>{% endif %}
     <details class="reference-details"><summary>Sources & deeper reference</summary><p>Checked {{ checked_at|default('12 October 2026', true) }}. Menu names can vary with firmware.</p>{% for ref in task.references %}<a href="{{ ref.url }}">{{ ref.label }} ↗</a>{% endfor %}<a href="https://github.com/lightningspore/shieldsigner-dev/blob/main/docs/workflows.json">Edit this workflow on GitHub ↗</a></details>
   </div>

@@ -69,6 +69,26 @@ class SdImageTests(unittest.TestCase):
         self.assertFalse(any(image[sd_image.SD_OFFSET + len(data) :]))
         self.assertEqual(len(sd_image.compose_sd_image(b'public')), 2 * 1024 * 1024)
 
+    def test_full_pico_requires_its_own_autostart_build(self):
+        payload = b'full-size'
+        manifest = {
+            'features': 'full-pico-autostart',
+            'usbSerial': 'ss-pico-lcd',
+            'files': {'build/hello.bin': sd_image.sha(payload)},
+        }
+        sd_image.validate_payload(payload, manifest, 'full-pico')
+        for override in (
+            {'features': 'app-autostart', 'usbSerial': 'rv1103-dut1'},
+            {'features': 'full-pico-lcd'},
+            {'usbSerial': 'rv1103-dut1'},
+        ):
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                sd_image.validate_payload(payload, {**manifest, **override}, 'full-pico')
+        with self.assertRaises(ValueError):
+            sd_image.validate_payload(payload + b'changed', manifest, 'full-pico')
+        with self.assertRaises(ValueError):
+            sd_image.validate_payload(payload, manifest, 'app')
+
     def test_app_profile_rejects_wrong_board_fault_profile_or_payload(self):
         payload = b'public'
         manifest = {

@@ -97,25 +97,51 @@ document.addEventListener('DOMContentLoaded', () => {
   const guideForm = document.querySelector('form.search');
   if (guideForm) {
     const input = guideForm.elements.q;
+    const results = document.querySelector('#results');
+    const summary = guideForm.querySelector('[data-search-summary]');
+    const template = document.querySelector('#search-entries');
+    guideForm.hidden = false;
     input.value = new URLSearchParams(location.search).get('q') || '';
-    const index = fetch('/static/guide-search.json').then(response => {
-      if (!response.ok) throw new Error('Search index unavailable');
-      return response.json();
-    });
+    let index;
     async function search(updateURL = false) {
-      try {
-        const entries = await index;
-        const query = input.value.trim().slice(0, 200).toLowerCase();
-        let count = 0;
-        for (const card of document.querySelectorAll('[data-guide]')) {
-          card.hidden = !(entries[card.dataset.guide] || '').includes(query);
-          if (!card.hidden) count++;
+      const term = input.value.trim().slice(0, 200);
+      if (updateURL) history.replaceState(null, '', term ? '?' + new URLSearchParams({q: term}) : location.pathname);
+      if (!term) {
+        summary.textContent = '';
+        if (template) {
+          results.hidden = true;
+          results.replaceChildren();
+        } else {
+          results.querySelectorAll('[hidden]').forEach(row => row.hidden = false);
+          document.querySelector('.appendix-grid nav').hidden = false;
         }
-        document.querySelector('[data-search-summary]').textContent = `${count} guide${count === 1 ? '' : 's'}${query ? ` matching “${input.value.trim()}”` : ''}`;
-        document.querySelector('[data-search-empty]').hidden = count > 0;
-        if (updateURL) history.replaceState(null, '', '?' + new URLSearchParams({q: input.value}));
+        return;
+      }
+      try {
+        index ??= fetch('/static/guide-search.json').then(response => {
+          if (!response.ok) throw new Error('Search index unavailable');
+          return response.json();
+        });
+        const entries = await index;
+        if (term !== input.value.trim()) return;
+        if (template && !results.childElementCount) results.append(template.content.cloneNode(true));
+        results.hidden = false;
+        const query = term.toLowerCase();
+        let count = 0;
+        for (const row of results.querySelectorAll('[data-guide]')) {
+          row.hidden = !entries[row.dataset.guide].includes(query);
+          if (!row.hidden) count++;
+        }
+        if (!template) {
+          document.querySelector('.appendix-grid nav').hidden = true;
+          for (const group of results.querySelectorAll('section')) {
+            group.hidden = !group.querySelector('[data-guide]:not([hidden])');
+          }
+        }
+        summary.textContent = count ? count + (count === 1 ? ' matching page' : ' matching pages') : 'No matching pages. Try another term.';
       } catch {
-        document.querySelector('[data-search-summary]').textContent = 'Search unavailable. Browse all guides below.';
+        index = null;
+        summary.textContent = 'Search unavailable. Browse the appendix by topic.';
       }
     }
     guideForm.addEventListener('submit', event => { event.preventDefault(); search(true); });

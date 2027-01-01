@@ -1,0 +1,5 @@
+<form class="search" action="/guides/" method="get" hidden>
+  <label for="query">{{ 'Search the appendix' if topics else 'Search guides and appendix' }}</label>
+  <div><input type="search" id="query" name="q" maxlength="200" placeholder="Try J701, camera or SEC1210"><button class="button" type="submit">Search</button></div>
+  <p class="caption" data-search-summary role="status"></p>
+</form>

@@ -16,6 +16,11 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 SECTOR = 512
 SD_OFFSET = 64 * SECTOR
+PROFILES = {
+    'runtime': ('fast-boot', None),
+    'app': ('app-autostart', 'rv1103-dut1'),
+    'full-pico': ('full-pico-autostart', 'ss-pico-lcd'),
+}
 
 
 def sha(data):
@@ -62,11 +67,11 @@ def inspect_idblock(data, expected):
 
 
 def validate_payload(payload, manifest, profile):
-    expected = 'app-autostart' if profile == 'app' else 'fast-boot'
+    expected, serial = PROFILES[profile]
     if manifest['features'] != expected or manifest['files']['build/hello.bin'] != sha(payload):
         raise ValueError('Build matching ' + expected + ' payload first')
-    if profile == 'app' and manifest.get('usbSerial') != 'rv1103-dut1':
-        raise ValueError('App SD image requires the actual DUT1 LCD/button profile')
+    if serial is not None and manifest.get('usbSerial') != serial:
+        raise ValueError(f'{profile} SD image requires --usb-serial {serial}')
 
 
 def compose_sd_image(idblock):
@@ -81,9 +86,9 @@ def compose_sd_image(idblock):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--profile', choices=('runtime', 'app'), default='runtime')
+    parser.add_argument('--profile', choices=PROFILES, default='runtime')
     args = parser.parse_args()
-    prefix = 'app' if args.profile == 'app' else 'runtime'
+    prefix = args.profile
     build = ROOT / 'build'
     rkbin = ROOT / '.tools/rkbin'
     pins = json.loads((ROOT / 'stock-loader.json').read_text())
@@ -95,7 +100,8 @@ def main():
         if sha((rkbin / name).read_bytes()) != pins['files'][name]:
             raise SystemExit('Changed packaging input: ' + name)
     payload = (build / 'hello.bin').read_bytes()
-    manifest = json.loads((build / 'hello-manifest.json').read_text())
+    manifest_bytes = (build / 'hello-manifest.json').read_bytes()
+    manifest = json.loads(manifest_bytes)
     validate_payload(payload, manifest, args.profile)
     # NEWIDB uses the exact stage bytes, without the legacy four-byte magic.
     (rkbin / 'sd-runtime.bin').write_bytes(payload)
@@ -145,7 +151,7 @@ def main():
         'imageSha256': sha(image),
         'idblockSha256': sha(data),
         'payloadSha256': sha(payload),
-        'sourceManifestSha256': sha((build / 'hello-manifest.json').read_bytes()),
+        'sourceManifestSha256': sha(manifest_bytes),
         'limits': [
             'No card write or ROM SD boot test performed.',
             'ROM maximum second-stage size remains hardware-unverified.',

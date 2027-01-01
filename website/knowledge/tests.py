@@ -104,7 +104,7 @@ class StaticSiteTests(unittest.TestCase):
                      '11,012 KiB', '13,576 KiB', 'logical swap', 'pending',
                      'ZXing-C++', 'Python', 'local build artifact']:
             self.assertIn(text,status)
-        self.assertIn('/guides/firmware-status/',page('/'))
+        self.assertIn('/guides/firmware-status/',page('/guides/appendix/'))
         for task in ['compile','flash','use']:
             self.assertIn('/guides/firmware-status/',page(f'/build/{task}/'))
         legacy=page('/guides/memory-threads/')
@@ -117,6 +117,38 @@ class StaticSiteTests(unittest.TestCase):
                                  and target.path.endswith(('.img','.img.xz')),
                                  f'Unpublished firmware download in {path}')
 
+    def test_five_build_guides_and_complete_appendix(self):
+        steps = ['/build/pcb/', '/guides/assemble/', '/guides/case/', '/guides/test/', '/guides/microsd/']
+        appendix = '/guides/appendix/'
+        for route in ['/', '/guides/']:
+            cards = page(route).split('<ol class="guide-steps">', 1)[1].split('</ol>', 1)[0]
+            self.assertEqual(Links(cards).urls, steps)
+        index = Links(page(appendix))
+        self.assertIn('https://shieldsigner.dev' + appendix, index.urls)
+        entries = [url for url in index.urls if url.startswith('/guides/') and url not in ('/guides/', appendix)]
+        self.assertCountEqual(entries, [f'/guides/{slug}/' for slug,*_ in GUIDES if f'/guides/{slug}/' not in steps])
+        for route, target in zip(steps, steps[1:] + [appendix]):
+            self.assertIn(f'class="guide-next" href="{target}"', page(route))
+        self.assertIn('/files/docs/pico-test-qr.svg', page(steps[3]))
+        self.assertTrue({'parts','display','pico'} <= Links(page(steps[1])).ids)
+        self.assertTrue({'boot','screen','scan'} <= Links(page(steps[3])).ids)
+        self.assertNotIn('<table>', page(steps[1]))
+        self.assertIn('earlier Mini', page(steps[2]))
+        self.assertIn('/guides/test/', Links(page(steps[2])).urls)
+        self.assertNotIn('shieldsigner-enclosure-print.zip', page(steps[2]))
+        self.assertIn('/guides/test/#scan', Links(page('/')).urls)
+        self.assertIn('/guides/pico-firmware/#buttons', Links(page(steps[3])).urls)
+        sd_page = page(steps[4])
+        self.assertIn('mise run baremetal:full-pico:sd:prepare', sd_page)
+        self.assertIn('full-pico-sd.img', sd_page)
+        self.assertIn('full-pico-sd-manifest.json', sd_page)
+        self.assertNotIn('baremetal:app:sd:prepare', sd_page)
+        self.assertNotIn('/build/parts/', page(steps[0]))
+        self.assertIn('C2883777', page(steps[0]))
+        self.assertIn('full-pico-autostart', page('/guides/pico-firmware/'))
+        self.assertIn('/guides/full-size-pico-pinout/', Links(page(steps[1])).urls)
+        self.assertIn('/files/variants/full-size-pico/manufacturing/assembly-factory-front.png', page('/'))
+
     def test_all_guides_tasks_and_card_pages_exist(self):
         paths=['/','/guides/','/downloads/',*[f'/guides/{g[0]}/' for g in GUIDES],
                *[f"/build/{t['slug']}/" for t in workflows.tasks()],
@@ -128,7 +160,7 @@ class StaticSiteTests(unittest.TestCase):
             self.assertNotIn('hx-',html)
         self.assertIn('initialize and export',page('/build/cards/satochip/'))
         self.assertIn('install an applet',page('/build/cards/diy/'))
-        self.assertIn('Build a ShieldSigner.',page('/'))
+        self.assertIn('Bitcoin signer',page('/'))
 
     def test_static_links_and_workflow_anchors(self):
         for source in DIST.rglob('index.html'):
@@ -141,7 +173,7 @@ class StaticSiteTests(unittest.TestCase):
                 target=DIST/path.lstrip('/')
                 if path.endswith('/'): target=target/'index.html'
                 self.assertTrue(target.is_file(),f'{url} → {href}')
-                if dest.fragment and url.startswith('/build/') and target.suffix=='.html':
+                if dest.fragment and (url.startswith('/build/') or url in ('/', '/guides/assemble/', '/guides/case/', '/guides/test/', '/guides/microsd/', '/guides/pico-firmware/')) and target.suffix=='.html':
                     self.assertIn(unquote(dest.fragment),Links(target.read_text()).ids,f'{url} → {href}')
 
     def test_download_manifest_and_private_boundary(self):
@@ -185,7 +217,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('data-parts-variant="modular"',html)
         self.assertIn('Filtering and quantity calculations need JavaScript',html)
         search=json.loads((DIST/'static/guide-search.json').read_text())
-        self.assertEqual(set(search),{g[0] for g in GUIDES})
+        self.assertEqual(set(search),{g[0] for g in GUIDES} | {t['slug'] for t in workflows.tasks()} | {'costs'})
         self.assertIn('sec1210',search['smartcards'])
 
     def test_enclosure_assets_and_print_kit(self):

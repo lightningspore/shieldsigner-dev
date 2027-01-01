@@ -18,9 +18,14 @@ with sync_playwright() as p:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(base)
-        page.locator('.board-frame img').wait_for()
-        assert page.locator('.board-frame img').evaluate('(img) => img.complete && img.naturalWidth > 0')
-        assert page.locator('.task-card').count() == 6
+        page.locator('.board-frame .front').wait_for()
+        assert page.locator('.board-frame .front').evaluate('(img) => img.complete && img.naturalWidth > 0')
+        assert page.locator('.guide-steps a').count() == 5
+        for name, selector in [('Silkscreen', '.front'), ('Back', '.rear'), ('Display', '.lcd img')]:
+            page.locator('.view-controls').get_by_role('button',name=name).click()
+            page.locator('.board-frame '+selector).evaluate('(img) => img.decode()')
+            assert page.locator('.board-frame '+selector).is_visible()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), name
         assert json.loads((Path(__file__).resolve().parents[1]/'version.json').read_text())['version'] in page.locator('footer').inner_text()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Homepage overflows'
         page.screenshot(path=str(artifacts/f'home-{width}.png'), full_page=True)
@@ -37,7 +42,7 @@ with sync_playwright() as p:
         image_window.value.wait_for_load_state()
         assert '/board-top.png' in image_window.value.url
         image_window.value.close()
-        page.locator('.task-card[href="/build/pcb/"]').click()
+        page.locator('.guide-steps a').first.click()
         page.wait_for_url('**/build/pcb/')
         page.locator('.step-check input').first.check()
         page.reload()
@@ -92,12 +97,43 @@ with sync_playwright() as p:
         assert 'install an applet' in page.locator('#card-workflow h3').inner_text()
         if width==390:
             page.get_by_role('button',name='Toggle navigation').click()
-            page.locator('#mobile-nav').get_by_role('link',name='Flash',exact=True).click()
-            page.wait_for_url('**/build/flash/')
+            page.locator('#mobile-nav').get_by_role('link',name='Build guides',exact=True).click()
+            page.wait_for_url('**/guides/')
             assert not page.locator('#mobile-nav').is_visible()
         page.goto(base+'/guides/')
+        assert page.locator('.guide-steps a').count()==5
+        assert page.locator('[data-guide]:visible').count()==0
+        page.screenshot(path=str(artifacts/f'guides-{width}.png'), full_page=True)
+        page.locator('.guide-steps a').first.click()
+        page.wait_for_url('**/build/pcb/')
+        for number, slug in enumerate(('assemble', 'case', 'test', 'microsd'), start=2):
+            page.locator('.guide-next').click()
+            page.wait_for_url(f'**/guides/{slug}/')
+            assert f'Step {number} of 5' in page.locator('.article-meta').inner_text()
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), slug
+            for img in page.locator('article img').all():
+                img.evaluate('(img) => img.decode()')
+            page.screenshot(path=str(artifacts/f'{slug}-{width}.png'), full_page=True)
+            if slug == 'test':
+                qr = page.locator('article img[src$="pico-test-qr.svg"]')
+                qr.screenshot(path=str(artifacts/f'scan-qr-{width}.png'))
+        assert 'full-pico-sd.img' in page.locator('article').inner_text()
+        assert page.locator('article pre').evaluate_all('(blocks) => blocks.every(el => el.scrollWidth <= el.clientWidth)')
+        page.locator('.guide-next').click()
+        page.wait_for_url('**/guides/appendix/')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.locator('#query').fill('J601')
+        page.locator('[data-guide=full-size-pico-errata]').wait_for()
+        page.wait_for_function("document.querySelector('[data-search-summary]').innerText.includes('matching')")
+        assert page.locator('[data-guide=full-size-pico-errata]').is_visible()
+        page.locator('#query').fill('')
+        assert page.locator('nav[aria-label="Appendix topics"]').is_visible()
+        page.goto(base+'/guides/')
+        page.locator('#query').fill('C2883777')
+        page.locator('#results [data-guide=pcb]').wait_for()
+        assert page.locator('#results [data-guide=pcb]').get_attribute('href') == '/build/pcb/'
         page.locator('#query').fill('SEC1210')
-        page.wait_for_function("document.querySelector('#results').innerText.includes('matching')")
+        page.wait_for_function("document.querySelector('[data-search-summary]').innerText.includes('matching')")
         page.locator('#results').get_by_role('link').filter(has_text='Cards & the Linux reader').click()
         page.wait_for_url('**/guides/smartcards/')
         assert page.locator('h1').inner_text().startswith('Smartcards')
@@ -139,10 +175,15 @@ with sync_playwright() as p:
         context.close()
     context = browser.new_context(java_script_enabled=False,viewport={'width':390,'height':844})
     page = context.new_page()
-    page.goto(base)
-    for slug in slugs:
-        assert page.locator(f'.task-card[href="/build/{slug}/"]').count()==1
-    page.locator('.task-card[href="/build/parts/"]').click()
+    page.goto(base+'/guides/')
+    assert page.locator('.guide-steps a').count()==5
+    page.locator('.guide-library a').click()
+    page.locator('[data-guide=full-size-pico-errata]').click()
+    assert 'PCB-003' in page.locator('article').inner_text()
+    page.goto(base+'/guides/appendix/')
+    for slug in slugs[1:]:
+        assert page.locator(f'#tools a[href="/build/{slug}/"]').count()==1
+    page.locator('#tools a[href="/build/parts/"]').click()
     assert page.locator('#parts-results tbody tr').count()==18
     assert page.locator('#parts-results .system-part').count()==16
     assert 'C28323' in page.locator('#parts-results').inner_text()

@@ -1,14 +1,21 @@
 # Explicit public-content allowlist. Never crawl the repo or Telegram caches.
+BUILD_ARTICLES = ("assemble", "case", "test", "microsd")
+
 GUIDES = [
+("assemble", "docs/PICO-ASSEMBLY.md", "Assembly", "Assemble the board", "Fit the screen, mount the Luckfox Pico and connect the camera."),
+("case", "docs/PICO-CASE.md", "Assembly", "Assemble the case", "Fit the 3D-printed Mini enclosure. Full-size Pico builders can skip this step."),
+("test", "docs/PICO-TEST.md", "Testing", "Test the device", "Check the display, scan a sample QR code and try all eight buttons."),
+("microsd", "docs/PICO-MICROSD.md", "Firmware", "Build the microSD card image", "Package the tested firmware and verify the image before trying a spare card."),
+("pico-firmware", "docs/PICO-FIRMWARE.md", "Firmware", "Load the full-size Pico test firmware", "Build the RAM image, load it over USB and run the eight-button test."),
 ("full-size-pico", "variants/full-size-pico/README.md", "Hardware", "Current prototype · full-size Pico / Pico Plus", "Ten assembled prototypes, SMT module headers, outward microSD and Ethernet access."),
 ("full-size-pico-errata", "variants/full-size-pico/ERRATA.md", "Hardware", "Full-size Pico · bench errata", "Header fit, LCD access, J601 switch contacts, card power and retest log."),
 ("full-size-pico-pinout", "variants/full-size-pico/PINOUT-REVIEW.md", "Hardware", "Full-size Pico · 40-pin host and LCD maps", "All 40 module contacts, HOTHMI, Waveshare 2-inch and ILI9341 electrical mappings and mounting limits."),
 ("display-button-review", "docs/DISPLAY-BUTTON-REVIEW.md", "Hardware", "Display, buttons & first-article electrical checks", "HOTHMI initialization, all eight button paths, image readback and pending powered measurements."),
 ("datasheets", "datasheets/README.md", "Sources", "All hardware datasheets", "Local PDFs for all 18 factory BOM SKUs, display and host modules."),
-("pcb-order-readiness", "docs/PCB-ORDER-READINESS.md", "Build", "PCB order readiness & current gates", "Four-layer main carrier, factory service points, native checks, matched files and first-article assembly limits."),
+("pcb-order-readiness", "docs/PCB-ORDER-READINESS.md", "Build", "Earlier Mini · PCB order readiness", "Four-layer main carrier, factory service points, native checks, matched files and first-article assembly limits."),
 ("pcb-software-compatibility", "docs/PCB-SOFTWARE-COMPATIBILITY.md", "Hardware", "Carrier PCB & firmware compatibility", "Exact host/LCD/button maps and why the working bench firmware must not be used unchanged on the carrier."),
 ("firmware-artifacts", "docs/FIRMWARE-ARTIFACTS.md", "Software", "Firmware images, staging & verification", "One canonical image location, immutable named staging, preserved caches and image identity checks."),
-("firmware-status", "docs/FIRMWARE-STATUS.md", "Software", "Current LVGL firmware & test status", "Linux, Python, LVGL and Rust camera responsibilities; scoped memory measurements and the tested bench image."),
+("firmware-status", "docs/FIRMWARE-STATUS.md", "Software", "Earlier Mini · LVGL firmware & tests", "Linux, Python, LVGL and Rust camera responsibilities; scoped memory measurements and the tested bench image."),
 ("memory-threads", "docs/MEMORY-THREADS.md", "Software", "Memory, Python and threads", "Measured RAM use, shared Python imports, camera workers, LCD buffers and compressed RAM swap."),
 ("luckfox-pinout", "docs/LUCKFOX-PINOUT.md", "Hardware", "Earlier Mini carrier · 22-pin signal map", "Earlier Mini/PWM variants only; current full-size Pico has a separate 40-pin map."),
 ("mechanical-substitutions", "docs/MECHANICAL-SUBSTITUTIONS.md", "Build", "Switch & USB-C revision", "Manufacturer drawings, shared-supplier parts, new lands and measured-height buttons."),
@@ -19,7 +26,7 @@ GUIDES = [
 ("build-tips", "docs/BUILD-TIPS.md", "Build", "Practical build tips", "Match variants, inspect LCD pin numbering, isolate camera faults and test the reader in stages."),
 ("multisig-practice", "docs/MULTISIG-PRACTICE.md", "Use", "Practice multisig & missing-key recovery", "A 2-of-3 laboratory plan, descriptor backups, all signing pairs and recovery with a key unavailable."),
 ("useful-sources", "docs/USEFUL-SOURCES.md", "Sources", "Useful upstream sources", "Reviewed primary sources for hardware profiles, QR formats, smartcards and recovery."),
-("enclosure", "docs/ENCLOSURE.md", "Build", "Print and assemble the enclosure", "Flat prints, camera fit, button mechanisms, fasteners and exploded 3D assembly."),
+("enclosure", "docs/ENCLOSURE.md", "Build", "Earlier Mini · standard printed enclosure", "Flat prints, camera fit, button mechanisms, fasteners and exploded 3D assembly."),
 ("mini-one-screw", "enclosure/INSTALL.md", "Build", "Mini case with one screw size", "Fit the deeper Mini case with 23 identical M2.5 × 6 mm screws and four threaded LCD spacers."),
 ("modular-assembly", "docs/MODULAR-ASSEMBLY.md", "Build", "Assemble the modular carrier", "JLC quote, through-hole headers, mounting and staged bring-up."),
 ("modular-bom", "variants/lcd-module-2.8/manufacturing/BOM.md", "Build", "Modular carrier BOM", "44 SMT placements / 18 SKUs with values, ratings and dated JLC sourcing."),
@@ -41,4 +48,15 @@ GUIDES = [
 ("os-build", "docs/OS-BUILD.md", "Software", "Buildroot & firmware", "Pinned inputs, successful builds, caches and possible Linux-free work."),
 ("tscircuit", "docs/PORT-STATUS.md", "Software", "The tscircuit experiment", "What the port preserves and where its checks stop."),
 ("pdf-references", "docs/PDF-REFERENCES.md", "Sources", "Datasheets & references", "Locally saved supplier drawings and manufacturer documents."),
+]
+
+APPENDIX = [
+    ("pico", "Full-size Pico", ("full-size-pico", "full-size-pico-errata", "full-size-pico-pinout", "pico-firmware")),
+    ("help", "Testing and troubleshooting", ("troubleshooting", "build-tips", "bringup", "bringup-results", "display-button-review", "pcb-software-compatibility")),
+    ("firmware", "Firmware and software", ("firmware-status", "firmware-artifacts", "os-build", "memory-threads", "software-features")),
+    ("cards", "Smartcards and wallets", ("smartcards", "wallet-backups", "multisig-practice")),
+    ("mini", "Earlier Mini boards and cases", ("luckfox-pinout", "lcd-module", "modular-assembly", "modular-bom", "self-assembly", "digikey-bom", "enclosure", "mini-one-screw", "pcb-order-readiness", "mechanical-substitutions")),
+    ("fpc", "Original FPC board", ("build-overview", "hardware", "components", "bom", "bom-table", "electrical-review")),
+    ("sources", "Drawings and datasheets", ("datasheets", "pdf-references", "kicad", "tscircuit")),
+    ("project", "Project background", ("overview", "start-here", "useful-sources", "website")),
 ]

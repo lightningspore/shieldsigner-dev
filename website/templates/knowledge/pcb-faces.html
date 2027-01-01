@@ -1,6 +1,6 @@
 <section class="pcb-faces section" id="pcb-views" aria-labelledby="pcb-views-title">
-  <div class="pcb-faces-heading"><div><p class="eyebrow">ASSEMBLED PROTOTYPE · FULL-SIZE PICO</p><h2 id="pcb-views-title">Inspect both sides.</h2></div><a href="/guides/bringup/">Test points & bring-up →</a></div>
-  <p>Large, straight-on views with component bodies hidden. Four copper layers, factory Keystone service points and four additional M2.5 bracket holes. Open either image at full size to zoom in. <a href="/guides/full-size-pico/">Check current order readiness →</a></p>
+  <div class="pcb-faces-heading"><div><p class="eyebrow">ASSEMBLED PROTOTYPE · FULL-SIZE PICO</p><h2 id="pcb-views-title">Inspect both sides.</h2></div><a href="/guides/assemble/">Board assembly →</a></div>
+  <p>Large, straight-on views with component bodies hidden. Four copper layers, factory Keystone service points and four additional M2.5 bracket holes. Open either image at full size to zoom in. <a href="/guides/full-size-pico/">See the carrier specifications →</a></p>
   {% for side, title, caption in [('top', 'Top · display & buttons', 'Eight button positions, the eight-pin display header, alternate DNP 14-pin socket and dedicated 3.3 V regulator.'), ('bottom', 'Bottom · reader & power', 'Two 20-contact SMT Pico headers, smartcard reader, USB-C power and labelled test points.')] %}
   <figure class="pcb-face">
     <figcaption><div><h3>{{ title }}</h3><p>{{ caption }}</p></div><a href="/files/variants/full-size-pico/board-{{ side }}.png?v={{ site_revision }}" target="_blank" rel="noopener">Open full-size ↗</a></figcaption>

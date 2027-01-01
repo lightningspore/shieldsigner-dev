@@ -12,7 +12,7 @@ from markdown import markdown
 
 SITE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SITE))
-from knowledge.catalog import GUIDES
+from knowledge.catalog import APPENDIX, BUILD_ARTICLES, GUIDES
 from knowledge import workflows
 
 OUT = SITE/'dist'
@@ -29,7 +29,7 @@ common = dict(talk_asset_revision=talk_asset_revision, site_version=version['ver
               site_dirty=version['dirty'], site_revision_url='https://github.com/lightningspore/shieldsigner-dev/commit/'+version['revision'])
 paths = []
 
-def render(url, template, **context):
+def render(url, template, /, **context):
     target = OUT/url.lstrip('/')/'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(env.get_template(template).render(**common, page_path=url, **context))
@@ -51,9 +51,27 @@ guides = []
 search = {}
 for slug, source, category, title, description in GUIDES:
     body=(SITE/'content'/f'{slug}.md').read_text()
-    guides.append(dict(slug=slug,source=source,category=category,title=title,description=description))
+    guides.append(dict(slug=slug,url=f"/guides/{slug}/",source=source,category=category,title=title,description=description))
     search[slug]=(title+' '+description+' '+body).casefold()
-render('/', 'knowledge/home.html', tasks=workflows.tasks(), **enclosure)
+by_slug = {g['slug']: g for g in guides}
+tasks = workflows.tasks()
+order = next(task for task in tasks if task['slug'] == 'pcb')
+order_guide = dict(slug='pcb', url='/build/pcb/', title=order['title'], description=order['summary'])
+steps = [order_guide, *(by_slug[slug] for slug in BUILD_ARTICLES)]
+legacy = []
+for task in tasks:
+    slug = task['slug']
+    search[slug] = json.dumps(task, ensure_ascii=False).casefold()
+    if slug != 'pcb':
+        legacy.append(dict(slug=slug, url=f'/build/{slug}/', title='Earlier workflow · '+task['title']))
+legacy.append(dict(slug='costs', url='/costs/', title='Earlier Mini cost estimate'))
+search['costs'] = 'earlier mini cost estimate price parts budget'
+topics = [dict(id=key, title=title, entries=[by_slug[slug] for slug in slugs])
+          for key, title, slugs in APPENDIX]
+topic_by_slug = {g['slug']: topic for topic in topics for g in topic['entries']}
+assert sorted(by_slug) == sorted(list(BUILD_ARTICLES) + [s for _, _, slugs in APPENDIX for s in slugs]), 'Each guide must have one home'
+topics.append(dict(id='tools', title='Earlier checklists and tools', entries=legacy))
+render('/', 'knowledge/home.html', steps=steps, **enclosure)
 talk=json.loads((SITE/'knowledge/talk.json').read_text())
 assert len({s['id'] for s in talk['slides']})==len(talk['slides']), 'Duplicate talk section IDs'
 render('/talk/', 'knowledge/talk.html', talk=talk, **enclosure,
@@ -71,11 +89,17 @@ offset=0
 for row,color in zip(rows,colors):
     row.update(color=color,percent=row['amount']/total*100,offset=offset)
     offset += row['percent']
-render('/costs/','knowledge/costs.html',title='Build costs',description='Prototype costs, a price breakdown and what remains unquoted for ShieldSigner.',cost_rows=rows,cost_total=total,budget=budget)
-render('/guides/', 'knowledge/guides.html', guides=guides, query='', title='Build knowledge', description='Search hardware, smartcards, firmware and assembly guides.')
+render('/costs/','knowledge/costs.html',title='Earlier Mini costs',description='Historical price breakdown for the earlier Mini carrier.',cost_rows=rows,cost_total=total,budget=budget)
+render('/guides/', 'knowledge/guides.html', steps=steps, guides=[order_guide, *guides, *legacy], title='Build guides',
+       description='Order a PCB, assemble the board and case, test the device and build the microSD card image.')
+render('/guides/appendix/', 'knowledge/appendix.html', topics=topics, title='Appendix',
+       description='Find pinouts, bench results, datasheets, software notes and earlier ShieldSigner boards.')
 for guide in guides:
     html=markdown((SITE/'content'/f"{guide['slug']}.md").read_text(), extensions=['extra','sane_lists','toc'])
-    context={**guide,'body':Markup(html),'guides':guides}
+    context={**guide, 'body': Markup(html), 'steps': steps, 'topic': topic_by_slug.get(guide['slug'])}
+    if guide in steps:
+        number = steps.index(guide) + 1
+        context.update(number=number, following=steps[number] if number < len(steps) else None)
     if guide['slug']=='luckfox-pinout':
         lead, section=html.split('<h2',1)
         context.update(lead=Markup(lead),body=Markup('<h2'+section),pinout=pinout)
@@ -88,17 +112,16 @@ for guide in guides:
     render(f"/guides/{guide['slug']}/",'knowledge/detail.html',**context)
 
 def task_context(task):
-    tasks=workflows.tasks()
     context=dict(task=task, tasks=tasks, title=task['title'],description=task['summary'],
                  next_task=next((t for t in tasks if t['slug']==task.get('next')),None))
-    if task['slug']=='pcb': context['pcb_spec']=workflows.load('modular-pcb-spec')
+    if task['slug']=='pcb': context.update(build_guides=steps, checked_at=task['checkedAt'])
     if task['slug']=='parts':
         # Complete static tables remain readable when scripting is unavailable.
         context.update(workflows.shopping({'scope':'all'}))
         context['part_variants']={v:Markup(env.get_template('knowledge/parts-results.html').render(**workflows.shopping({'variant':v,'scope':'all'}))) for v in ['modular','standard']}
     return context
 
-for task in workflows.tasks():
+for task in tasks:
     context=task_context(task)
     if task['slug']=='cards':
         flows=workflows.load('card-workflows')

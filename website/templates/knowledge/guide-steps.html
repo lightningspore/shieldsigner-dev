@@ -1,0 +1,30 @@
+<ol class="guide-steps">
+  {% for step in steps %}
+  <li>
+    <a href="{{ step.url }}">
+      <span class="step-art" aria-hidden="true">
+        <svg width="52" height="44" viewBox="0 0 52 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+          {% if step.slug == "assemble" %}
+          <rect x="3" y="5" width="46" height="34" rx="4"/><rect x="17" y="13" width="18" height="18" rx="2"/>
+          <path d="M10 12v.1M10 19v.1M10 26v.1M10 33v.1M42 12v.1M42 19v.1M42 26v.1M42 33v.1" stroke-width="3.5"/>
+          <path d="M22 13V9m8 4V9m-8 26v-4m8 4v-4m-9-13h.1"/>
+          {% elif step.slug == "case" %}
+          <path d="M5 13 26 3l21 10-21 10zM5 13v5l21 10 21-10v-5M26 23v5M5 26l21 10 21-10M5 26v5l21 10 21-10v-5M26 36v5M5 26l6-3m36 3-6-3"/>
+          <path d="m18 13 8-4 8 4-8 4z"/>
+          {% elif step.slug == "test" %}
+          <path d="M4 14V4h10m24 0h10v10m0 16v10H38m-24 0H4V30"/>
+          <path d="M13 12h8v8h-8zm16 0h8v8h-8zM13 26h8v8h-8zm14 4 4 4 9-10"/>
+          {% elif step.slug == "microsd" %}
+          <path d="M11 40V20l8-8V4h21v36zM23 9v6m4-6v6m4-6v6m4-6v6M25 21v12m-5-5 5 5 5-5"/>
+          {% else %}
+          <path d="m4 14 22-10 22 10v18L26 42 4 32Z M4 14l22 10 22-10M26 24v18M15 9l22 10v8"/>
+          {% endif %}
+        </svg>
+        <span>0{{ loop.index }}</span>
+      </span>
+      <strong>{{ step.title }}</strong>
+      <span>{{ step.description }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ol>

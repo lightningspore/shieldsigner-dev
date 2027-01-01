@@ -13,7 +13,7 @@ with sync_playwright() as p:
         context=browser.new_context(viewport={'width':width,'height':height})
         page=context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.goto(base)
-        page.get_by_role('link',name='View 3D model').click()
+        page.get_by_role('link',name='Explore in 3D').click()
         page.wait_for_function("document.querySelector('[data-enclosure-viewer]')?.dataset.loaded==='assembled'",timeout=60000)
         home_viewer=page.locator('[data-enclosure-viewer]')
         assert home_viewer.get_attribute('data-full-pico') is not None
@@ -60,7 +60,7 @@ with sync_playwright() as p:
             assert 'case/case_base.stl' in archive.namelist()
             assert 'assembly-fit-check.json' in archive.namelist()
         # Navigate away and back through ordinary static pages.
-        page.locator('.article-meta a').click();page.wait_for_url('**/guides/')
+        page.locator('.article-meta a').click();page.wait_for_url('**/guides/appendix/#mini')
         page.get_by_role('link',name='Print and assemble the enclosure').click()
         page.wait_for_function("document.querySelector('[data-enclosure-viewer]')?.dataset.loaded==='assembled'",timeout=60000)
         assert not errors,errors

@@ -15,6 +15,7 @@ def light_gate():
         gc.collect()
         samples = []
         meters = [] if globals().get('METER') else None
+        readers = [] if meters is not None and DECODE and hasattr(qr, 'scan_stats') else None
         started = time.ticks_ms()
         preview = globals().get('PREVIEW', {})
         camera.start_preview(**preview)
@@ -54,10 +55,33 @@ def light_gate():
             if 'exposure_lines' in preview:
                 assert value['exposure_lines'] == preview['exposure_lines']
                 assert value['gain_code'] == preview.get('gain_code', 128)
+            if readers is not None:
+                q = qr.scan_stats()
+                assert q['frame'] == number + 1
+                readers.append(
+                    (
+                        q['frame'],
+                        q['path'],
+                        q['readers'],
+                        q['calls'],
+                        q['format'],
+                        q['inverted'],
+                        q['reader_us'],
+                        q['total_us'],
+                    )
+                )
             hit = 0
             if payload is not None:
                 digest = hashlib.sha256(payload).hexdigest()
-                assert digest in EXPECTED, 'Unexpected symbol'
+                if digest not in EXPECTED:
+                    if readers is not None:
+                        print(
+                            '@@LIGHT_UNEXPECTED',
+                            *readers[-1],
+                            value['exposure_lines'],
+                            value['gain_code'],
+                        )
+                    raise AssertionError('Unexpected symbol')
                 hit = EXPECTED.index(digest) + 1
             # Central 320x240 sampling grid. Keep work small relative to one 33 ms frame.
             pixels = [frame[y * 640 + x] for y in range(120, 360, 16) for x in range(160, 480, 16)]
@@ -79,6 +103,10 @@ def light_gate():
         camera.stop_preview()
         camera.settings(**restore)
     assert camera.preview_status() == (False, 0)
+    if readers is not None:
+        assert qr.scan_stats() is None
+        for row in readers:
+            print('@@LIGHT_READER', *row)
     print('@@LIGHT_START', first['first_isp_us'], first['capture_us'])
     for sample in samples:
         print('@@LIGHT_ROW', *sample)

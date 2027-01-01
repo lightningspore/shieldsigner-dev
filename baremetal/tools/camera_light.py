@@ -65,6 +65,11 @@ def summarize(serial):
         for line in lines
         if line.startswith('@@LIGHT_METER ')
     ]
+    readers = [
+        [int(item) for item in line.split()[1:]]
+        for line in lines
+        if line.startswith('@@LIGHT_READER ')
+    ]
     if meters:
         # Old transcripts predate the three per-stage duration fields.
         fields = len(meters[0])
@@ -89,6 +94,26 @@ def summarize(serial):
         or any(a[0] >= b[0] for a, b in zip(rows, rows[1:]))
     ):
         raise ValueError('Invalid or incomplete light probe')
+    if readers:
+        if len(readers) != len(rows) or not meters:
+            raise ValueError('Incomplete reader data')
+        for i, (reader, sample) in enumerate(zip(readers, rows), 1):
+            if len(reader) != 8:
+                raise ValueError('Invalid reader data')
+            frame, path, mask, calls, fmt, inverted, read_us, total_us = reader
+            if (
+                frame != i
+                or not 0 <= path <= 4
+                or bool(path) != bool(sample[5])
+                or not 0 < mask < 16
+                or (path and not mask & (1 << (path - 1)))
+                or not mask.bit_count() <= calls <= 4
+                or not 0 <= fmt <= 3
+                or inverted not in (0, 1)
+                or not 0 <= read_us <= total_us
+                or not total_us
+            ):
+                raise ValueError('Invalid reader timing, path or frame')
     first, ready = map(int, starts[0])
     hits = [row for row in rows if row[5]]
     misses = [row for row in rows if not row[5]]
@@ -121,6 +146,15 @@ def summarize(serial):
         tail_stage_medians=stage_medians,
         rows=rows,
         meters=meters,
+        readers=readers,
+        reader_paths={
+            label: sum(r[1] == i for r in readers)
+            for i, label in enumerate(('miss', 'reduced', 'tracked', 'local', 'native'))
+        }
+        if readers
+        else None,
+        median_reader_us=median(r[6] for r in readers) if readers else None,
+        median_overhead_us=median(r[7] - r[6] for r in readers) if readers else None,
     )
 
 

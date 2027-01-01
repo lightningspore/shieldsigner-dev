@@ -6,6 +6,9 @@ Use a RAM development build on a dedicated board. The USB console interrupts
 the running app. The logs contain no captured frames. Use the normal ScanView
 optical gate separately for fragment assembly, UI and routing.
 
+The [Rust reader and ISP experiments](camera-reader-and-isp.md) continue
+these measurements with a new daytime baseline.
+
 ## Reading these results
 
 The sections below follow the experiments in order. Earlier measurements

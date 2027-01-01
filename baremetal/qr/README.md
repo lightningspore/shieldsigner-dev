@@ -9,7 +9,7 @@ non-QR readers/writers and the unused thread link dependency, and uses automatic
 scratch vectors in place of TLS. There is one foreground caller, no IRQ decoding.
 Upstream binarization/detection/error correction/payload decoding are unchanged.
 ZXing lazily retains immutable version/Reed-Solomon tables: the current gate
-observed36616 bytes on the first decode, then constant native heap across all
+observed 36616 bytes on the first decode, then constant native heap across all
 subsequent text/binary/rotation/inversion cases and ten repeat calls.
 The compiler/toolchain and resulting archive hashes are recorded in its manifest.
 
@@ -26,38 +26,53 @@ pinned qrcode8.2. `mise run baremetal:qr:gate` exercises exact bytes, rotation,
 inversion, no-code and bounds on the real wired DUT0. This does not establish
 optical scanning, original View routing or crypto/wallet correctness.
 
-### Full Pico camera input
+## Reader boundaries
 
-On aligned camera frames, the Thumb path reads two adjacent 32-bit words per
-LDRD instruction from normal noncacheable memory. The fast scan remains
-320×240. Below a reported SC3336 gain code of 2048 (16×), and for ordinary
-`qr.decode`, the point sample is the even column of each even row. In a live
-Full Pico preview at or above that code the reducer instead rounds the mean of
-each nonoverlapping 2×2 cell. Only the private decoder scratch changes.
-The full-resolution fallback, LCD and borrowed camera frame always use the
-original ISP output. No previous frame is retained.
+The [MicroPython binding](../micropython/modqr.c) validates the packed
+buffer and obtains a frame number and Q7 sensor gain for the live camera.
+The [Rust reader](../src/qr/mod.rs) owns the retry schedule, temporary
+buffers, region tracking and confirmation. Each attempt calls a small
+[C++ adapter](bridge.cpp) once. Its C interface carries the image geometry,
+reader mode, bounded output and result metadata. An empty valid code
+returns 1, a miss returns 0, and negative values signal errors. C++ catches
+exceptions before returning to Rust. Neither the adapter nor the reader
+retains pixels or payloads between calls.
 
-Run `mise run baremetal:qr:luma` after the C++ toolchain setup. This compiles
-the actual reducer for the target CPU and runs the Thumb code under Unicorn.
-It compares both paths with simple scalar references, including aligned and
-unaligned inputs, extreme values and seeded noise. The web and board manifests
-include the reducer header. Optical results and tradeoffs are in
-[Full Pico optical measurements](../docs/app/camera-performance.md).
+The board and browser use the same reader. The [luma routines](../src/qr/luma.rs)
+use 32-byte ARM bursts for aligned camera rows, with a portable fallback.
+The 320×240 fast path uses the even column of each even row. At 16×
+gain, the live path starts averaging each 2×2 cell. At 48× a reduced miss
+can try two local thresholds. Both must return identical standard QR bytes.
+The full-resolution fallback and LCD retain the original 640×480 luma.
+An inverted tracked window is corrected only in private scratch memory.
+An application session has one foreground caller. Stopping preview drops
+the retained geometry, budget and diagnostic counters.
 
-### Proposed Rust and C++ split
+## Measurements and checks
 
-For a future refactor, keep ZXing-C++ upstream and move ShieldSigner's
-image processing and retry decisions into Rust. These currently span
-[preview_luma.h](preview_luma.h), [bridge.cpp](bridge.cpp) and the
-[MicroPython binding](../micropython/modqr.c).
+On the Full Pico, `qr.scan_stats()` reports the last live decode, or
+`None` before decoding, after a generic decode or after stopping preview.
+The optional `--meter` output of [camera_light.py](../tools/camera_light.py)
+includes these fields in `@@LIGHT_READER` rows when supported.
 
-Rust would handle downsampling, noise reduction, local thresholding,
-region tracking and when to retry at full resolution. A thin C++ wrapper
-would make one ZXing call per attempt, catch exceptions and return status,
-payload bytes, corner positions and polarity through a C interface.
-Keep the existing MicroPython API and Python fragment assembly unchanged.
+| Field | Meaning |
+| --- | --- |
+| frame | Same sequence as `camera.meter()` |
+| path | 0 miss, 1 reduced, 2 tracked, 3 both local reads agreed, 4 full resolution |
+| readers | Attempted paths as bits 0–3 in the same order |
+| calls | Number of ZXing calls, including misses and confirmation |
+| format | 0 miss, 1 standard QR, 2 Micro QR, 3 rectangular Micro QR |
+| inverted | Nonzero if the tracked crop or the decoder inverted the image |
+| reader_us | Total time across the C++ calls |
+| total_us | Rust scan time including scratch allocation, preparation, reads and clearing |
 
-This would isolate the code we maintain from ZXing upgrades. Before
-switching, compare pixel output, scratch memory use and clearing, and
-end-to-end scans against the [bench results](../docs/app/camera-performance.md),
-including dim and inverted targets.
+The probe checks every result against the expected public fixture set.
+On an unexpected symbol it reports numeric reader metadata, exposure
+and gain, then fails without logging the payload. The instrumentation
+does not measure application routing or LCD time.
+
+Run `mise run baremetal:qr:reader` for controlled reader tests and
+`mise run baremetal:qr:luma` to run the compiled Cortex-A7 routines in
+Unicorn against scalar references, including unaligned input and buffer
+guards. See [optical measurements](../docs/app/camera-performance.md) for
+hardware results.

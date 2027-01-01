@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Execute the Thumb preview reductions and native crops, checking every pixel."""
+"""Execute the ARM preview reductions and native crops, checking every pixel."""
 
-import json
 import random
 import struct
 import subprocess
@@ -9,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_THUMB, UC_PROT_READ
+from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UC_PROT_READ
 from unicorn.arm_const import (
     UC_ARM_REG_LR,
     UC_ARM_REG_PC,
@@ -24,39 +23,49 @@ SRC, DST, STACK, END = 0x200000, 0x300000, 0x400000, 0x500000
 
 
 def compile_reducer(folder):
-    config = json.loads((ROOT / 'cxx-toolchain.json').read_text())
-    compiler = ROOT / '.tools' / config['directory'] / 'bin/arm-none-eabi-g++'
-    entry = folder / 'entry.cpp'
-    entry.write_text('''#include "preview_luma.h"
-extern "C" bool check(const uint8_t* src, uint8_t* dst, unsigned operation) {
-    if (operation == 2 || operation == 5) {
-        preview_luma::local_threshold(src, dst, reinterpret_cast<uint16_t*>(dst + 320*240), operation == 5);
-        return true;
+    entry = folder / 'entry.rs'
+    entry.write_text(
+        '''#![no_std]
+#![no_main]
+use core::slice::{from_raw_parts, from_raw_parts_mut};
+#[path="LUMA_PATH"]
+mod luma;
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
+
+#[no_mangle]
+pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize) -> u32 {
+    if op == 2 || op == 5 {
+        luma::threshold(from_raw_parts(src, luma::HALF),
+            from_raw_parts_mut(dst, luma::HALF + 640), op == 5);
+    } else if op <= 1 || op == 3 || op == 4 {
+        let rows = op >= 3;
+        let n = luma::HALF + if rows { luma::ROWS } else { 0 };
+        luma::reduce(from_raw_parts(src, luma::FULL), from_raw_parts_mut(dst, n),
+            op == 1 || op == 4, rows);
+    } else {
+        return luma::crop(from_raw_parts(src, luma::FULL), from_raw_parts_mut(dst, luma::FULL),
+            (op as *const luma::Window).read()) as u32;
     }
-    if (operation == 3 || operation == 4) {
-        preview_luma::reduce(src, dst, operation == 4, dst + 320*240);
-        return true;
-    }
-    if (operation > 1)
-        return preview_luma::crop(src, dst, *reinterpret_cast<PreviewWindow*>(operation));
-    preview_luma::reduce(src, dst, operation);
-    return true;
+    1
 }
-''')
+'''.replace("LUMA_PATH", str(ROOT / 'src/qr/luma.rs'))
+    )
     elf = folder / 'entry.elf'
     subprocess.run(
         [
-            str(compiler),
-            '-Os',
-            '-mthumb',
-            '-mcpu=cortex-a7',
-            '-mfloat-abi=soft',
-            '-mno-unaligned-access',
-            '-std=c++20',
-            '-fno-exceptions',
-            '-nostdlib',
-            '-Wl,-Ttext=0x10000,-e,check',
-            '-I' + str(ROOT / 'qr'),
+            'mise',
+            'exec',
+            'rust@1.93.1',
+            '--',
+            'rustc',
+            '--edition=2021',
+            '--target=armv7a-none-eabi',
+            '-Ctarget-cpu=cortex-a7',
+            '-Copt-level=s',
+            '-Cpanic=abort',
+            '-Clto',
+            '-Clink-arg=--entry=check',
             str(entry),
             '-o',
             str(elf),
@@ -65,8 +74,11 @@ extern "C" bool check(const uint8_t* src, uint8_t* dst, unsigned operation) {
     )
     with elf.open('rb') as file:
         image = ELFFile(file)
-        code = image.get_section_by_name('.text')
-        return image.header.e_entry, code.header.sh_addr, code.data()
+        return image.header.e_entry, [
+            (s.header.p_vaddr, s.data())
+            for s in image.iter_segments()
+            if s.header.p_type == 'PT_LOAD'
+        ]
 
 
 def expected(data, bin2):
@@ -104,10 +116,13 @@ def local_reference(image, confirm):
 
 def main():
     with tempfile.TemporaryDirectory() as temp:
-        entry, address, code = compile_reducer(Path(temp))
-    arm = Uc(UC_ARCH_ARM, UC_MODE_THUMB)
-    arm.mem_map(address, 0x10000)
-    arm.mem_write(address, code)
+        entry, segments = compile_reducer(Path(temp))
+    arm = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+    low = min(addr for addr, _ in segments) & ~4095
+    high = max(addr + len(data) for addr, data in segments)
+    arm.mem_map(low, (high - low + 4095) & ~4095)
+    for addr, data in segments:
+        arm.mem_write(addr, data)
     arm.mem_map(SRC, 0x4C000, UC_PROT_READ)
     arm.mem_map(DST, 0x4C000)
     arm.mem_map(STACK, 0x10000)
@@ -120,13 +135,13 @@ def main():
             (UC_ARM_REG_R0, source),
             (UC_ARM_REG_R1, dest),
             (UC_ARM_REG_R2, operation),
-            (UC_ARM_REG_LR, END | 1),
+            (UC_ARM_REG_LR, END),
             (UC_ARM_REG_SP, STACK + 0x10000),
         ):
             arm.reg_write(reg, value)
-        arm.emu_start(entry, END, timeout=5000000, count=6000000)
+        arm.emu_start(entry, END, timeout=5000000, count=10000000)
         if arm.reg_read(UC_ARM_REG_PC) != END:
-            raise AssertionError('Thumb routine did not return')
+            raise AssertionError('ARM routine did not return')
         return arm.reg_read(UC_ARM_REG_R0)
 
     for image in [bytes(307200), b'\xff' * 307200, bytes(range(256)) * 1200, rng.randbytes(307200)]:
@@ -149,7 +164,7 @@ def main():
                 ):
                     raise AssertionError(('row buffer', cases, offset, bin2))
                 cases += 1
-    print('PASS', cases, 'Thumb reductions,', cases * 76800, 'pixels and destination guards')
+    print('PASS', cases, 'ARM reductions,', cases * 76800, 'pixels and destination guards')
 
     image = rng.randbytes(640 * 480)
     arm.mem_write(SRC, image)
@@ -188,7 +203,7 @@ def main():
     arm.mem_write(STACK, struct.pack('<5I', 0, 0, 40, 40, 0))
     if execute(SRC + 1, DST + 16, STACK) or execute(SRC, DST + 20, STACK):
         raise AssertionError('Unaligned crop accepted')
-    print('PASS', 2 * len(windows), 'Thumb crops,', len(invalid) + 2, 'rejected inputs')
+    print('PASS', 2 * len(windows), 'ARM crops,', len(invalid) + 2, 'rejected inputs')
 
     plane = 320 * 240
     for image in [bytes(plane), b'\xff' * plane, bytes(range(256)) * 300, rng.randbytes(plane)]:

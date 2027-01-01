@@ -3,6 +3,8 @@
 mod hash_runtime;
 #[path = "../preview.rs"]
 mod preview;
+#[path = "../../src/qr/mod.rs"]
+mod qr;
 #[path = "../../src/unicode_runtime.rs"]
 mod unicode_runtime;
 

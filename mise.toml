@@ -1463,6 +1463,14 @@ run = [
   "baremetal/build/exposure-hold-tests",
 ]
 
+[tasks."baremetal:qr:reader"]
+description = "Check the Rust QR reader schedule, tracking and confirmation against controlled results"
+run = [
+  "mkdir -p baremetal/build",
+  "mise exec rust@1.93.1 -- rustc --edition 2021 --test baremetal/src/qr/mod.rs -o baremetal/build/qr-reader-tests",
+  "baremetal/build/qr-reader-tests",
+]
+
 [tasks."baremetal:qr:luma"]
 description = "Compare ARM preview luma reductions with scalar reference pixels in Unicorn"
 run = "uv run --python 3.13 --with pyelftools==0.32 --with unicorn==2.1.4 python baremetal/tools/check_preview_luma.py"

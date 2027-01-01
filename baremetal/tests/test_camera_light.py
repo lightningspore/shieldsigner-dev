@@ -83,6 +83,29 @@ class LightTest(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 summarize(bad)
+        readers = [
+            '@@LIGHT_READER 1 0 9 2 0 0 4000 7000',
+            '@@LIGHT_READER 2 3 5 3 2 0 3200 4100',
+            '@@LIGHT_READER 3 4 9 2 2 1 4000 5120',
+            '@@LIGHT_READER 4 2 2 1 2 1 3000 4150',
+        ]
+        log = '\n'.join(readers + [staged])
+        report = summarize(log)
+        self.assertEqual(
+            report['reader_paths'], dict(miss=1, reduced=0, tracked=1, local=1, native=1)
+        )
+        self.assertEqual(report['median_reader_us'], 3600)
+        self.assertEqual(report['median_overhead_us'], 1135)
+        for bad in (
+            log.replace(readers[0], ''),
+            log.replace('4000 7000', '4000 2300'),
+            log.replace('3 4 9 2', '3 4 1 2'),
+            log.replace('3 4 9 2', '2 4 9 2'),
+            log.replace('1 0 9 2', '1 1 9 2'),
+            log.replace('2 3 5 3', '2 3 5 1'),
+        ):
+            with self.assertRaises(ValueError):
+                summarize(bad)
         blank = serial.replace('128 1', '128 0').replace('128 2', '128 0')
         self.assertIsNone(summarize(blank)['first_hit_ms'])
         self.assertIsNone(summarize(blank)['median_hit_decode_ms'])

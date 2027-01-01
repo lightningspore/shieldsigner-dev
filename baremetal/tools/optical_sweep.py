@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+import optical_arrival
 import optical_trial
 
 COMPACT = {30: 11, 80: 8, 120: 7, 200: 6}
@@ -28,6 +29,8 @@ class Scene:
 
 
 def scenes(profile):
+    if profile == 'arrival':
+        return [Scene(scale=s, budget_ms=30000) for s in (3, 4, 11)]
     if profile == 'smoke':
         address = Scene('address', scale=13, fps=1)
         return [
@@ -94,9 +97,12 @@ def measure(command, request, expected):
     writes, skipped = reply['writes'], reply['skipped']
     if type(writes) is not int or type(skipped) is not int or writes < 1 or skipped != 0:
         raise ValueError('Invalid or skipped source writes')
-    result = optical_trial.verify(
-        reply['result'], request['case'], len(request['grids']), request['budget_ms'], expected
-    )
+    if request.get('probe') == 'arrival':
+        result = optical_arrival.report(reply['result'])
+    else:
+        result = optical_trial.verify(
+            reply['result'], request['case'], len(request['grids']), request['budget_ms'], expected
+        )
     return dict(source_writes=writes, skipped_slots=skipped, **result)
 
 
@@ -116,6 +122,8 @@ def run(profile, repeats, stream, command):
         )
         if command:
             request = dict(**asdict(scene), grids=grids, hashes=hashes, settle_ms=settle)
+            if profile == 'arrival':
+                request['probe'] = 'arrival'
             row.update(measure(command, request, expected))
             if profile == 'smoke' and row['outcome'] != (
                 'verified' if scene.gray else 'no_matches'
@@ -131,7 +139,7 @@ def run(profile, repeats, stream, command):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('profile', choices=('smoke', 'density', 'framing'))
+    parser.add_argument('profile', choices=('smoke', 'density', 'framing', 'arrival'))
     parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--output', type=Path, help='Create a new CSV, defaults to stdout')
     parser.add_argument('--runner', nargs=argparse.REMAINDER, help='Command plus args, put last')

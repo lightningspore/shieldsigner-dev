@@ -15,6 +15,7 @@ import sys
 import time
 
 import bench_fb
+import optical_arrival
 import optical_map
 import optical_trial
 
@@ -24,13 +25,13 @@ SIZE = 1024 * 600 * 4
 
 def prepare(request):
     """Require exact geometry and construct the USB program from our own checkout."""
-    code = optical_trial.script(request['case'], request['hashes'], request['budget_ms'])
     grids = request['grids']
     scale, x, y, fps, gray, settle = (
         request[k] for k in ('scale', 'x', 'y', 'fps', 'gray', 'settle_ms')
     )
     if (
-        any(type(n) is not int for n in (scale, x, y, fps, gray, settle))
+        not 1 <= len(grids) <= 32
+        or any(type(n) is not int for n in (scale, x, y, fps, gray, settle))
         or not 1 <= scale <= 16
         or not 1 <= fps <= 20
         or not 0 <= gray <= 255
@@ -45,7 +46,11 @@ def prepare(request):
     frames = bench_fb.sequence('\n\n'.join(grids), scale, x, light=gray, offset_y=y)
     if len(frames) != len(grids):
         raise ValueError('Invalid grid separator')
-    return code, frames
+    if request.get('probe') == 'arrival':
+        return optical_arrival.prepare(request, frames)
+    if 'probe' in request:
+        raise ValueError('Unknown optical probe')
+    return optical_trial.script(request['case'], request['hashes'], request['budget_ms']), frames
 
 
 def active():
@@ -137,7 +142,12 @@ def main():
     else:
         code, frames = prepare(request)
         fps, delay = request['fps'], request['settle_ms']
-        budget, parse = request['budget_ms'], optical_trial.read_result
+        budget = request['budget_ms']
+        parse = (
+            optical_arrival.read_result
+            if request.get('probe') == 'arrival'
+            else optical_trial.read_result
+        )
 
     def stop(*_):
         raise SystemExit(1)

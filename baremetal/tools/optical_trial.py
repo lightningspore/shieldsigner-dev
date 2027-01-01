@@ -18,7 +18,7 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def script(case, hashes, budget_ms):
+def validate(case, hashes, budget_ms):
     if (
         case not in CASES
         or type(budget_ms) is not int
@@ -29,6 +29,10 @@ def script(case, hashes, budget_ms):
         or (case != 'ur-psbt' and len(hashes) != 1)
     ):
         raise ValueError('Invalid public scan configuration')
+
+
+def script(case, hashes, budget_ms):
+    validate(case, hashes, budget_ms)
     return f'CASE={case!r}\nSCAN_CHECK=({budget_ms}, {hashes!r})\n' + GATE.read_text()
 
 

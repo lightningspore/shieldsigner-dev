@@ -1,8 +1,8 @@
 # Repeatable Full Pico optical checks
 
-The public bench illuminates a physical camera and runs ShieldSigner's
-original ScanView on the development board. The workstation generates the
-QRs and checks the result. The Linux monitor host supplies the framebuffer
+The application profiles use a physical camera and run ShieldSigner's
+original ScanView on the development board. The workstation generates
+the QRs and checks the result. The Linux monitor host supplies the framebuffer
 and USB connection. No card, user wallet, stored image or flash write is
 needed. Use only a dedicated development device and public targets.
 
@@ -12,6 +12,7 @@ needed. Use only a dedicated development device and public targets.
 mise run baremetal:camera:sweep -- smoke
 mise run baremetal:camera:sweep -- density --repeats 2
 mise run baremetal:camera:sweep -- framing
+mise run baremetal:camera:sweep -- arrival --repeats 2
 ```
 
 These commands print CSV and never contact the bench. The UR encoder
@@ -27,6 +28,7 @@ is unused and fps is 1.
 | smoke | 8 | Address, dim SeedQR, four animated transactions, blank panel and a fresh address |
 | density | 24 | Four fragment limits × two levels × 10, 15 and 20 symbols/s at compact sizes |
 | framing | 26 | Original large target, 20 px left shift and compact control at both levels, plus two vertical challenges |
+| arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
 Smoke requires a verified route in seven trials and zero reads on the
 blank. The other profiles measure the boundary. A clean scan expiry
@@ -49,7 +51,8 @@ conditions without synchronizing the sensor to the panel.
    including the REPL echo, stays there. Keep it private and outside Git.
 
    - `baremetal/tools/bench_session.py`, `bench_fb.py`, `optical_trial.py`, `usb_console.py`
-   - `baremetal/micropython/optical_scan_gate.py`
+   - `baremetal/tools/optical_arrival.py`, `optical_map.py`, `camera_light.py`
+   - `baremetal/micropython/optical_scan_gate.py`, `optical_map_gate.py`, `camera_light_gate.py`
 
 3. Check the USB identity, use the Full Pico development RAM image with
    the app, native display DMA and console enabled, and close any serial
@@ -193,3 +196,32 @@ position and lighting remain important even with the color fallback.
 
 See [the room-light experiment](camera-glare.md) for same-frame reader
 comparisons, application results and limits of the Cb contrast fallback.
+
+## First read after a blank panel
+
+The arrival profile measures the live reader independently of ScanView,
+transaction assembly and LCD painting. Use the same bright panel and
+geometry as the 30-byte deck. For 1.2 s show solid white, then play
+symbols 13–24 at 10 symbols/s for 1.2 s. Repeat this cycle throughout
+240 preview attempts. The bench checks frame readback and skips, and the
+board checks every decoded symbol against the public deck. The host
+rejects any reported match from the hidden half of the deck. The 30 s
+budget is a USB timeout allowance for this fixed-length probe.
+
+A 20×15 grid in the center of each captured frame estimates p05 and p95.
+The onset estimate is the first frame with p05 below 60% of p95 after six
+clear frames, provided at least four of the next eight frames including
+that one meet the same test. Ignore incomplete 500 ms observation windows
+at the end. Measure from the start of decoding that first frame to the
+first match, counting a timeout as `miss`. A run without any measurable
+transitions fails. Aiming, ambient light and glare affect this heuristic.
+It can miss an appearance, so check the arrival counts as well as the
+delays. These are camera-side estimates. They exclude panel refresh,
+sensor acquisition of the first visible frame and startup.
+
+[Two passes with reversed order](../../evidence/camera-optical-arrival.csv)
+on firmware `72e3d6f` measured 18 appearances in 1440 attempts. All 18
+produced a match within the window. The 99-pixel target took 21–23 ms,
+the 132-pixel target 7–28 ms and the 363-pixel target 9–53 ms. Widths
+exclude the quiet zone. No source slot was skipped. A larger target
+can be caught mid-update and is not guaranteed to decode sooner.

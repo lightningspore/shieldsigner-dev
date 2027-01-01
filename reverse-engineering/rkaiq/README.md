@@ -10,12 +10,37 @@ from the physical checks and remaining reference boundaries.
 
 The [selected runtime scope](selected-profile-runtime-scope.json) is a fixed
 linear color QR pipeline, not all-IQ parity. Nine dynamic ISP blocks and the
-listed startup/AE/AWB controls are implemented. CPROC's selected four API
-values are all 128; bypassing it as identity is an explicit neutral-setting
-assumption, without native CPROC-control equivalence proof. The IQ's CPSL
+listed startup/AE/AWB controls are implemented. The [CPROC differential](isp-cproc-equivalence.json)
+verifies packing of selected controls against ARM. The Linux runtime still
+bypasses CPROC. Pixel identity at four 128 defaults remains an assumption. The IQ's CPSL
 Auto-LED/force-gray capability is not activated or implemented. Disabled DRC,
 dehaze and other optional blocks, autofocus, IR/day-night and general HDR/
 multi-camera modes are outside this runtime's declared scope.
+
+## Color processing (ACP / CPROC)
+
+Run `mise run camera:rust:isp-cproc` after the usual reference setup. The
+host emulates the pinned ARM library with a controlled, valid typed cast.
+No library code runs on the Pico. Addresses below are ELF offsets before
+the emulator base of 0x10000.
+
+* The ACP setter at 0x11d2a8 copies four unsigned bytes in brightness,
+  contrast, saturation, hue order. Enable comes from the existing context.
+* The ACP processing callback at 0x11d148 publishes five bytes when dirty,
+  clears the flag and leaves the destination untouched on the next clean call.
+* ISP32 dispatcher 0x304c4, result 26, updates bit 10 of the enable masks.
+  Enable sets the configuration bit. Disable preserves that bit. Both paths
+  leave the three range bytes unchanged and write four bytes at 0x1373.
+  In order these are contrast, brightness minus 128, saturation and hue
+  minus 128, with byte wrap. The selected profile maps to 80 00 80 00 hex.
+* The SDK kernel's `isp_cproc_config` programs those register values at ISP
+  offsets 0x804 through 0x810 and derives range flags from quantization.
+  Parameter bytes alone cannot establish the actual output range.
+
+The 644 cases include both enable states and every byte value in each
+control. Every case compares all 11,145 bytes. This verifies the standalone
+Rust serializer. Context creation, synchronization of live changes and
+pixel identity with bypass are separate questions.
 
 ## Current deliverable and work rules
 

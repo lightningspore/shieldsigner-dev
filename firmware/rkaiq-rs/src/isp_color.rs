@@ -17,6 +17,35 @@ fn masks(params: &mut [u8; PARAMETER_BYTES], bit: u32, enabled: bool, clear_cfg:
     }
 }
 
+/// ACP result (type 26) in the API's unsigned control domain.
+/// The ISP stores brightness and hue as offsets from the midpoint.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ColorProcessing {
+    pub enabled: bool,
+    pub brightness: u8,
+    pub contrast: u8,
+    pub saturation: u8,
+    pub hue: u8,
+}
+
+impl ColorProcessing {
+    pub const fn registers(self) -> [u8; 4] {
+        [
+            self.contrast,
+            self.brightness.wrapping_sub(128),
+            self.saturation,
+            self.hue.wrapping_sub(128),
+        ]
+    }
+
+    /// Preserve the three range bytes. Even the disabled branch writes the
+    /// four settings, but it leaves the incoming configuration bit intact.
+    pub fn apply(self, params: &mut [u8; PARAMETER_BYTES]) {
+        masks(params, 10, self.enabled, false);
+        params[0x1373..0x1377].copy_from_slice(&self.registers());
+    }
+}
+
 pub fn gamma(
     params: &mut [u8; PARAMETER_BYTES],
     enabled: bool,
@@ -75,5 +104,32 @@ pub fn cgc(params: &mut [u8; PARAMETER_BYTES], mode: i32, ratio: u8, limit: u8) 
     masks(params, 44, enabled, !enabled);
     if enabled {
         params[0x2b7d..0x2b7f].copy_from_slice(&[limit, ratio]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cproc_neutral_and_disabled() {
+        let mut params = [0; PARAMETER_BYTES];
+        params[0x1370..0x1373].copy_from_slice(&[3, 4, 5]);
+        let mut control = ColorProcessing {
+            enabled: true,
+            brightness: 128,
+            contrast: 128,
+            saturation: 128,
+            hue: 128,
+        };
+        control.apply(&mut params);
+        assert_eq!(&params[0x1370..0x1377], &[3, 4, 5, 128, 0, 128, 0]);
+        assert_eq!([params[1], params[9], params[17]], [4, 4, 4]);
+        control.enabled = false;
+        control.brightness = 0;
+        control.hue = 255;
+        control.apply(&mut params);
+        assert_eq!(&params[0x1373..0x1377], &[128, 128, 128, 127]);
+        assert_eq!([params[1], params[9], params[17]], [4, 0, 4]);
     }
 }

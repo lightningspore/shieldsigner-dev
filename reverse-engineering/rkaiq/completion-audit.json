@@ -214,7 +214,7 @@
       "evidence": "selected-profile-runtime-scope.json",
       "sha256": "8c4a89354fd4e047258337221721826d747c480b8f9dcf58582f655c55e85c20"
     },
-    "cproc": "Selected brightness/contrast/saturation/hue API values128 treated as neutral by runtime bypass. Explicit identity assumption; native CPROC-control equivalence is not proven.",
+    "cproc": "Selected brightness/contrast/saturation/hue API values128 treated as neutral by runtime bypass. Standalone packing verified in isp-cproc-equivalence.json. Linux runtime bypass and pixel identity remain separate from this proof.",
     "cpsl": "IQ enables AutoLED/force-gray capability, but no CPSL/LED/day-night policy is activated or implemented in fixed color runtime. This is an explicit feature exclusion.",
     "disabledOptionalRuntimeFeatures": [
       "DRC",

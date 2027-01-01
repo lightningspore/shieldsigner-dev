@@ -54,6 +54,7 @@
     "assessment": "Selected API brightness, contrast, saturation and hue are all 128, conventionally neutral. Runtime bypasses CPROC rather than implementing the control.",
     "identityAssumption": true,
     "nativeCprocControlEquivalenceProven": false,
+    "standalonePackingProof": "isp-cproc-equivalence.json",
     "limit": "Do not claim arbitrary brightness/contrast/saturation/hue control or native CPROC parity from neutral defaults."
   },
   "cpsl": {

@@ -2911,6 +2911,20 @@ fn main() {
                         .collect::<String>()
                 );
             }
+            "isp-cproc" => {
+                let v: serde_json::Value = serde_json::from_str(a[1]).unwrap();
+                let byte = |name: &str| u8::try_from(v[name].as_u64().unwrap()).unwrap();
+                let mut params = [byte("fill"); isp32::PARAMETER_BYTES];
+                isp_color::ColorProcessing {
+                    enabled: v["enabled"].as_bool().unwrap(),
+                    brightness: byte("brightness"),
+                    contrast: byte("contrast"),
+                    saturation: byte("saturation"),
+                    hue: byte("hue"),
+                }
+                .apply(&mut params);
+                println!("{}", params.iter().map(|x| format!("{x:02x}")).collect::<String>());
+            }
             "isp-color" => {
                 let v: serde_json::Value = serde_json::from_str(a[1]).unwrap();
                 let mut params = [0x5au8; isp32::PARAMETER_BYTES];

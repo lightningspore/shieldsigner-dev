@@ -887,3 +887,24 @@ limit. A separate 20-symbol/s run raised `QR Fragment Unexpected Type Change`
 during assembly. The failing frame and reader branch were not recorded.
 This is a second reason to investigate unexpected symbols, even with the
 two-threshold check. Only the alternate threshold path requires two reads.
+
+## Recovering from an unrelated frame
+
+RAM image `5acc87f46b49240435f28b0a10c4250ab702f703b306e1b26b4a195b614593b2`
+adds a camera-only check in the generated application port. Once a UR
+PSBT scan has started, a frame without the case-insensitive
+`UR:CRYPTO-PSBT/` prefix counts as a miss. It cannot change the active
+type, displace the last accepted fragment or advance reconstruction.
+Matching prefixes still go through the existing parser and validation.
+Direct `add_data` still rejects changes in type. This does not protect
+the first frame or diagnose why an unrelated symbol appeared.
+
+In a controlled test the live camera read the first public UR fragment.
+The test then substituted `SHIELDSIGNER TEXT QR 1` for exactly one
+extraction result before returning to live reads. At gray 255 and
+10 symbols/s the application reconstructed the expected public PSBT
+(digest prefix `866d61b13e2a65d7`) and reached seed selection in 2246 ms.
+The injection marker, 31 attempts, 12 LCD paints and completed transfers
+were checked. This tests recovery independently of the optical cause.
+A host test also inserts an unrelated UR type into a real multipart
+decoder, checks exact reassembly and checks that direct input still raises.

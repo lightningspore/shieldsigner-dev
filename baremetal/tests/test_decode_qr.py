@@ -18,6 +18,30 @@ source = root.parent / 'dist/firmware/sources/lvgl/application/src/seedsigner/mo
 
 
 class CameraRepeatTests(unittest.TestCase):
+    def test_unrelated_camera_frame_during_ur_assembly(self):
+        from unittest.mock import patch
+
+        from seedsigner_port.ur2.ur import UR
+        from seedsigner_port.ur2.ur_encoder import UREncoder
+        from urtypes.crypto import PSBT
+
+        cbor = PSBT(b'psbt\xff' + bytes(range(80))).to_cbor()
+        encoder = UREncoder(UR('crypto-psbt', cbor), 30)
+        parts = [encoder.next_part().encode() for _ in range(encoder.fountain_encoder.seq_len())]
+        d = port.DecodeQR()
+        status = port.DecodeQRStatus
+        noise = b'UR:BYTES/UNRELATED'
+        with patch.object(port.DecodeQR, 'extract_qr_data', side_effect=lambda v, **kw: v):
+            self.assertEqual(d.add_image(parts[0].upper()), status.PART_COMPLETE)
+            self.assertEqual(d.add_image(noise), status.FALSE)
+            self.assertFalse(d.is_complete)
+            for part in parts[1:]:
+                d.add_image(part)
+            self.assertTrue(d.is_complete)
+            self.assertEqual(d.decoder.result_message().cbor, cbor)
+        with self.assertRaisesRegex(Exception, 'Unexpected Type Change'):
+            d.add_data(noise)
+
     def test_only_accepted_psbt_fragment_reuses_result(self):
         from unittest.mock import patch
 
@@ -25,20 +49,26 @@ class CameraRepeatTests(unittest.TestCase):
         d.qr_type = QRType.PSBT__UR2
         status = port.DecodeQRStatus
         parsed = []
+        a, b, bad = (b'UR:CRYPTO-PSBT/a', b'ur:crypto-psbt/b', b'UR:CRYPTO-PSBT/bad')
 
         def parse(data):
             parsed.append(data)
-            return status.PART_EXISTING if data == b'bad' else status.PART_COMPLETE
+            return status.PART_EXISTING if data == bad else status.PART_COMPLETE
 
         d.add_data = parse
         with patch.object(port.DecodeQR, 'extract_qr_data', side_effect=lambda v, **kw: v):
-            for data in (b'a', None, b'a', b'b', b'bad', b'bad', b'b'):
+            for data in (a, None, a, b, bad, bad, b):
                 d.add_image(data)
-            self.assertEqual(parsed, [b'a', b'b', b'bad', b'bad', b'b'])
+            self.assertEqual(parsed, [a, b, bad, bad, b])
+            for noise in (b'', b'\xff', b'UR:CRYPTO-OUTPUT/abc', b'UR:CRYPTO-PSBTX/abc'):
+                self.assertEqual(d.add_image(noise), status.FALSE)
+                self.assertEqual(d._last_psbt_part, b)
+            self.assertEqual(d.add_image(b), status.PART_COMPLETE)
+            self.assertEqual(parsed, [a, b, bad, bad, b])
             d.qr_type = QRType.BYTES__UR
-            d.add_image(b'b')
-            d.add_image(b'b')
-            self.assertEqual(parsed[-3:], [b'b', b'b', b'b'])
+            d.add_image(b)
+            d.add_image(b)
+            self.assertEqual(parsed[-3:], [b, b, b])
             self.assertIsNone(d._last_psbt_part)
 
 

@@ -1,7 +1,7 @@
 {
   "application": {
     "url": "https://github.com/3rdIteration/seedsigner.git",
-    "commit": "efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f"
+    "commit": "3e87710066b7aa65ef4e46965605ede9e7202c00"
   },
   "source": "src/seedsigner/models/decode_qr.py",
   "sourceSha256": "cd981f1b31144617836b1823198423fa53cc047fe251f28f6d5d7403466e2f1c",
@@ -41,9 +41,10 @@
     "Remove logger payload calls; JSON decode exception spelling normalized",
     "Base43 uses reversed(v) and a list reverse buffer; original byte algorithm unchanged",
     "Replace legacy image probes/extraction with existing native ZXing API",
-    "Reuse the original PART_COMPLETE response for exact repeats of the last accepted UR PSBT camera fragment"
+    "Reuse the original PART_COMPLETE response for exact repeats of the last accepted UR PSBT camera fragment",
+    "Treat unrelated camera frames as misses while assembling a UR PSBT. Keep direct add_data type checks."
   ],
-  "outputSha256": "c8f27c55c4bf00b182194db73c3efa439c8137c822aed8b48e8de78ed5df7d55",
+  "outputSha256": "ca8d69e89183ac32785555abbf396ab4b1c3223d7d6085278d1aa6d76a005148",
   "base64": {
     "source": "micropython-lib/python-stdlib/base64/base64.py",
     "sourceSha256": "7db45610392bf27d506b2159279c40d3fd5e5f04b6b3bcced7acaf2f9edd3852",

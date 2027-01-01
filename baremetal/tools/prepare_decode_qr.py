@@ -215,8 +215,13 @@ for cls in classes:
 data=DecodeQR.extract_qr_data(image,is_binary=True)
 if data is None:
     return DecodeQRStatus.FALSE
-if self.qr_type==QRType.PSBT__UR2 and data==getattr(self,'_last_psbt_part',None):
-    return DecodeQRStatus.PART_COMPLETE
+if self.qr_type==QRType.PSBT__UR2:
+    if data==getattr(self,'_last_psbt_part',None):
+        return DecodeQRStatus.PART_COMPLETE
+    # A torn camera frame can decode as an unrelated QR midway through a UR.
+    # Ignore it like a miss. Keep direct add_data type checking unchanged.
+    if data[:15].upper()!=b'UR:CRYPTO-PSBT/':
+        return DecodeQRStatus.FALSE
 self._last_psbt_part=None
 status=self.add_data(data)
 if self.qr_type==QRType.PSBT__UR2 and status==DecodeQRStatus.PART_COMPLETE:
@@ -280,6 +285,7 @@ receipt = {
         'Base43 uses reversed(v) and a list reverse buffer; original byte algorithm unchanged',
         'Replace legacy image probes/extraction with existing native ZXing API',
         'Reuse the original PART_COMPLETE response for exact repeats of the last accepted UR PSBT camera fragment',
+        'Treat unrelated camera frames as misses while assembling a UR PSBT. Keep direct add_data type checks.',
     ],
     'outputSha256': hashlib.sha256(out.read_bytes()).hexdigest(),
     'base64': {

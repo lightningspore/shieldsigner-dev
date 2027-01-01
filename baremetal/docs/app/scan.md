@@ -435,3 +435,10 @@ divider remained 14 after the scan.
 
 See [Full Pico optical measurements](camera-performance.md) for reproducible
 gray-level sweeps, first-read latency and preview throughput.
+
+### Interrupted animated PSBT scans
+
+During UR PSBT assembly, a camera frame with an unrelated type now counts
+as a miss. Cancelling a scan still lets the next scan start with another
+type. See the [interruption test](camera-performance.md#recovering-from-an-unrelated-frame)
+and [measured source rates](camera-performance.md#animated-source-rate).

@@ -77,8 +77,11 @@ class DecodeQR:
         data = DecodeQR.extract_qr_data(image, is_binary=True)
         if data is None:
             return DecodeQRStatus.FALSE
-        if self.qr_type == QRType.PSBT__UR2 and data == getattr(self, '_last_psbt_part', None):
-            return DecodeQRStatus.PART_COMPLETE
+        if self.qr_type == QRType.PSBT__UR2:
+            if data == getattr(self, '_last_psbt_part', None):
+                return DecodeQRStatus.PART_COMPLETE
+            if data[:15].upper() != b'UR:CRYPTO-PSBT/':
+                return DecodeQRStatus.FALSE
         self._last_psbt_part = None
         status = self.add_data(data)
         if self.qr_type == QRType.PSBT__UR2 and status == DecodeQRStatus.PART_COMPLETE:

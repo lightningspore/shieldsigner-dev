@@ -15,6 +15,9 @@ class LightTest(unittest.TestCase):
         compile(script, 'probe', 'exec')
         self.assertIn("COLOR={}", script)
         self.assertIn("'saturation': 0", probe(['test'], 4, 122, 0, saturation=0))
+        self.assertIn('FLICKER_HZ=0', probe(['test'], 4, 122, 0, flicker_hz=0))
+        with self.assertRaises(ValueError):
+            probe(['test'], 4, 122, 0, flicker_hz=100)
         for bad in ({'weird': 5}, {'hue': -1}, {'contrast': 256}):
             with self.assertRaises(ValueError):
                 probe(['test'], 4, 122, 0, **bad)

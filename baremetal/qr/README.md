@@ -24,3 +24,21 @@ to the original app DecodeQR model, which is not yet connected to this API.
 pinned qrcode8.2. `mise run baremetal:qr:gate` exercises exact bytes, rotation,
 inversion, no-code and bounds on the real wired DUT0. This does not establish
 optical scanning, original View routing or crypto/wallet correctness.
+
+### Full Pico camera input
+
+On aligned camera frames, the Thumb path reads two adjacent 32-bit words per
+LDRD instruction from normal noncacheable memory. The fast scan remains
+320×240. Below a reported SC3336 gain code of 2048 (16×), and for ordinary
+`qr.decode`, the point sample is the even column of each even row. In a live
+Full Pico preview at or above that code the reducer instead rounds the mean of
+each nonoverlapping 2×2 cell. Only the private decoder scratch changes.
+The full-resolution fallback, LCD and borrowed camera frame always use the
+original ISP output. No previous frame is retained.
+
+Run `mise run baremetal:qr:luma` after the C++ toolchain setup. This compiles
+the actual reducer for the target CPU and runs the Thumb code under Unicorn.
+It compares both paths with simple scalar references, including aligned and
+unaligned inputs, extreme values and seeded noise. The web and board manifests
+include the reducer header. Optical results and tradeoffs are in
+[Full Pico optical measurements](../docs/app/camera-performance.md).

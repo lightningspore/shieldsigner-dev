@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+#include <cstdint>
+#include <cstring>
+
+namespace preview_luma {
+// A contiguous 8-byte request on the uncached camera DMA mapping.
+// GCC splits the ordinary memcpy into two separate word transactions.
+inline uint64_t load_pair(const uint8_t* src) {
+    uint64_t value;
+#if defined(__arm__) && defined(__ARM_ARCH_7A__)
+    asm volatile("ldrd %Q0, %R0, [%1]" : "=&r"(value) : "r"(src) : "memory");
+#else
+    std::memcpy(&value, src, 8);
+#endif
+    return value;
+}
+
+// Reduce packed 640x480 luma to a separate, word-aligned 320x240 image.
+// Only camera DMA passes bin2=true. Ordinary frames, including arbitrary
+// slices, retain the even-row/even-column point samples.
+inline void reduce(const uint8_t* image, uint8_t* data, bool bin2) {
+    for (unsigned y = 0; y < 240; ++y) {
+        const auto* row = image + y * 1280;
+        auto* dst = data + y * 320;
+        if (bin2 && (reinterpret_cast<uintptr_t>(row) & 7) == 0) {
+            // Two adjacent rows, four disjoint 2x2 means at a time.
+            // The little-endian lanes cannot carry (max 4*255+2).
+            const auto* src = static_cast<const uint8_t*>(__builtin_assume_aligned(row, 8));
+            auto pair = [](uint32_t a, uint32_t b) __attribute__((always_inline)) -> uint16_t {
+                constexpr uint32_t mask = 0x00ff00ff;
+                uint32_t sum = (a & mask) + ((a >> 8) & mask)
+                    + (b & mask) + ((b >> 8) & mask) + 0x00020002;
+                return ((sum >> 2) & 255) | ((sum >> 10) & 0xff00);
+            };
+            for (unsigned x = 0; x < 320; x += 4) {
+                const uint64_t a = load_pair(src + 2 * x);
+                const uint64_t b = load_pair(src + 2 * x + 640);
+                const uint32_t pixels = pair(a, b)
+                    | (uint32_t(pair(a >> 32, b >> 32)) << 16);
+                std::memcpy(__builtin_assume_aligned(dst + x, 4), &pixels, 4);
+            }
+        } else if (bin2) {
+            // Keep the scalar fallback correct even for an unaligned view.
+            for (unsigned x = 0; x < 320; ++x) {
+                const auto* p = row + 2 * x;
+                dst[x] = (p[0] + p[1] + p[640] + p[641] + 2) >> 2;
+            }
+        } else if ((reinterpret_cast<uintptr_t>(row) & 7) == 0) {
+            const auto* src = static_cast<const uint8_t*>(__builtin_assume_aligned(row, 8));
+            for (unsigned x = 0; x < 320; x += 4) {
+                const uint64_t pixels = load_pair(src + 2 * x);
+                dst[x] = pixels;
+                dst[x + 1] = pixels >> 16;
+                dst[x + 2] = pixels >> 32;
+                dst[x + 3] = pixels >> 48;
+            }
+        } else if ((reinterpret_cast<uintptr_t>(row) & 3) == 0) {
+            const auto* src = static_cast<const uint8_t*>(__builtin_assume_aligned(row, 4));
+            for (unsigned x = 0; x < 320; x += 4) {
+                uint32_t a, b;
+                std::memcpy(&a, src + 2 * x, 4);
+                std::memcpy(&b, src + 2 * x + 4, 4);
+                dst[x] = a;
+                dst[x + 1] = a >> 16;
+                dst[x + 2] = b;
+                dst[x + 3] = b >> 16;
+            }
+        } else {
+            for (unsigned x = 0; x < 320; ++x) dst[x] = row[x * 2];
+        }
+    }
+}
+} // namespace preview_luma

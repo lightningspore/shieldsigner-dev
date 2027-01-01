@@ -97,6 +97,7 @@ receipt = {
     'toolchain': config,
     'archiveSha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
     'bridgeSha256': hashlib.sha256((root / 'qr/bridge.cpp').read_bytes()).hexdigest(),
+    'previewLumaSha256': hashlib.sha256((root / 'qr/preview_luma.h').read_bytes()).hexdigest(),
     'adaptations': [
         'No Threads link dependency; single foreground caller',
         'Automatic scratch vectors in ZXConfig/LocalGrid; no TLS or retained heap',

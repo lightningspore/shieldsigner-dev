@@ -27,6 +27,7 @@ INPUTS = (
     'ui/*.h',
     'ui/bridge.cpp',
     'qr/bridge.cpp',
+    'qr/preview_luma.h',
     'simulator/preview.rs',
     'simulator/web/*',
     'simulator/export_web.py',

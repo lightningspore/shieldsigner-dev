@@ -30,6 +30,25 @@ impl Feedback {
         #[allow(unused_mut)] // runtime camera settings optionally override the profile's AE target.
         let mut profile: serde_json::Value =
             serde_json::from_slice(PROFILE).map_err(|_| "profile-json")?;
+        #[cfg(feature = "full-pico-lcd")]
+        {
+            // Keep the IQ's automatic shutter policy. Only change the
+            // frequency selector used to prepare the AE session.
+            let hz = super::runtime::board::camera_flicker_hz();
+            if hz != 50 {
+                let flicker = profile
+                    .pointer_mut("/main_scene/0/sub_scene/0/scene_isp32/ae_calib/CommCtrl/AecAntiFlicker")
+                    .ok_or("ae-flicker-profile")?;
+                match hz {
+                    60 => flicker["Frequency"] = "AECV2_FLICKER_FREQUENCY_60HZ".into(),
+                    0 => {
+                        flicker["enable"] = 0.into();
+                        flicker["Frequency"] = "AECV2_FLICKER_FREQUENCY_OFF".into();
+                    }
+                    _ => return Err("ae-flicker-frequency"),
+                }
+            }
+        }
         #[cfg(feature = "runtime-board")]
         {
             let target = super::runtime::camera_target();

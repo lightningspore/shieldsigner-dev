@@ -184,3 +184,87 @@ The generated contrast 160, saturation 0 probe decoded 36/36 at 255.
 All six default application gates passed again. Website checks, both
 desktop/mobile journeys and browser optical tests passed after rebuilding
 the simulator receipt and WebAssembly from the shared camera binding.
+
+## Reducing noisy QR input
+
+The original 320×240 fast pass discarded three samples from each 2×2
+cell. At high gain the new pass averages all four with integer rounding.
+The full-resolution ZXing retry and the original NV12 buffer are unchanged.
+The live Full Pico path selects the mean at a reported gain code of 2048
+(16×) or greater. Below this, the fast pass still takes the top-left sample.
+See [decoder and ARM check](../../qr/README.md#full-pico-camera-input).
+
+The table gives matched address frames out of 30 and second-half attempts/s.
+Each column is a separate pass. The first three are point sampling, a 2×2
+mean with word loads, and the same mean with paired loads. The last adds a
+separable 1-2-1 blur after averaging. Transition phase and noise vary.
+
+| Gray | Point | Mean | Paired loads | Extra blur |
+| ---: | ---: | ---: | ---: | ---: |
+| 22 | 28 / 26.3 | 28 / 20.0 | 28 / 30.0 | 28 / 28.1 |
+| 20 | 28 / 24.8 | 28 / 20.1 | 28 / 30.0 | 28 / 26.4 |
+| 18 | 22 / 23.4 | 28 / 20.0 | 27 / 30.1 | 5 / 9.9 |
+| 16 | 7 / 16.4 | 19 / 14.6 | 22 / 27.7 | 22 / 24.7 |
+| 14 | 0 / 7.6 | 0 / 7.5 | 0 / 7.5 | 0 / 7.5 |
+| 12 | 0 / 8.3 | 0 / 7.5 | 0 / 7.8 | 0 / 7.6 |
+
+The extra blur was dropped. The 32-bit mean cost about 28 ms per decode
+at 22. ARM disassembly showed ordinary eight-byte copies split into two
+loads. Using aligned LDRD on the normal, uncached DMA mapping reduced this
+to 17.7 ms. Applying paired loads also to point sampling reduced the average
+bright decode from 17.6 to 12.9 ms (36 frames, first three excluded).
+The six application routes passed on that build. This does not imply 30 LCD
+paints/s. The decoder, fragment parser and LCD have different costs.
+
+| Experiment | RAM image SHA-256 |
+| --- | --- |
+| Point | `a4f59cd9fbe16379e199a3d3efe9627bb6ce99c505120031b67c86361ebc8b37` |
+| Mean | `a4c42ea5104db3b2333197fe2e04f7ea38ffb4ac85d424517f09995cb140c0e3` |
+| Paired mean | `561bd997207323a0e2b3e2a766bcf2767f40648ab9660ee085bf19373b57b2bb` |
+| Extra blur | `ac5203393f3008a01a4911df70a2aaf629c2e190dbbe4e2b8a63e20ce044bd59` |
+| Paired mean and point | `ee6515c3223385570990ebc510d02c6968cf4a56b4909a7207f575b3f87de108` |
+
+## Anti-flicker frequency
+
+On the Full Pico, call `camera.settings(flicker_hz=60)` while stopped to
+prepare AE for 60 Hz lighting, `50` to return to the pinned IQ default, or
+`0` to disable mains quantization. This stays in RAM across sessions, like
+the exposure seed. It affects automatic shutter selection during preview and
+still capture. The [original selector comparison](../../../reverse-engineering/rkaiq/ae-flicker-equivalence.json)
+covers 57 cases. There is no automatic frequency detection. The first sensor
+seed and shorter automatic shutters need not be multiples of a mains period.
+
+Use `--flicker-hz` on the light probe for a temporary override, or run
+`micropython/camera_flicker_gate.py` against a dim public address.
+With the paired-load image, 20 frames each at 50, 60, off and back to 50
+passed on gray 40, 96 and 0. At 40 the final line counts were 1224,
+1020, 1224, 1224. At 96 they were 408, 680, 739, 408. The expected
+10 ms and 8.33 ms steps are 408 and 340 lines in this mode. Invalid
+values and changes during preview were rejected. These tests verify shutter
+selection. The HDMI panel does not establish optical banding under mains lamps.
+
+### Combined optical regression
+
+Image `ad2cac6d6889584f1eb5cfa17f1a9a3384060aaf583bb66a90da2975032331d1`
+with the extracted reducer passed all eight application checks. The ARM
+reference checked 1,843,200 reduced pixels with guard bytes. The host suite
+passed 179 tests. Website and browser tests passed at both viewport sizes.
+
+| Public target | Gray | Hit frames | Tail attempts/s |
+| --- | ---: | ---: | ---: |
+| Address | 255 | 48/48 | 29.99 |
+| Address | 24 | 47/48 | 30.07 |
+| Address | 18 | 58/60 | 29.99 |
+| Address | 16 | 51/60 | 29.96 |
+| Address | 14 | 1/36 | 7.51 |
+| Blank | 0 | 0/48 | 7.50 |
+| Animated PSBT, 5 symbols/s | 24 | 28/86 | 15.01 |
+| SeedQR | 18 | 54/56 | 29.97 |
+
+In the separate app gate, the address and dim SeedQR routes took 624 and
+954 ms. PSBT verification at gray 255 and 64 took 4188 and 4284 ms at 5
+symbols/s, then 1906 and 1908 ms at 10 symbols/s. At gray 40 and 8 symbols/s
+the PSBT completed in 2574 ms. At gray 24 and 5 symbols/s it completed in
+4178 ms (18.03 attempts/s). The 20 attempts/s target is still conditional,
+especially under dim animation. Level 14 is unreliable even with the new
+reducer. Raising contrast to 192 gave only 2/30 in one pass there.

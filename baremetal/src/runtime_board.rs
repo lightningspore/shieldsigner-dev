@@ -6,6 +6,8 @@ static FRAME_READY: AtomicBool = AtomicBool::new(false);
 static CONTROL_READY: AtomicBool = AtomicBool::new(false);
 static TARGET: AtomicU32 = AtomicU32::new(0);
 static SEED: AtomicU32 = AtomicU32::new(122);
+#[cfg(feature = "full-pico-lcd")]
+static FLICKER_HZ: AtomicU32 = AtomicU32::new(50);
 static EXPOSURE: AtomicU32 = AtomicU32::new(0);
 static GAIN: AtomicU32 = AtomicU32::new(0);
 pub(crate) fn quiet<T>(f: impl FnOnce() -> T) -> T {
@@ -19,6 +21,10 @@ pub fn camera_seed() -> u32 {
 }
 pub fn camera_target() -> u32 {
     TARGET.load(Ordering::Relaxed)
+}
+#[cfg(feature = "full-pico-lcd")]
+pub fn camera_flicker_hz() -> u32 {
+    FLICKER_HZ.load(Ordering::Relaxed)
 }
 pub fn camera_completed(exposure: u32, gain: u32) {
     EXPOSURE.store(exposure, Ordering::Relaxed);
@@ -136,6 +142,8 @@ extern "C" fn bm_camera_setting(id: i32, value: i32) -> i32 {
                 TARGET.store(value as u32, Ordering::Relaxed)
             }
             1 if (1..=1352).contains(&value) => SEED.store(value as u32, Ordering::Relaxed),
+            #[cfg(feature = "full-pico-lcd")]
+            5 if matches!(value, 0 | 50 | 60) => FLICKER_HZ.store(value as u32, Ordering::Relaxed),
             _ => return -1,
         }
     }
@@ -145,6 +153,8 @@ extern "C" fn bm_camera_setting(id: i32, value: i32) -> i32 {
         2 => EXPOSURE.load(Ordering::Relaxed),
         3 => GAIN.load(Ordering::Relaxed),
         4 => crate::heap::used() as u32,
+        #[cfg(feature = "full-pico-lcd")]
+        5 => camera_flicker_hz(),
         _ => return -1,
     }) as i32
 }

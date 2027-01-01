@@ -2,7 +2,8 @@
 #include "buffers.h"
 #include "py/runtime.h"
 #include "py/mperrno.h"
-extern int bm_qr_decode(const unsigned char *,unsigned int,unsigned int,unsigned char *,unsigned int,unsigned int);
+extern int bm_qr_decode(const unsigned char *,unsigned int,unsigned int,unsigned char *,unsigned int,unsigned int,unsigned int);
+extern int bm_camera_setting(int,int);
 extern int bm_camera_preview(unsigned int);
 static mp_obj_t read_luma(mp_obj_t pixels,mp_obj_t width_obj,mp_obj_t height_obj,bool preview){
     mp_int_t width=mp_obj_get_int(width_obj),height=mp_obj_get_int(height_obj);
@@ -20,7 +21,10 @@ static mp_obj_t read_luma(mp_obj_t pixels,mp_obj_t width_obj,mp_obj_t height_obj
         frame=bm_camera_preview(4);
 #endif
     if(frame && (frame==1 || frame!=previous+1))budget=0;
-    int count=bm_qr_decode(image.buf,width,height,output,sizeof(output),frame && budget);
+    // Only the full Pico's live camera has a gain record for this frame.
+    // The SC3336 gain code is Q7. Use spatial averaging at 16x and above.
+    unsigned bin2 = frame && bm_camera_setting(3, -1) >= 16 * 128;
+    int count=bm_qr_decode(image.buf,width,height,output,sizeof(output),frame && budget,bin2);
     if(frame){
         previous=frame;
         if(count>0){budget=2;bm_camera_preview(5);}

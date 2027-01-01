@@ -1455,6 +1455,10 @@ run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/usb_cons
 description = "Interrupt native acquisition on DUT1 over USB and verify session/heap cleanup"
 run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/preview_interrupt_gate.py"
 
+[tasks."baremetal:qr:luma"]
+description = "Compare ARM preview luma reductions with scalar reference pixels in Unicorn"
+run = "uv run --python 3.13 --with pyelftools==0.32 --with unicorn==2.1.4 python baremetal/tools/check_preview_luma.py"
+
 [tasks."baremetal:qr:prepare"]
 description = "Generate public QR text/binary/rotation/inversion fixtures for DUT"
 run = "uv run --python 3.13 --with qrcode==8.2 python baremetal/tools/prepare_qr_gate.py"

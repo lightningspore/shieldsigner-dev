@@ -6,11 +6,15 @@ import camera, gc, qr, time, hashlib
 def light_gate():
     camera.init()
     before = camera.settings()
-    camera.settings(ae_target=TARGET, exposure_seed=SEED)
-    gc.collect()
-    samples = []
-    started = time.ticks_ms()
+    settings = {'ae_target': TARGET, 'exposure_seed': SEED}
+    if globals().get('FLICKER_HZ') is not None:
+        settings['flicker_hz'] = FLICKER_HZ
+    restore = {key: before[key] for key in settings}
     try:
+        camera.settings(**settings)
+        gc.collect()
+        samples = []
+        started = time.ticks_ms()
         camera.start_preview(**globals().get('COLOR', {}))
         first = camera.timings()
         for number in range(COUNT):
@@ -43,7 +47,7 @@ def light_gate():
             )
     finally:
         camera.stop_preview()
-        camera.settings(ae_target=before['ae_target'], exposure_seed=before['exposure_seed'])
+        camera.settings(**restore)
     assert camera.preview_status() == (False, 0)
     print('@@LIGHT_START', first['first_isp_us'], first['capture_us'])
     for sample in samples:

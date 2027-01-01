@@ -57,10 +57,24 @@ static MP_DEFINE_CONST_FUN_OBJ_0(camera_timings_obj,camera_timings);
 static mp_obj_t camera_settings(size_t n,const mp_obj_t *args,mp_map_t *kwargs){
     static const mp_arg_t allowed[]={
         {MP_QSTR_ae_target,MP_ARG_KW_ONLY|MP_ARG_INT,{.u_int=-1}},
-        {MP_QSTR_exposure_seed,MP_ARG_KW_ONLY|MP_ARG_INT,{.u_int=-1}}};
-    mp_arg_val_t v[2];mp_arg_parse_all(n,args,kwargs,2,allowed,v);
+        {MP_QSTR_exposure_seed,MP_ARG_KW_ONLY|MP_ARG_INT,{.u_int=-1}},
+#if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
+        {MP_QSTR_flicker_hz,MP_ARG_KW_ONLY|MP_ARG_OBJ,{.u_obj=MP_OBJ_NULL}},
+#endif
+    };
+    mp_arg_val_t v[MP_ARRAY_SIZE(allowed)];
+    mp_arg_parse_all(n,args,kwargs,MP_ARRAY_SIZE(allowed),allowed,v);
     if(v[0].u_int!=-1&&v[0].u_int!=0&&(v[0].u_int<8||v[0].u_int>200))mp_raise_ValueError(MP_ERROR_TEXT("ae_target must be0 or8..200"));
     if(v[1].u_int!=-1&&(v[1].u_int<1||v[1].u_int>1352))mp_raise_ValueError(MP_ERROR_TEXT("exposure_seed must be1..1352"));
+#if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
+    if (v[2].u_obj != MP_OBJ_NULL) {
+        mp_int_t hz = mp_obj_get_int(v[2].u_obj);
+        if (hz != 0 && hz != 50 && hz != 60)
+            mp_raise_ValueError(MP_ERROR_TEXT("flicker_hz must be 0, 50 or 60"));
+        if (bm_camera_setting(5, hz) < 0)
+            mp_raise_ValueError(MP_ERROR_TEXT("stop preview before changing flicker_hz"));
+    }
+#endif
     for(int i=0;i<2;i++)if(v[i].u_int!=-1&&bm_camera_setting(i,v[i].u_int)<0)mp_raise_ValueError(MP_ERROR_TEXT("invalid camera setting"));
     mp_obj_t result=mp_obj_new_dict(0);
     mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(MP_QSTR_width),mp_obj_new_int(640));
@@ -71,6 +85,9 @@ static mp_obj_t camera_settings(size_t n,const mp_obj_t *args,mp_map_t *kwargs){
     mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(MP_QSTR_exposure_lines),mp_obj_new_int(bm_camera_setting(2,-1)));
     mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(MP_QSTR_gain_code),mp_obj_new_int(bm_camera_setting(3,-1)));
     mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(MP_QSTR_rust_heap_bytes),mp_obj_new_int(bm_camera_setting(4,-1)));
+#if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
+    mp_obj_dict_store(result,MP_OBJ_NEW_QSTR(MP_QSTR_flicker_hz),mp_obj_new_int(bm_camera_setting(5,-1)));
+#endif
     return result;
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(camera_settings_obj,0,camera_settings);

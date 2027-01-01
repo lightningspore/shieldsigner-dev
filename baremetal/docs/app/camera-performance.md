@@ -134,3 +134,53 @@ counts were 36, 36, 36, 35, 35, 35, 0, 0. Animated 68/68 and 55/68, step
 Address took 634 ms and dim SeedQR 959 ms. PSBT attempts/s at levels 255
 and 64 were 22.02 and 20.90 at 5 symbols/s, then 20.90 and 20.37 at 10.
 These short trials do not establish a minimum rate.
+
+## Session-only color controls
+
+Full Pico hardware build `62e4f34ecfe140320dca313b3dcd7f0ff9fb5bc47e93a335df0aa8f7d3047e7b`.
+The [ARM comparison](../../../reverse-engineering/rkaiq/README.md#color-processing-acp--cproc)
+establishes the control encoding. The replay selects full-range Y and C, so
+the optional CPROC setup enables all three range bits before the first trigger.
+The ordinary no-argument path keeps its original bypass.
+
+```python
+import camera
+
+camera.init()
+camera.start_preview(contrast=160, saturation=0)
+try:
+    frame = camera.next_preview()
+    # Consume this NV12 view before requesting another frame.
+finally:
+    camera.stop_preview()
+```
+
+Brightness, contrast, saturation and hue accept integers 0–255, defaulting
+to 128 when another keyword is supplied. Set saturation to 0 for monochrome.
+Settings live only for that preview. There is no change to still capture,
+the Mini or browser simulator. Do not infer additional entropy from processing.
+The light probe accepts these four names as command-line switches.
+
+With the public address at 0/255, USB probe `micropython/camera_color_gate.py`
+checked invalid arguments, a rejected second start, nine open/stop cycles and
+restoration. First-frame central luma means for bypass, neutral, brightness
+160 and brightness 96 were 61, 61, 93 and 34. Contrast 64 and 192 yielded
+central luma spreads of 43 and 130 (neutral 87). Saturation 0 produced no
+sampled chroma deviation from 128. Reopening with no arguments returned to
+mean 61. This demonstrates the controls on this board, without proving pixel
+identity between neutral and bypass.
+
+### Finding the noise floor
+
+Separate 30-frame reference runs at levels 22, 20, 18, 16, 14 and 12 gave
+28, 28, 22, 7, 0 and 0 hits. At 16, AE targets 40, 64, 100 and 140 yielded
+8, 5, 10 and 1 hit in 24 each. At 14 all four gave zero. In a second pass
+at 16, bypass, contrast 192, contrast 255, brightness 160 and combined
+contrast 192/brightness 144 gave 0, 8, 0, 3 and 9 hits in 30 each. Again
+none read level 14. Leave the exposure and CPROC defaults unchanged. The
+same near-threshold configuration can give quite different results between runs.
+
+The generated contrast 160, saturation 0 probe decoded 36/36 at 255.
+All six default application gates passed again. Website checks, both
+desktop/mobile journeys and browser optical tests passed after rebuilding
+the simulator receipt and WebAssembly from the shared camera binding.

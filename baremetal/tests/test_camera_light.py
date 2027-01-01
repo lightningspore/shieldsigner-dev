@@ -13,6 +13,11 @@ class LightTest(unittest.TestCase):
         script = probe(['public symbol'], 36, 122, 0)
         self.assertNotIn('public symbol', script)
         compile(script, 'probe', 'exec')
+        self.assertIn("COLOR={}", script)
+        self.assertIn("'saturation': 0", probe(['test'], 4, 122, 0, saturation=0))
+        for bad in ({'weird': 5}, {'hue': -1}, {'contrast': 256}):
+            with self.assertRaises(ValueError):
+                probe(['test'], 4, 122, 0, **bad)
         for args in ((1, 122, 0), (513, 122, 0), (4, 1353, 0), (4, 122, 1)):
             with self.assertRaises(ValueError):
                 probe(['test'], *args)

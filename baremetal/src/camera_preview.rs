@@ -22,22 +22,36 @@ pub fn prepare(address: usize, frame_us: u64) {
         }
     }
 }
+fn start(options: super::camera::CaptureOptions) -> i32 {
+    if ACTIVE.swap(true, Ordering::AcqRel) {
+        return -1;
+    }
+    super::camera_timing::begin();
+    super::runtime::board::quiet(|| super::camera::run_with(options));
+    if unsafe { (&*core::ptr::addr_of!(SESSION)).is_none() } {
+        stop();
+        return -1;
+    }
+    super::camera_timing::capture_complete();
+    0
+}
+
+#[cfg(feature = "full-pico-lcd")]
+#[no_mangle]
+pub extern "C" fn bm_camera_preview_color(
+    brightness: u8, contrast: u8, saturation: u8, hue: u8,
+) -> i32 {
+    start(super::camera::CaptureOptions {
+        preview_color: Some(shieldsigner_rkaiq::isp_color::ColorProcessing {
+            enabled: true, brightness, contrast, saturation, hue,
+        }),
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn bm_camera_preview(op: u32) -> i32 {
     match op {
-        0 => {
-            if ACTIVE.swap(true, Ordering::AcqRel) {
-                return -1;
-            }
-            super::camera_timing::begin();
-            super::runtime::board::quiet(|| super::camera::run());
-            if unsafe { (&*core::ptr::addr_of!(SESSION)).is_none() } {
-                stop();
-                return -1;
-            }
-            super::camera_timing::capture_complete();
-            0
-        }
+        0 => start(Default::default()),
         1 => {
             if !active() {
                 return -1;

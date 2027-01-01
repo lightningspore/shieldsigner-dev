@@ -9,15 +9,21 @@ import sys
 from pathlib import Path
 
 
-def probe(parts, count, seed, target, decode=True):
+COLOR_KEYS = ('brightness', 'contrast', 'saturation', 'hue')
+
+
+def probe(parts, count, seed, target, decode=True, **color):
     if not 4 <= count <= 512 or not 1 <= seed <= 1352 or not (target == 0 or 8 <= target <= 200):
         raise ValueError('Expected 4..512 samples, 1..1352 lines and target 0 or 8..200')
     hashes = [hashlib.sha256(part.encode()).hexdigest() for part in parts]
     if not 1 <= len(hashes) <= 32:
         raise ValueError('Expected 1..32 public symbols')
+    if any(key not in COLOR_KEYS or not 0 <= value <= 255 for key, value in color.items()):
+        raise ValueError('Expected preview color controls in 0..255')
     gate = Path(__file__).resolve().parents[1] / 'micropython/camera_light_gate.py'
     return (
         f'TARGET={target}\nSEED={seed}\nCOUNT={count}\nDECODE={decode}\nEXPECTED={hashes!r}\n'
+        + f'COLOR={color!r}\n'
         + gate.read_text()
     )
 
@@ -63,6 +69,8 @@ def main():
     parser.add_argument('--seed', type=int, default=122)
     parser.add_argument('--target', type=int, default=0)
     parser.add_argument('--no-decode', action='store_true')
+    for key in COLOR_KEYS:
+        parser.add_argument('--' + key, type=int, help='Full Pico preview control (0..255)')
     args = parser.parse_args()
     if args.case == 'report':
         print(json.dumps(summarize(sys.stdin.buffer.read().decode('latin-1'))))
@@ -76,6 +84,7 @@ def main():
                 args.seed,
                 args.target,
                 not args.no_decode,
+                **{key: vars(args)[key] for key in COLOR_KEYS if vars(args)[key] is not None},
             ),
             end='',
         )

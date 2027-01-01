@@ -7,8 +7,35 @@ extern int bm_camera_capture(void);
 extern int bm_camera_setting(int,int);
 extern int bm_camera_timing(unsigned int);
 extern int bm_camera_preview(unsigned int);
+#if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
+extern int bm_camera_preview_color(unsigned char, unsigned char, unsigned char, unsigned char);
+static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *kwargs) {
+    // No keywords keeps the startup trace's bypass. Opt-in controls live
+    // only for this preview session and never affect a subsequent capture.
+    static const mp_arg_t allowed[] = {
+        {MP_QSTR_brightness, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
+        {MP_QSTR_contrast, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
+        {MP_QSTR_saturation, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
+        {MP_QSTR_hue, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 128}},
+    };
+    mp_arg_val_t v[MP_ARRAY_SIZE(allowed)];
+    mp_arg_parse_all(n, args, kwargs, MP_ARRAY_SIZE(allowed), allowed, v);
+    for (size_t i = 0; i < MP_ARRAY_SIZE(allowed); ++i) {
+        if (v[i].u_int < 0 || v[i].u_int > 255) {
+            mp_raise_ValueError(MP_ERROR_TEXT("preview color must be 0..255"));
+        }
+    }
+    int status = kwargs->used
+        ? bm_camera_preview_color(v[0].u_int, v[1].u_int, v[2].u_int, v[3].u_int)
+        : bm_camera_preview(0);
+    if (status < 0) mp_raise_OSError(MP_EIO);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(camera_start_preview_obj, 0, camera_start_preview);
+#else
 static mp_obj_t camera_start_preview(void){if(bm_camera_preview(0)<0)mp_raise_OSError(MP_EIO);return mp_const_none;}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_start_preview_obj,camera_start_preview);
+#endif
 static mp_obj_t camera_next_preview(void){int status=bm_camera_preview(1);if(status==-2)mp_raise_type(&mp_type_KeyboardInterrupt);if(status<0)mp_raise_OSError(MP_EIO);return mp_obj_new_memoryview('B',640*480*3/2,BM_CAMERA_BUFFER);}
 static MP_DEFINE_CONST_FUN_OBJ_0(camera_next_preview_obj,camera_next_preview);
 static mp_obj_t camera_stop_preview(void){bm_camera_preview(2);return mp_const_none;}

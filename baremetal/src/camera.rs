@@ -191,7 +191,19 @@ fn preview(base: usize) {
     }
     super::put(b"@@RGB_END\r\n");
 }
+#[derive(Default)]
+pub(crate) struct CaptureOptions {
+    #[cfg(feature = "full-pico-lcd")]
+    pub preview_color: Option<shieldsigner_rkaiq::isp_color::ColorProcessing>,
+}
+
 pub fn run() {
+    run_with(CaptureOptions::default());
+}
+
+pub(crate) fn run_with(options: CaptureOptions) {
+    #[cfg(not(feature = "isp-test"))]
+    let _ = options;
     if let Err(error) = super::i2c::init() {
         let _ = writeln!(super::cpu::Console, "@@FAIL camera-init {}\r", error);
         return;
@@ -330,7 +342,7 @@ pub fn run() {
         super::put(b"@@PASS camera-raw-ten-frames\r\n");
     }
     #[cfg(feature = "isp-test")]
-    super::isp::run(base, (last_end - first_end) / ((frames - 1) * 24));
+    super::isp::run(base, (last_end - first_end) / ((frames - 1) * 24), options);
 }
 
 /// Bounded stop/configure/start cycle. Discard two frames for sensor latch

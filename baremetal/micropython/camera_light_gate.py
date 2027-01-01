@@ -11,7 +11,7 @@ def light_gate():
     samples = []
     started = time.ticks_ms()
     try:
-        camera.start_preview()
+        camera.start_preview(**globals().get('COLOR', {}))
         first = camera.timings()
         for number in range(COUNT):
             t0 = time.ticks_ms()

@@ -291,7 +291,9 @@ pub fn next_frame(raw: usize, frame: u32, parameters: u32) -> Result<usize, &'st
         Ok(STATS)
     }
 }
-pub fn run(raw: usize, frame_us: u64) {
+pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
+    #[cfg(not(feature = "full-pico-lcd"))]
+    let _ = options;
     FRAMES.store(0, Ordering::Release);
     OUTPUTS.store(0, Ordering::Release);
     PARAMETER_UPDATES.store(0, Ordering::Release);
@@ -323,6 +325,19 @@ pub fn run(raw: usize, frame_us: u64) {
             super::isp_replay_data::WRITES
         };
         for &(offset, literal, role) in writes {
+            // Replace the single CPROC bypass in the measured initial sequence
+            // only for an explicitly requested preview. The CSM uses full
+            // range for Y and C (ISP_CTRL bits 13 and 14). Match all ranges.
+            #[cfg(feature = "full-pico-lcd")]
+            if offset == 0x800 {
+                if let Some(color) = options.preview_color {
+                    for (i, byte) in color.registers().iter().enumerate() {
+                        write(0x804 + i * 4, u32::from(*byte));
+                    }
+                    write(0x800, 0x0f);
+                    continue;
+                }
+            }
             let value = match role {
                 0 => literal,
                 1 => OUTPUT as u32,

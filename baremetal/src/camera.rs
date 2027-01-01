@@ -220,6 +220,8 @@ fn preview(base: usize) {
 #[derive(Default)]
 pub(crate) struct CaptureOptions {
     #[cfg(feature = "full-pico-lcd")]
+    pub profile: Option<serde_json::Value>,
+    #[cfg(feature = "full-pico-lcd")]
     pub bayer_nr: Option<super::isp_bayer::Profile>,
     #[cfg(feature = "full-pico-lcd")]
     pub preview_color: Option<shieldsigner_rkaiq::isp_color::ColorProcessing>,
@@ -234,7 +236,15 @@ pub fn run() {
 pub(crate) fn run_with(options: CaptureOptions) {
     #[cfg(not(feature = "isp-test"))]
     let _ = options;
-    if let Err(error) = super::i2c::init() {
+    #[cfg(feature = "full-pico-lcd")]
+    let mut options = options;
+    if let Err(error) = super::i2c::init_with(|| {
+        #[cfg(feature = "full-pico-lcd")]
+        if super::camera_preview::active() {
+            options.profile = Some(super::isp_3a::load_profile()?);
+        }
+        Ok(())
+    }) {
         let _ = writeln!(super::cpu::Console, "@@FAIL camera-init {}\r", error);
         return;
     }

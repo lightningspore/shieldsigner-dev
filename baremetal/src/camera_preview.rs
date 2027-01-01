@@ -45,6 +45,7 @@ pub extern "C" fn bm_camera_preview_start(
     let bayer_nr = super::isp_bayer::Profile::from_iso(bayer_iso);
     if bayer_iso != 0 && bayer_nr.is_none() { return -1; }
     start(super::camera::CaptureOptions {
+        profile: None,
         bayer_nr,
         preview_color: (enable_color != 0).then_some(shieldsigner_rkaiq::isp_color::ColorProcessing {
             enabled: true, brightness, contrast, saturation, hue,

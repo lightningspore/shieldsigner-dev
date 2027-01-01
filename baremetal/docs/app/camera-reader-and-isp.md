@@ -154,3 +154,17 @@ fail after the real sensor sequence had succeeded. The retry reset and
 configured the sensor at 100 kHz, reported that divider, and produced
 frames. This checks the software recovery path on a working camera.
 There was no physical bus fault or test of marginal wiring.
+
+### Preparing calibration during wakeup
+
+Full Pico preview decodes the pinned feedback JSON once during the
+20 ms sensor wakeup. The board timer still enforces the entire delay
+before I²C. No sensor configuration, timing estimates, frame access or
+exposure decisions move into that interval. Rust passes the value by
+ownership to the new session, so a failed open drops it automatically.
+
+RAM image `d4415c9f2008834f41045999999218b64a085af7f9d543992d0de50450e6c626`
+gave median first ISP 163215.5 µs, ready 177618.5 µs, first verified
+address 188 ms and second fetch 297 ms. It saved another 2933 µs of
+ready time against the bus change alone. All 20 first reads, heap
+checks and both still captures passed.

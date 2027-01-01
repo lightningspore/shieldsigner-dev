@@ -4,6 +4,9 @@
 use core::fmt::Write;
 use shieldsigner_rkaiq as iq;
 const PROFILE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/feedback.json"));
+pub fn load_profile() -> Result<serde_json::Value, &'static str> {
+    serde_json::from_slice(PROFILE).map_err(|_| "profile-json")
+}
 const PARAMETERS: &[u8; iq::isp32::PARAMETER_BYTES] =
     include_bytes!("../.tools/isp-initial-parameters.bin");
 const AWB: &[u8; 1204] = include_bytes!("../.tools/isp-awb-sdk.bin");
@@ -91,9 +94,15 @@ impl Feedback {
         options: super::camera::CaptureOptions,
     ) -> Result<Self, &'static str> {
         let manual = options.manual;
+        #[cfg(feature = "full-pico-lcd")]
+        let prepared = options.profile;
+        #[cfg(not(feature = "full-pico-lcd"))]
+        let prepared = None;
         #[allow(unused_mut)] // runtime camera settings optionally override the profile's AE target.
-        let mut profile: serde_json::Value =
-            serde_json::from_slice(PROFILE).map_err(|_| "profile-json")?;
+        let mut profile = match prepared {
+            Some(value) => value,
+            None => load_profile()?,
+        };
         #[cfg(feature = "full-pico-lcd")]
         {
             // Keep the IQ's automatic shutter policy. Only change the

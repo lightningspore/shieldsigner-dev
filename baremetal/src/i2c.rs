@@ -75,6 +75,10 @@ unsafe fn camera_clock() -> Result<u32, &'static str> {
 }
 
 pub fn init() -> Result<(), &'static str> {
+    init_with(|| Ok(()))
+}
+
+pub fn init_with(during_wakeup: impl FnOnce() -> Result<(), &'static str>) -> Result<(), &'static str> {
     unsafe {
         // GPIO3 bus root at 24 MHz, GPIO3 PCLK enabled.
         mask(0xff3b4300, 0x30, 0x30);
@@ -91,7 +95,13 @@ pub fn init() -> Result<(), &'static str> {
         camera_clock()?;
         delay_ms(1);
         mask(gpio + 4, 0x20, 0x20);
-        delay_ms(20);
+        // Overlap host-side preparation only. The entire 20 ms wakeup
+        // still elapses before any transfer, including on a parse error.
+        asm!("dsb sy", options(nostack));
+        let released = super::cpu::counter();
+        let ready = during_wakeup();
+        while super::cpu::counter().wrapping_sub(released) < 24_000 * 20 {}
+        ready?;
         // I2C4 parent explicitly xin24m; peripheral gate enable.
         mask(0xff3b2308, 3, 3);
         mask(0xff3b2804, 0xc000, 0);

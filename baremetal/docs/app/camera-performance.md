@@ -793,3 +793,19 @@ A temporary host stub exercised conflicting bytes, missing second reads,
 errors, native fallback and matching pairs. The physical gate checked
 each returned symbol against the expected public set. This controlled
 test cannot rule out misreads under other lighting or with other payloads.
+
+## Interrupt and reopen
+
+Use the development USB console only. This test interrupts the foreground
+app. Pass an exact serial if the board differs from the default DUT1.
+
+```sh
+mise run baremetal:camera:preview:interrupt:gate -- --serial "$PICO_SERIAL" --delay-ms 120
+```
+
+On image `1b9576dc`, delays of 0, 120, 430 and 1100 ms from receiving
+the ready marker each produced KeyboardInterrupt, closed preview status
+`(False, 0)` and a return to baseline native heap usage. USB buffering
+means these delays do not establish the exact instruction interrupted.
+Immediately afterward the 20-opening address gate passed, with median
+ready time 225188 µs and two interleaved stills in 4.99 and 5.05 seconds.

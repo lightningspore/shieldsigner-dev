@@ -548,3 +548,43 @@ At gray 24 with five symbols/s the end-to-end time stayed near 4.2 s.
 | 20 | 5 | 13.30 | 4251 |
 | 24 | 8 | 14.08 | 2528 |
 | 255 | 10 | 21.13 | 1881 |
+
+## Where a dim frame spends its time
+
+Two instrumented RAM builds timed 96 fetches at each of four panel levels.
+Discard six initial frames and take medians separately for matches and
+misses. Timestamps used the board counter. No profiling entry points are
+part of the firmware interface. With the 5 symbols/s PSBT, the timings
+below are for successful reads. Raw wait varies with the caller, so it
+is excluded from this breakdown. Do not add the medians to estimate FPS.
+
+| Stage | Gray 255 | Gray 24 | Gray 20 |
+| --- | ---: | ---: | ---: |
+| ISP output and checks | 8.95 ms | 8.95 ms | 8.95 ms |
+| Luma preparation, paired loads | 5.09 ms | 5.65 ms | 5.69 ms |
+| Luma preparation, block copy for crops | 5.10 ms | 1.59 ms | 1.59 ms |
+| ZXing after block copy | 7.60 ms | 17.16 ms | 18.72 ms |
+| Scratch clearing | 0.32 ms | 0.71 ms | 0.71 ms |
+
+Image `04b7071f` used paired loads. Image `dfeb77d0` transferred eight
+words at a time with Thumb LDMIA/STMIA for normal, aligned crops. Keep the
+paired loads for inverted crops and the final 8–24 bytes of a row. Use the
+same block transfer for the whole native fallback on the camera. Unaligned
+input retains the generic copy. The bright run used reduced luma and did
+not take the crop path. The second image also copied ISP statistics before
+translation and used the buffer fill experiment described below.
+
+On separate 110-frame runs the second image gave 90 matches at gray 24,
+25.32 tail attempts/s and 20.63 verified matches/s. Fixed 1224 lines and
+gain 4100 at 24 gave 88 matches, 24.94 attempts/s and 19.86 matches/s.
+At gray 20 there were only 51 matches with 6.40 matches/s in the tail
+and a final central mean of 78. Frame integration, target transitions
+and exposure settling still matter. These numbers exclude the LCD loop.
+
+### Rejected buffer initialization change
+
+Widening the volatile fill stores from 32 to 64 bits for the RAW, NV12
+and statistics DMA regions (`63dd83d8`) moved median preview ready from
+258716 to 258389 µs across 20 openings. Both groups took 277 ms through
+first decode. The ARM disassembly confirmed STRD, but the small change
+did not justify another initialization path. Keep the original full fills.

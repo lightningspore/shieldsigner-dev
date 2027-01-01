@@ -76,7 +76,8 @@ extern "C" int bm_qr_decode(const uint8_t* image, unsigned width, unsigned heigh
             auto result = ZXing::ReadBarcode(ZXing::ImageView{data, 320, 240, ZXing::ImageFormat::Lum}, fast);
             if (result.isValid() || quick) return result;
             scratch.used = width * height;
-            std::memcpy(data, image, scratch.used);
+            if (!window || !preview_luma::crop(image, data, {0, 0, 640, 480, 0}))
+                std::memcpy(data, image, scratch.used);
             auto full = ZXing::ReadBarcode(ZXing::ImageView{data, 640, 480, ZXing::ImageFormat::Lum}, options);
             if (window && full.isValid()) {
                 *window = {0, 0, width, height, full.isInverted()};

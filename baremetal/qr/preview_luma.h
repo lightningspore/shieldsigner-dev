@@ -33,7 +33,19 @@ inline bool crop(const uint8_t* image, uint8_t* dst, PreviewWindow window) {
     const uint64_t mask = inverted ? UINT64_MAX : 0;
     for (unsigned row = 0; row < h; ++row) {
         const auto* src = image + (y + row) * 640 + x;
-        for (unsigned i = 0; i < w; i += 8) {
+        unsigned i = 0;
+#if defined(__arm__) && defined(__ARM_ARCH_7A__)
+        if (!inverted) {
+            for (; i + 32 <= w; i += 32) {
+                asm volatile(
+                    "ldmia %0, {r2-r6, r8-r10}\n"
+                    "stmia %1, {r2-r6, r8-r10}"
+                    : : "r"(src + i), "r"(dst + i)
+                    : "r2", "r3", "r4", "r5", "r6", "r8", "r9", "r10", "memory");
+            }
+        }
+#endif
+        for (; i < w; i += 8) {
             const uint64_t pixels = load_pair(src + i) ^ mask;
             std::memcpy(__builtin_assume_aligned(dst + i, 8), &pixels, 8);
         }

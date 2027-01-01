@@ -67,3 +67,34 @@ The public SeedQR matched 28/28 at 255. Gray 150 on 200 matched 35/36.
 Alternating 255 and 40 every two seconds gave 128/132, with the phase
 unsynchronized to preview start. These are individual observations on one
 mounted board. Repeat near the threshold before choosing production defaults.
+
+## Four-frame preview start
+
+Image `e5734af599b1b19f56c41732d57fae83be653eb2ee151d11308fc5c8e349bc62`.
+Changed only Full Pico live preview. Observe alternating completions twice per
+slot and compute the mean of three periods. Keep the 30–40 ms acceptance range,
+terminal pause at a frame boundary, DMA checks and subsequent control settling.
+Still capture and the raw diagnostic retain ten frames.
+
+Across the same 13 cases above, median first ISP fell from 693 to 493 ms and
+median ready from 779 to 585 ms (ranges 764–836 and 564–722 ms). First address
+hit at 255 fell from 788 to 589 ms. The eight address counts were 36, 36, 36,
+35, 35, 35, 0, 0. SeedQR, low contrast and step counts matched the reference.
+Animated counts fell to 65/68 and 55/68. All 13 dim misses were spaced
+198–202 ms apart, consistent with a frame crossing each 200 ms symbol
+transition. Do not use duplicate hit counts alone to judge animated scans.
+
+The application gate checked content, expected views and SPI DMA completion.
+Address at 255 took 910 ms and SeedQR at 40 took 1226 ms. The 1-input,
+2-output public PSBT matched in each of four trials.
+
+| Light | Symbols/s | Attempts/s | Total ms |
+| ---: | ---: | ---: | ---: |
+| 255 | 5 | 20.43 | 4196 |
+| 64 | 5 | 22.19 | 4182 |
+| 255 | 10 | 17.68 | 3516 |
+| 64 | 10 | 17.15 | 2682 |
+
+Attempt rates include UI and fragment processing over the first-to-last
+attempt span. Total times also include opening and routing. Starting fountain
+fragment and transition phase vary across runs.

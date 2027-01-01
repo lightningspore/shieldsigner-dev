@@ -229,7 +229,13 @@ pub fn run() {
     let mut previous_buffer = None;
     let mut first_end = 0;
     let mut last_end = 0;
-    for frame in 0..10 {
+    // Use both ping-pong slots twice and measure three complete periods.
+    // Retain the ten-frame diagnostic for still capture and bring-up.
+    #[cfg(feature = "full-pico-lcd")]
+    let frames = if super::camera_preview::active() { 4 } else { 10 };
+    #[cfg(not(feature = "full-pico-lcd"))]
+    let frames = 10;
+    for frame in 0..frames {
         let start = super::cpu::counter();
         loop {
             let status = receiver::status();
@@ -264,7 +270,7 @@ pub fn run() {
                 // At30fps the vertical blank is shorter than a UART log line.
                 // Stop on the last frame boundary before printing, avoiding a
                 // mid-packet stop that leaves CSI/VICAP size-error state.
-                if cfg!(feature = "isp-3a-test") && frame == 9 {
+                if cfg!(feature = "isp-3a-test") && frame + 1 == frames {
                     if let Err(error) = pause_or_stop() {
                         let _ = writeln!(
                             super::cpu::Console,
@@ -315,9 +321,11 @@ pub fn run() {
     }
     #[cfg(not(feature = "isp-test"))]
     preview(base);
-    super::put(b"@@PASS camera-raw-ten-frames\r\n");
+    if frames == 10 {
+        super::put(b"@@PASS camera-raw-ten-frames\r\n");
+    }
     #[cfg(feature = "isp-test")]
-    super::isp::run(base, (last_end - first_end) / (9 * 24));
+    super::isp::run(base, (last_end - first_end) / ((frames - 1) * 24));
 }
 
 /// Bounded stop/configure/start cycle. Discard two frames for sensor latch

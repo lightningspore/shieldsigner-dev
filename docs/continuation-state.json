@@ -2,8 +2,8 @@
   "date": "2027-01-01",
   "status": "full_size_pico_assembled_development_bringup",
   "objective": "Continue software and QR testing on the current ten-board batch. Track physical findings by board in variants/full-size-pico/ERRATA.md.",
-  "checkpointCommit": "c2b34059367d34acf4fcd77fa70c742591345780",
-  "validatedSourceCommit": "c2b34059367d34acf4fcd77fa70c742591345780",
+  "checkpointCommit": "2979ef0fea3b2efdae1206077a93f2e1ef44feeb",
+  "validatedSourceCommit": "2979ef0fea3b2efdae1206077a93f2e1ef44feeb",
   "boardSha256": "cffc937c4ef9a99235d404857bc63240f49aa6c78caabf841b0965e0e3b028ef",
   "currentExcursion": {
     "status": "ten_assembled_prototypes_received",
@@ -92,12 +92,17 @@
     "version": "0.8.8-dev+3e877100",
     "upstreamApplication": "3e87710066b7aa65ef4e46965605ede9e7202c00",
     "upstreamScreens": "33ddc0763c31b5ae0b6380147ba624a7fc0c9273",
-    "ramImageSha256": "5acc87f46b49240435f28b0a10c4250ab702f703b306e1b26b4a195b614593b2",
+    "ramImageSha256": "2cb1a26635c07baa3db477d4439fed17fd4df5f7c0668241de60ed045ec08596",
+    "rawFirmwareSha256": "1d813b103d17a76a2f3d0dcd52593ab2c332d8f06a5c3ed4da04a953a9a1b3f3",
     "persistentInstall": false,
     "smartCardInterfacesEnabled": false,
     "validation": "docs/UPSTREAM-PULLS.md",
     "bench": "baremetal/docs/proxmox-lab.md",
-    "cameraMeasurements": "baremetal/docs/app/camera-performance.md"
+    "cameraMeasurements": "baremetal/docs/app/camera-reader-and-isp.md",
+    "cameraBenchProtocol": "baremetal/docs/app/camera-performance.md",
+    "reader": "baremetal/qr/README.md",
+    "animatedScanEvidence": "baremetal/evidence/camera-reader-sweep.csv",
+    "densityEvidence": "baremetal/evidence/camera-density-sweep.csv"
   },
   "completed": [
     "Received ten full-size carriers with 46 factory placements per board. Retained the ordered fabrication files.",
@@ -107,10 +112,13 @@
     "Verified the development version label, Settings to Version to Settings navigation and startup on the earlier upstream integration build. All 174 bare-metal host tests passed.",
     "Recovered ISP color controls and added shutter, gain, 50/60 Hz timing, metering and low-light preview improvements on the reworked full Pico.",
     "Measured animated UR PSBT scans at 10, 15 and 20 requested symbols/s. Use 10 for variable light. See baremetal/evidence/camera-animated-sweep.csv for all 24 pre-fix trials.",
-    "Verified address, SeedQR, animated PSBT and recovery from an injected unrelated camera frame on the latest RAM build. All 183 bare-metal host tests passed."
+    "Moved camera QR preparation, tracking and retries into Rust. The adapter calls the original ZXing algorithms. Live Micro QR candidates need an independent matching reread.",
+    "Measured 168 ms median preview startup and 179 ms first verified address over 20 openings. Verified exposure grid rounding, faster ISP statistics copies, LCD conversion and 11 optional Bayer profiles. Default denoising is unchanged.",
+    "Verified all 24 standard animated application scans using a 30-byte fragment limit, plus recovery from an unrelated frame. Use 20 symbols/s in bright light or 10 in variable light on this rig. All 183 bare-metal tests passed.",
+    "For dense public UR fixtures on this stand start around 330–360 active panel pixels plus the border. Reducing the rendered size restored all nine checks at 10 symbols/s across three formerly failing conditions."
   ],
   "remaining": [
-    "Investigate unexpected QR results in deep shade and during symbol changes. Log the reader path and expected-set membership with public targets. Repeat with motion and different lights. The PSBT recovery check only handles unrelated types after assembly starts.",
+    "Compare dense UR scans across module sizes, distance and focus. Verify public digest membership, path, symbol format and rejected Micro candidates in motion. The earlier native Micro misread remains unexplained. The PSBT recovery check only handles unrelated types after assembly starts.",
     "Keep the working demo unit intact. Use an unmodified board for the PCB-003 switch continuity checks and record its ID.",
     "Check the removable Pico fit and J701 solder access before assembling another unit.",
     "Retest interrupted reads on hardware using the diagnostic setup. Physical SeedKeeper operations remain unverified.",

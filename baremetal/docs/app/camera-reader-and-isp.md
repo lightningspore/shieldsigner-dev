@@ -451,7 +451,7 @@ call. They include complete output records and weighted means.
 
 Use [camera_light.py](../../tools/camera_light.py) with `--count 110
 --meter`. Discard the first ten frames and take the median feedback time.
-The first two images used identical camera and display settings. The
+The two images used identical starting camera and display settings. The
 sensor exposure and symbol phase can vary across live sessions.
 
 | Fixture | Gray | Previous µs | Integer grid µs |
@@ -563,3 +563,91 @@ matched the original ARM reference in `camera:rust:statistics` (100),
 Browser tests included the packaged simulator, separate desktop and
 mobile sizes, public UR reassembly and camera-based seed generation.
 No firmware was written to persistent storage.
+
+### Denser animated symbols
+
+The [density trials](../../evidence/camera-density-sweep.csv) kept the
+same public transaction and offset. Generate each deck with
+`baremetal/tools/bench_fixtures.py ur-psbt` and `--fragment` set to
+80, 120 or 200. This is the maximum fragment size in bytes. The UR
+encoder chooses the actual length. Include all 12 extra fountain symbols.
+For the first pass run each deck at 10, 15 and 20 symbols/s at both
+levels, one scan per cell. Every scan started in the app with no reset
+record. Incomplete means no USB completion marker within 12 seconds.
+There are no inferred attempt counts or timing values for those trials.
+
+| Fragment limit | Grid including border | Pixels/module | Deck frames | Verified at 255 | Verified at 24 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 80 | 49 | 10 | 17 | 3/3 | 0/3 |
+| 120 | 57 | 9 | 15 | 0/3 | 0/3 |
+| 200 | 65 | 8 | 14 | 0/3 | 0/3 |
+
+At 255 the 80-byte limit completed in 997, 1879 and 1330 ms at the three
+rates respectively. One quick result is insufficient to recommend it
+over the 30-byte setting. The USB gate records the final application
+result. A timeout alone cannot distinguish zero optical matches from
+repeated fragments or a stall during assembly.
+
+On the second pass at gray 24 and 10 symbols/s, filling more of the screen
+with 12, 10 and 9 pixels/module respectively gave three more timeouts.
+On passes three through five we reduced the drawn size. All nine scans
+completed at 10 symbols/s. The code width below excludes the four-module
+quiet zone at each side. The light level and speed in each row also
+occurred in the first pass, where all three timed out.
+
+| Fragment limit | Gray | Pixels/module | Code width on panel | Median app ms | Range ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 80 | 24 | 8 | 328 | 1406 | 1395–1407 |
+| 120 | 255 | 7 | 343 | 884 | 883–896 |
+| 200 | 255 | 6 | 342 | 611 | 610–611 |
+
+Pass six kept these smaller sizes and tested the 120 and 200 limits
+at gray 24. Both completed at 10 symbols/s in 1118 and 1038 ms
+respectively. Across all 32 density trials, the initial sizes gave
+3/18, the larger sizes gave 0/3 and the smaller sizes gave 11/11.
+The smaller tests used only 10 symbols/s. Test the other rates
+before extending the recommendation to faster playback.
+
+The standard 30-byte fixture has a code width of 363 pixels. Start near
+330–360 pixels of active code on this particular monitor and mount, leave
+the quiet zone visible and adjust from there. A larger target can be
+harder to frame. The observed changes cannot isolate cropping, position,
+sampling phase, optical blur or exposure. The 200-byte result involved
+only two calls separated by 93 ms, so a rate from that run is a poor
+estimate of sustained performance.
+
+As an independent control, ZBar decoded all 162 distinct rendered
+test frames across these ten deck/size combinations in a host check
+at full contrast. Each deck reassembled to the original public CBOR
+bytes. On the Pico, bypass the camera and place each systematic source
+part of the dense fixtures at six pixels/module, centered in a white
+640×480 luma plane with the same border. All ten source symbols matched
+their SHA-256 checks through `qr.decode`. Passing those bytes to
+`DecodeQR.add_data` reassembled all three public transactions, checking
+input and output counts and the expected digest prefix. This isolates
+the generic decoder and parser from the live camera and tracking path.
+
+### Sustained check on the final RAM build
+
+At 20 requested symbols/s on the bright 30-byte fixture, 900 attempts
+took 30.144 seconds. There were 521 hits including repeats, 301 full
+LCD updates, 29.86 attempts/s and 9.99 paints/s. All 301 transfers
+completed with no busy, error or pending restore flag. The soak test
+omits transaction reconstruction. Use the separate ScanView results
+above for real application throughput.
+
+All 105 live Micro M3 observations returned the correct symbol and
+format. The normal scale-18 test recorded one unconfirmed candidate
+during a scan that subsequently succeeded. Neither the scale-12 nor
+the inverted scale-18 run recorded a rejection. A rejection alone
+does not establish that the candidate contained incorrect bytes.
+
+The final application checks reached address verification at 255 in
+493 ms and at 20 in 4105 ms. SeedQR reached finalization in 900 ms
+at 24 and 1324 ms at 16. UR at 20 and 5 symbols/s took 4816 ms at
+20.30 attempts/s. UR at 22 and 10 symbols/s took 2106 ms at 22.73
+attempts/s. These are individual scans on the same reworked board.
+
+After all density trials the meter gate passed again. The interactive
+ShieldSigner application restarted from RAM and stayed in the foreground
+for the seven-second check. The host touch menu resumed on tty8.

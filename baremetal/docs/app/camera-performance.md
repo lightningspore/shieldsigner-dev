@@ -225,7 +225,7 @@ cell. At high gain the new pass averages all four with integer rounding.
 The full-resolution ZXing retry and the original NV12 buffer are unchanged.
 The live Full Pico path selects the mean at a reported gain code of 2048
 (16×) or greater. Below this, the fast pass still takes the top-left sample.
-See [decoder and ARM check](../../qr/README.md#full-pico-camera-input).
+See [decoder and ARM check](../../qr/README.md#reader-boundaries).
 
 The table gives matched address frames out of 30 and second-half attempts/s.
 Each column is a separate pass. The first three are point sampling, a 2×2

@@ -665,3 +665,24 @@ The persistent preview, manual controls, color, flicker, meter and
 repeated-opening gates passed. The C++/MicroPython changes passed the
 rebuilt desktop and mobile simulator tests. Cross checks covered
 camera-test, isp-test, isp-3a-test, runtime-board and full-pico-autostart.
+
+### Application results with row transfers
+
+On the same image a bright address routed to address verification in
+647 ms. The SeedQR at 40 routed to seed finalization in 883 ms. The full
+animated app reconstructed the public PSBT on all five runs and reached
+seed selection. DMA completion and fixture identity were checked for
+each run.
+
+| Light | Symbols/s | App attempts/s | Total ms |
+| ---: | ---: | ---: | ---: |
+| 255 | 5 | 21.61 | 4179 |
+| 64 | 5 | 21.61 | 4202 |
+| 255 | 10 | 21.21 | 2072 |
+| 24 | 8 | 17.99 | 2521 |
+| 20 | 5 | 16.74 | 4242 |
+
+In the 192-frame address transition tests, 255 ↔ 40 gave 190 matches
+and 9 extreme samples, and 255 ↔ 16 gave 13 extreme samples. The bright
+plateau recovered to central mean 127 in both runs. These tests used
+the same hold rules and individual period checks described above.

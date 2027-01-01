@@ -48,6 +48,10 @@ class LightTest(unittest.TestCase):
         self.assertEqual(report['ready_us'], 91000)
         self.assertEqual(report['first_hit_ms'], 220)
         self.assertEqual(report['tail_fps'], 25)
+        self.assertEqual(report['tail_matches_per_s'], 25)
+        self.assertEqual(report['median_hit_decode_ms'], 18)
+        self.assertEqual(report['median_miss_decode_ms'], 18)
+        self.assertEqual(report['longest_miss_streak'], 1)
         self.assertEqual(report['hits'], 3)
         self.assertEqual(report['unique_symbols'], 2)
         self.assertEqual(report['meters'], [])
@@ -60,6 +64,9 @@ class LightTest(unittest.TestCase):
             summarize(detailed.replace(meter_lines[3], meter_lines[0]))
         blank = serial.replace('128 1', '128 0').replace('128 2', '128 0')
         self.assertIsNone(summarize(blank)['first_hit_ms'])
+        self.assertIsNone(summarize(blank)['median_hit_decode_ms'])
+        self.assertEqual(summarize(blank)['tail_matches_per_s'], 0)
+        self.assertEqual(summarize(blank)['longest_miss_streak'], 4)
         for bad in (
             serial + '\n' + serial,
             serial[:-1],
@@ -69,3 +76,16 @@ class LightTest(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 summarize(bad)
+
+    def test_tail_intervals_and_miss_runs(self):
+        lines = ['@@LIGHT_START 100 200']
+        for i, hit in enumerate([1, 0, 0, 0, 1, 1, 0, 1], 1):
+            lines.append(f'@@LIGHT_ROW {i * 100} 10 {i * 2} 122 128 {hit} 20 90 154')
+        lines.extend(['@@LIGHT_END 8', '@@CONSOLE_DONE ' + 'a' * 24])
+        report = summarize('\n'.join(lines))
+        self.assertEqual(report['longest_miss_streak'], 3)
+        self.assertEqual(report['tail_fps'], 10)
+        self.assertEqual(report['tail_matches_per_s'], 6.67)
+        self.assertEqual(report['unique_symbols'], 1)
+        self.assertEqual(report['median_hit_decode_ms'], 11)
+        self.assertEqual(report['median_miss_decode_ms'], 7)

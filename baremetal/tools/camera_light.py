@@ -6,7 +6,9 @@ import hashlib
 import json
 import re
 import sys
+from itertools import groupby
 from pathlib import Path
+from statistics import median
 
 
 COLOR_KEYS = ('brightness', 'contrast', 'saturation', 'hue')
@@ -78,7 +80,15 @@ def summarize(serial):
         raise ValueError('Invalid or incomplete light probe')
     first, ready = map(int, starts[0])
     hits = [row for row in rows if row[5]]
+    misses = [row for row in rows if not row[5]]
+    streaks = (
+        sum(1 for _ in group) for missed, group in groupby(rows, lambda r: not r[5]) if missed
+    )
     tail = rows[len(rows) // 2 :]
+    # Timestamps are decode completions. The first tail row starts the
+    # observation interval, so only subsequent results count toward rates.
+    span_ms = tail[-1][0] - tail[0][0]
+    tail_hits = sum(bool(row[5]) for row in tail[1:])
     return dict(
         first_isp_us=first,
         ready_us=ready,
@@ -86,7 +96,11 @@ def summarize(serial):
         hits=len(hits),
         first_hit_ms=hits[0][0] if hits else None,
         unique_symbols=len({r[5] for r in hits}),
-        tail_fps=round((len(tail) - 1) * 1000 / (tail[-1][0] - tail[0][0]), 2),
+        longest_miss_streak=max(streaks, default=0),
+        median_hit_decode_ms=median(row[2] for row in hits) if hits else None,
+        median_miss_decode_ms=median(row[2] for row in misses) if misses else None,
+        tail_fps=round((len(tail) - 1) * 1000 / span_ms, 2),
+        tail_matches_per_s=round(tail_hits * 1000 / span_ms, 2),
         rows=rows,
         meters=meters,
     )

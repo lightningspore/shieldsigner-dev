@@ -45,6 +45,14 @@ start. First hit includes opening preview. Tail FPS uses the last half of the
 samples, including sampling overhead. Hits include duplicates. Panel values are
 digital gray codes. Room light, panel response and focus affect the results.
 
+For a decoding run, compare `tail_fps` with `tail_matches_per_s`. The
+first completion in the tail starts the clock. Subsequence rates count
+attempts or verified matches after that completion, through the final
+row. `unique_symbols` covers the entire run. `longest_miss_streak` helps
+spot lost tracking. `median_hit_decode_ms` and `median_miss_decode_ms`
+are computed separately across all samples, or null for an empty group.
+Only fetch timing is meaningful when decoding is disabled.
+
 ## 2027-01-01 reference run
 
 Full Pico autostart RAM image SHA-256
@@ -514,6 +522,12 @@ startup changes (`018b1667dbfb70dde93827a2788367a2833c5c2402bb185c92cf0aea67580c
 two 100-frame runs matched 69 and 84, at 19.77 and 20.88 tail attempts/s.
 The fixed 1224/4100 case matched 87/100 versus the earlier 33/72 at
 similar attempt rates. Fresh captures are independent observations.
+
+The fixed-exposure comparison illustrates why both rates matter. At
+20.87 and 20.86 attempts/s the old and new readers delivered 10.14 and
+17.45 verified matches/s respectively. Their longest miss streaks were
+three and one. For automatic exposure at 24, the two smaller-window runs
+delivered 14.52 and 17.47 matches/s. Duplicates count toward these figures.
 
 Moving a gray 24 UR target between horizontal offsets −200 and −56 every
 1.5 s gave 88/125 verified reads. A scale 7 bright UR alternating between

@@ -41,10 +41,32 @@ retains pixels or payloads between calls.
 The board and browser use the same reader. The [luma routines](../src/qr/luma.rs)
 use 32-byte ARM bursts for aligned camera rows, with a portable fallback.
 The 320×240 fast path uses the even column of each even row. At 16×
-gain, the live path starts averaging each 2×2 cell. At 48× a reduced miss
-can try two local thresholds. Both must return identical standard QR bytes.
-The full-resolution fallback and LCD retain the original 640×480 luma.
-An inverted tracked window is corrected only in private scratch memory.
+gain, the live path starts averaging each 2×2 cell. After a hit it
+reduces only the region around the four corners, with at least a
+24-pixel margin in the reduced plane unless clipped to an edge.
+Two consecutive misses return the next scan to the whole frame.
+The same retry limit applies to native and filtered hits. Coordinates
+from one resolution never index the other. The full-resolution
+fallback and LCD retain the original 640×480 luma. An inverted native
+window is corrected only in private scratch memory.
+
+At 24× gain and above a reduced miss can try two locally thresholded
+images. Both must return identical standard QR bytes on the same frame.
+The first pair uses smoothed 15×15 and 17×17 windows, or the previously
+tested unsmoothed 19×19 and 21×21 pair from 48×. A full search still
+tries native resolution if either pass fails. After an exhaustive
+miss, four cheaper attempts alternate the smoothed wide pair, ordinary
+reduction, smoothed fine pair and ordinary reduction. The next attempt
+includes a full fallback again. Dropping below 24× during that search,
+skipping a frame, or restarting preview clears the search state.
+See the [measurements](../docs/app/camera-reader-and-isp.md) for
+thresholds, optical tests and limitations.
+
+The full QR family remains available. A live Micro QR or rectangular
+Micro QR candidate also has to decode with a global histogram on the
+same image, with identical format and bytes. This reduces exposure to
+spurious small symbols during transitions. It can reject a valid small
+symbol under uneven lighting. Generic `qr.decode` is unchanged.
 An application session has one foreground caller. Stopping preview drops
 the retained geometry, budget and diagnostic counters.
 
@@ -62,6 +84,7 @@ includes these fields in `@@LIGHT_READER` rows when supported.
 | readers | Attempted paths as bits 0–3 in the same order |
 | calls | Number of ZXing calls, including misses and confirmation |
 | format | 0 miss, 1 standard QR, 2 Micro QR, 3 rectangular Micro QR |
+| rejected | Micro or rectangular Micro candidates without an exact global-histogram match |
 | inverted | Nonzero if the tracked crop or the decoder inverted the image |
 | reader_us | Total time across the C++ calls |
 | total_us | Rust scan time including scratch allocation, preparation, reads and clearing |

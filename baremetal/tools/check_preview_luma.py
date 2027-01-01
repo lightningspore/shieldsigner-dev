@@ -15,6 +15,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R0,
     UC_ARM_REG_R1,
     UC_ARM_REG_R2,
+    UC_ARM_REG_R3,
     UC_ARM_REG_SP,
 )
 
@@ -34,15 +35,27 @@ mod luma;
 fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
 
 #[no_mangle]
-pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize) -> u32 {
-    if op == 2 || op == 5 {
-        luma::threshold(from_raw_parts(src, luma::HALF),
-            from_raw_parts_mut(dst, luma::HALF + 640), op == 5);
+pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize, area: *const u8) -> u32 {
+    if (8..=14).contains(&op) {
+        let win = area.cast::<luma::Window>().read();
+        let Some(n) = win.reduced_len() else { return 0 };
+        let input = from_raw_parts(src, n);
+        if op == 8 {
+            luma::smooth(input, from_raw_parts_mut(dst, n), win.width as usize);
+        } else {
+            let (r, bias) = [(9,0), (10,1), (7,-1), (8,0), (9,-1), (10,0)][op-9];
+            luma::threshold(input, from_raw_parts_mut(dst, n + 640), win.width as usize, r, bias);
+        }
     } else if op <= 1 || op == 3 || op == 4 {
         let rows = op >= 3;
         let n = luma::HALF + if rows { luma::ROWS } else { 0 };
         luma::reduce(from_raw_parts(src, luma::FULL), from_raw_parts_mut(dst, n),
-            op == 1 || op == 4, rows);
+            op == 1 || op == 4, rows, luma::REDUCED_FRAME);
+    } else if op == 6 || op == 7 {
+        let win = area.cast::<luma::Window>().read();
+        let Some(n) = win.reduced_len() else { return 0 };
+        luma::reduce(from_raw_parts(src, luma::FULL),
+            from_raw_parts_mut(dst, n + luma::ROWS), op == 7, true, win);
     } else {
         return luma::crop(from_raw_parts(src, luma::FULL), from_raw_parts_mut(dst, luma::FULL),
             (op as *const luma::Window).read()) as u32;
@@ -91,10 +104,21 @@ def expected(data, bin2):
     )
 
 
-def local_reference(image, confirm):
+def smooth_reference(image, w):
+    h = len(image) // w
+    result = bytearray(image)
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            i = y * w + x
+            cross = image[i - w] + image[i + w] + image[i - 1] + image[i + 1]
+            corners = sum(image[i + j] for j in (-w - 1, -w + 1, w - 1, w + 1))
+            result[i] = (4 * image[i] + 2 * cross + corners + 8) // 16
+    return bytes(result)
+
+
+def local_reference(image, w, radius, bias):
     # Independent integral image with a zero boundary for clipped windows.
-    w, h = 320, 240
-    radius = 10 if confirm else 9
+    h = len(image) // w
     totals = [[0] * (w + 1)]
     for y in range(h):
         row, running = [0], 0
@@ -110,7 +134,7 @@ def local_reference(image, confirm):
             total = totals[bottom][right] - totals[bottom][left]
             total -= totals[top][right] - totals[top][left]
             i = y * w + x
-            out[i] = 0 if (image[i] + confirm) * (bottom - top) * (right - left) < total else 255
+            out[i] = 0 if (image[i] + bias) * (bottom - top) * (right - left) < total else 255
     return out
 
 
@@ -135,6 +159,7 @@ def main():
             (UC_ARM_REG_R0, source),
             (UC_ARM_REG_R1, dest),
             (UC_ARM_REG_R2, operation),
+            (UC_ARM_REG_R3, STACK),
             (UC_ARM_REG_LR, END),
             (UC_ARM_REG_SP, STACK + 0x10000),
         ):
@@ -205,18 +230,59 @@ def main():
         raise AssertionError('Unaligned crop accepted')
     print('PASS', 2 * len(windows), 'ARM crops,', len(invalid) + 2, 'rejected inputs')
 
+    # Reducing a tracked region must give the same result as cropping a
+    # scalar reduction of the complete frame, including at the far edge.
+    tracked = [(0, 0, 40, 40), (280, 200, 40, 40), (8, 29, 192, 171), (0, 1, 320, 238)]
+    for bin2 in (False, True):
+        reduced = expected(image, bin2)
+        for x, y, w, h in tracked:
+            result = b''.join(reduced[j * 320 + x : j * 320 + x + w] for j in range(y, y + h))
+            arm.mem_write(STACK, struct.pack('<5I', x, y, w, h, 0))
+            for offset in (0, 1):
+                arm.mem_write(SRC + offset, image)
+                arm.mem_write(DST, guard + bytes(w * h + 1280) + guard)
+                if (
+                    execute(SRC + offset, DST + 16, 6 + int(bin2)) != 1
+                    or arm.mem_read(DST, w * h + 16) != guard + result
+                    or arm.mem_read(DST + w * h + 1296, 16) != guard
+                ):
+                    raise AssertionError(('reduced window', offset, x, y, w, h, bin2))
+    arm.mem_write(DST, untouched)
+    for rect in [*invalid, (288, 0, 40, 40), (0, 201, 40, 40)]:
+        arm.mem_write(STACK, struct.pack('<5I', *rect, 0))
+        if execute(SRC, DST + 16, 7) or arm.mem_read(DST, len(untouched)) != untouched:
+            raise AssertionError(('invalid reduced window', rect))
+    print('PASS', 4 * len(tracked), 'ARM tracked reductions and scratch guards')
+
     plane = 320 * 240
-    for image in [bytes(plane), b'\xff' * plane, bytes(range(256)) * 300, rng.randbytes(plane)]:
+    pixels = 0
+    for w, image in [
+        (320, bytes(plane)),
+        (320, b'\xff' * plane),
+        (320, bytes(range(256)) * 300),
+        (320, rng.randbytes(plane)),
+        (40, rng.randbytes(40 * 40)),
+        (136, rng.randbytes(136 * 151)),
+    ]:
+        n = len(image)
+        arm.mem_write(STACK, struct.pack('<5I', 0, 0, w, n // w, 0))
         arm.mem_write(SRC, image)
-        for op in (2, 5):
-            arm.mem_write(DST, guard + b'\x55' * (plane + 640) + guard)
+        arm.mem_write(DST, guard + bytes(n) + guard)
+        smooth = smooth_reference(image, w)
+        if execute(SRC, DST + 16, 8) != 1 or arm.mem_read(DST, n + 32) != guard + smooth + guard:
+            raise AssertionError(('smoothing', w, n))
+        for op, (r, bias) in enumerate([(9, 0), (10, 1), (7, -1), (8, 0), (9, -1), (10, 0)], 9):
+            source = image if op <= 10 else smooth
+            arm.mem_write(SRC, source)
+            arm.mem_write(DST, guard + b'\x55' * (n + 640) + guard)
             if (
                 execute(SRC, DST + 16, op) != 1
-                or arm.mem_read(DST, plane + 16) != guard + local_reference(image, op == 5)
-                or arm.mem_read(DST + 16 + plane + 640, 16) != guard
+                or arm.mem_read(DST, n + 16) != guard + local_reference(source, w, r, bias)
+                or arm.mem_read(DST + 16 + n + 640, 16) != guard
             ):
-                raise AssertionError('Local threshold mismatch')
-    print('PASS', 8 * plane, 'locally thresholded pixels and scratch guards')
+                raise AssertionError(('local threshold', w, n, op))
+            pixels += n
+    print('PASS', pixels, 'locally thresholded pixels, smoothing and scratch guards')
 
 
 if __name__ == '__main__':

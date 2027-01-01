@@ -5,10 +5,31 @@ extern crate alloc;
 
 mod luma;
 use self::alloc::vec::Vec;
-use luma::{Window, FULL, HALF, HEIGHT, ROWS, WIDTH};
+use luma::{Window, FULL, HALF, HEIGHT, REDUCED_FRAME, ROWS, WIDTH};
 
 const LIMIT: usize = 8192;
+const _: () = assert!(3 * HALF + WIDTH + LIMIT <= FULL);
 const FAST_RETRIES: u8 = 2;
+const SEARCH_RETRIES: u8 = 4;
+const LOW_LIGHT: u32 = 24 * 128;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pair {
+    Fine,
+    Wide,
+    Original,
+}
+
+impl Pair {
+    // Radii and signed biases. Both observations must agree on one frame.
+    fn thresholds(self) -> [(usize, i8); 2] {
+        match self {
+            Self::Fine => [(7, -1), (8, 0)],
+            Self::Wide => [(9, -1), (10, 0)],
+            Self::Original => [(9, 0), (10, 1)],
+        }
+    }
+}
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -16,6 +37,7 @@ enum Mode {
     Full = 0,
     Fast = 1,
     Binary = 2,
+    Global = 3,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -29,7 +51,7 @@ struct Detection {
 const _: () = assert!(core::mem::size_of::<Detection>() == 40);
 
 impl Detection {
-    fn window(self, area: Window) -> Window {
+    fn window(self, area: Window, reduced: bool) -> Window {
         // ZXing returns corners relative to the supplied crop. Keep all
         // four inside the sensor plane and align the next DMA reads.
         let (mut left, mut top, mut right, mut bottom) = (WIDTH as u32, HEIGHT as u32, 0, 0);
@@ -42,13 +64,18 @@ impl Detection {
             bottom = bottom.max(y);
         }
         let margin = 24.max((right - left).max(bottom - top) / 10);
+        let (w, h) = if reduced {
+            (REDUCED_FRAME.width, REDUCED_FRAME.height)
+        } else {
+            (WIDTH as u32, HEIGHT as u32)
+        };
         let x = left.saturating_sub(margin) & !7;
         let y = top.saturating_sub(margin);
         Window {
             x,
             y,
-            width: ((right + margin + 7).min(WIDTH as u32) & !7) - x,
-            height: (bottom + margin).min(HEIGHT as u32) - y,
+            width: ((right + margin + 7).min(w) & !7) - x,
+            height: (bottom + margin).min(h) - y,
             inverted: area.inverted,
         }
     }
@@ -107,14 +134,17 @@ fn zxing(image: &[u8], width: usize, mode: Mode, out: &mut [u8]) -> Result {
 // share one allocation. Destroy it on every return, including a reader error.
 struct Scratch(Vec<u64>);
 impl Scratch {
-    fn new() -> core::result::Result<Self, i32> {
+    fn new(capacity: usize) -> core::result::Result<Self, i32> {
         let mut words = Vec::new();
-        words.try_reserve_exact(FULL / 8).map_err(|_| -1)?;
+        words
+            .try_reserve_exact(capacity.div_ceil(8))
+            .map_err(|_| -1)?;
         Ok(Self(words))
     }
     fn bytes(&mut self, size: usize) -> &mut [u8] {
         assert!(size <= FULL);
         let words = size.div_ceil(8);
+        assert!(words <= self.0.capacity());
         if words > self.0.len() {
             self.0.resize(words, 0);
         }
@@ -136,18 +166,32 @@ struct State {
     previous: u32,
     budget: u8,
     searching: bool,
-    local: bool,
+    local: Option<Pair>,
     window: Window,
+    reduced: Window,
 }
 impl State {
     fn begin(&mut self, frame: u32, gain: u32) {
         if frame <= 1
             || frame != self.previous.wrapping_add(1)
-            || (self.searching && gain < 64 * 128)
+            || (self.searching && gain < LOW_LIGHT)
         {
             *self = Self::default();
         }
     }
+    fn quick_pair(&self) -> Option<Pair> {
+        // After an exhaustive miss, alternate transformed and ordinary
+        // reduced attempts. A hit selects its method for the next frames.
+        if !self.searching {
+            return self.local;
+        }
+        match self.budget {
+            4 => Some(Pair::Wide),
+            2 => Some(Pair::Fine),
+            _ => None,
+        }
+    }
+
     fn finish(&mut self, frame: u32, gain: u32, result: &Result) {
         self.previous = frame;
         if frame == 0 || result.is_err() {
@@ -160,8 +204,8 @@ impl State {
             if self.budget == 0 {
                 *self = Self::default();
             }
-        } else if gain >= 64 * 128 {
-            self.budget = FAST_RETRIES;
+        } else if gain >= LOW_LIGHT {
+            self.budget = SEARCH_RETRIES;
             self.searching = true;
         }
     }
@@ -177,6 +221,7 @@ struct Stats {
     inverted: u32,
     read_ticks: u32,
     total_ticks: u32,
+    rejected: u32,
 }
 #[inline]
 fn ticks() -> u32 {
@@ -229,14 +274,35 @@ impl Stats {
             let start = ticks();
             let result = reader(src, w, mode, dest);
             self.read_ticks += ticks().wrapping_sub(start);
-            result
+            // A moving standard UR target once produced a spurious Micro
+            // QR in a native search. For live Micro/rMQR only, require the
+            // same symbology and exact bytes with a different binarizer.
+            // Generic callers retain the full upstream format support.
+            let Some(hit) = result? else { return Ok(None) };
+            if live && matches!(hit.detection.format, 2 | 3) {
+                let mut check = Scratch::new(LIMIT)?;
+                let other = check.bytes(LIMIT);
+                self.calls += 1;
+                let start = ticks();
+                let second = reader(src, w, Mode::Global, other);
+                self.read_ticks += ticks().wrapping_sub(start);
+                if !second?.is_some_and(|h| {
+                    h.detection.format == hit.detection.format
+                        && h.len == hit.len
+                        && other[..h.len] == dest[..hit.len]
+                }) {
+                    self.rejected += 1;
+                    return Ok(None);
+                }
+            }
+            Ok(Some(hit))
         };
         if image.len() != FULL || width != WIDTH {
             return read(NATIVE, image, width, Mode::Full, out);
         }
 
         let quick = live && state.budget > 0;
-        let mut scratch = Scratch::new()?;
+        let mut scratch = Scratch::new(FULL)?;
         let window = state.window;
         if quick && window.width != 0 {
             let size = window.width as usize * window.height as usize;
@@ -244,17 +310,35 @@ impl Stats {
             if luma::crop(image, data, window) {
                 let hit = read(TRACKED, data, window.width as usize, Mode::Fast, out)?;
                 if let Some(h) = hit {
-                    state.window = h.detection.window(window);
+                    state.window = h.detection.window(window, false);
                     self.inverted = window.inverted;
                 }
                 return Ok(hit);
             }
         }
-        let data = scratch.bytes(HALF + if live { ROWS } else { 0 });
-        luma::reduce(image, data, live && gain >= 16 * 128, live);
-        let noisy = live && gain >= 48 * 128;
-        if !(quick && noisy && state.local) {
-            let hit = read(REDUCED, &data[..HALF], WIDTH / 2, Mode::Fast, out)?;
+        let area = if quick && state.reduced.reduced_len().is_some() {
+            state.reduced
+        } else {
+            REDUCED_FRAME
+        };
+        let size = area.reduced_len().unwrap();
+        let data = scratch.bytes(size + if live { ROWS } else { 0 });
+        luma::reduce(image, data, live && gain >= 16 * 128, live, area);
+        let noisy = live && gain >= LOW_LIGHT;
+        let retry = if quick && noisy {
+            state.quick_pair()
+        } else {
+            None
+        };
+        let w = area.width as usize;
+        if retry.is_none() {
+            let hit = read(REDUCED, &data[..size], w, Mode::Fast, out)?;
+            if live {
+                if let Some(h) = hit {
+                    state.reduced = h.detection.window(area, true);
+                    state.local = None;
+                }
+            }
             if hit.is_some() || quick {
                 return Ok(hit);
             }
@@ -263,15 +347,31 @@ impl Stats {
         if noisy {
             // Never accept a lone result from the high-gain transform.
             // Keep the source and both reads separate until they agree.
-            let data = scratch.bytes(2 * HALF + WIDTH + LIMIT);
-            let (input, rest) = data.split_at_mut(HALF);
-            let (binary, second) = rest.split_at_mut(HALF + WIDTH);
-            luma::threshold(input, binary, false);
-            if let Some(a) = read(LOCAL, &binary[..HALF], WIDTH / 2, Mode::Binary, out)? {
-                luma::threshold(input, binary, true);
-                if let Some(b) = read(LOCAL, &binary[..HALF], WIDTH / 2, Mode::Binary, second)? {
+            let pair = retry.unwrap_or(if gain >= 48 * 128 {
+                Pair::Original
+            } else {
+                Pair::Fine
+            });
+            let [(r1, b1), (r2, b2)] = pair.thresholds();
+            let blur = pair != Pair::Original;
+            let extra = if blur { size } else { 0 };
+            let data = scratch.bytes(2 * size + extra + WIDTH + LIMIT);
+            let (input, rest) = data.split_at_mut(size);
+            let (smoothed, rest) = rest.split_at_mut(extra);
+            let input: &[u8] = if blur {
+                luma::smooth(input, smoothed, w);
+                smoothed
+            } else {
+                input
+            };
+            let (binary, second) = rest.split_at_mut(size + WIDTH);
+            luma::threshold(input, binary, w, r1, b1);
+            if let Some(a) = read(LOCAL, &binary[..size], w, Mode::Binary, out)? {
+                luma::threshold(input, binary, w, r2, b2);
+                if let Some(b) = read(LOCAL, &binary[..size], w, Mode::Binary, second)? {
                     if a.len == b.len && out[..a.len] == second[..b.len] {
-                        state.local = true;
+                        state.local = Some(pair);
+                        state.reduced = a.detection.window(area, true);
                         return Ok(Some(a));
                     }
                 }
@@ -293,10 +393,13 @@ impl Stats {
         let hit = read(NATIVE, data, WIDTH, Mode::Full, out)?;
         if live {
             if let Some(h) = hit {
-                state.window = h.detection.window(Window {
-                    inverted: h.detection.inverted,
-                    ..all
-                });
+                state.window = h.detection.window(
+                    Window {
+                        inverted: h.detection.inverted,
+                        ..all
+                    },
+                    false,
+                );
             }
         }
         Ok(hit)
@@ -334,6 +437,7 @@ mod api {
             5 => m.inverted as i32,
             6 => (m.read_ticks / 24) as i32,
             7 => (m.total_ticks / 24) as i32,
+            8 => m.rejected as i32,
             _ => -1,
         }
     }

@@ -99,6 +99,9 @@ class LightTest(unittest.TestCase):
             report['reader_paths'], dict(miss=1, reduced=0, tracked=1, local=1, native=1)
         )
         self.assertEqual(report['median_reader_us'], 3600)
+        self.assertIsNone(report['rejected_micro_candidates'])
+        wide = log.replace('1 0 9 2', '1 0 13 6')
+        self.assertEqual(summarize('@@LIGHT_REJECTED 2\n' + wide)['rejected_micro_candidates'], 2)
         self.assertEqual(report['median_overhead_us'], 1135)
         for bad in (
             log.replace(readers[0], ''),
@@ -107,6 +110,9 @@ class LightTest(unittest.TestCase):
             log.replace('3 4 9 2', '2 4 9 2'),
             log.replace('1 0 9 2', '1 1 9 2'),
             log.replace('2 3 5 3', '2 3 5 1'),
+            log.replace('2 3 5 3', '2 3 5 5'),
+            '@@LIGHT_REJECTED 7\n' + log,
+            '@@LIGHT_REJECTED 1\n@@LIGHT_REJECTED 2\n' + log,
         ):
             with self.assertRaises(ValueError):
                 summarize(bad)

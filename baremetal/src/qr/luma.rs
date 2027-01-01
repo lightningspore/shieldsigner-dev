@@ -16,6 +16,37 @@ pub(super) struct Window {
     pub inverted: u32,
 }
 
+pub(super) const REDUCED_FRAME: Window = Window {
+    x: 0,
+    y: 0,
+    width: WIDTH as u32 / 2,
+    height: HEIGHT as u32 / 2,
+    inverted: 0,
+};
+
+impl Window {
+    // Coordinates are in the output plane. Align source rows for 64-bit
+    // loads and keep the reducer's output a whole number of four-pixel groups.
+    pub(super) fn reduced_len(self) -> Option<usize> {
+        let Window {
+            x,
+            y,
+            width,
+            height,
+            inverted,
+        } = self;
+        (x < REDUCED_FRAME.width
+            && y < REDUCED_FRAME.height
+            && width >= 40
+            && height >= 40
+            && width <= REDUCED_FRAME.width - x
+            && height <= REDUCED_FRAME.height - y
+            && (x | width) & 7 == 0
+            && inverted == 0)
+            .then(|| (width * height) as usize)
+    }
+}
+
 // Both buffers are normal memory. ISP DMA has completed, and the camera
 // cannot overwrite this plane until the next preview request. One burst
 // replaces eight independent uncached reads. Keep the tail in Rust.
@@ -106,18 +137,30 @@ fn reduce_four(top: u64, bottom: Option<u64>) -> u32 {
     (pairs | (pairs >> 16)) as u32
 }
 
-pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool) {
+pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool, area: Window) {
     assert_eq!(image.len(), FULL);
-    let (plane, scratch) = dst.split_at_mut(HALF);
-    let size = if bin { ROWS } else { WIDTH };
+    let (plane, scratch) = dst.split_at_mut(area.reduced_len().unwrap());
+    let x = area.x as usize * 2;
+    let w = area.width as usize;
     let buffered = buffered && (image.as_ptr() as usize | scratch.as_ptr() as usize) & 7 == 0;
-    for (source, out) in image
+    for (source, out) in image[area.y as usize * ROWS..]
         .chunks_exact(ROWS)
-        .zip(plane.chunks_exact_mut(WIDTH / 2))
+        .zip(plane.chunks_exact_mut(w))
     {
+        let source = &source[x..];
         let row = if buffered {
-            copy_row(&source[..size], &mut scratch[..size]);
-            &scratch[..size]
+            if bin && w == WIDTH / 2 {
+                copy_row(source, &mut scratch[..ROWS]);
+            } else {
+                copy_row(&source[..2 * w], &mut scratch[..2 * w]);
+                if bin {
+                    copy_row(
+                        &source[WIDTH..WIDTH + 2 * w],
+                        &mut scratch[WIDTH..WIDTH + 2 * w],
+                    );
+                }
+            }
+            &scratch[..]
         } else {
             source
         };
@@ -140,7 +183,8 @@ pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool) {
             continue;
         }
         for (x, dest) in out.chunks_exact_mut(4).enumerate() {
-            // x < 80. Row has 640 bytes, or 1280 when binning two rows.
+            // x indexes a complete group of 8 source bytes inside the
+            // checked column interval. The second row keeps a 640-byte stride.
             let words = row.as_ptr().cast::<u64>();
             let top = unsafe { words.add(x).read() }.to_le();
             let bottom = bin.then(|| unsafe { words.add(x + WIDTH / 8).read() }.to_le());
@@ -149,54 +193,69 @@ pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool) {
     }
 }
 
+// Separable [1, 2, 1] in both directions, rounded once. Use the binned
+// source at the one-pixel border. The largest weighted sum is 4080.
+pub(super) fn smooth(input: &[u8], out: &mut [u8], w: usize) {
+    assert!(w >= 40 && input.len().is_multiple_of(w));
+    out.copy_from_slice(input);
+    for y in 1..input.len() / w - 1 {
+        let line = &input[(y - 1) * w..][..3 * w];
+        let dst = &mut out[y * w..][..w];
+        for x in 1..w - 1 {
+            let sum =
+                |j: usize| u16::from(line[j - 1]) + 2 * u16::from(line[j]) + u16::from(line[j + 1]);
+            dst[x] = ((sum(x) + 2 * sum(x + w) + sum(x + 2 * w) + 8) >> 4) as u8;
+        }
+    }
+}
+
 // Compare a pixel to the mean of a clipped local square. A 21-row
 // column holds at most 5355. Keep the output and columns in wiped scratch.
-pub(super) fn threshold(input: &[u8], dst: &mut [u8], confirm: bool) {
-    const W: usize = WIDTH / 2;
-    const H: usize = HEIGHT / 2;
-    let r = if confirm { 10 } else { 9 };
-    let bias = u32::from(confirm);
-    assert_eq!(input.len(), HALF);
-    let (out, tmp) = dst.split_at_mut(HALF);
-    assert!(tmp.len() >= W * 2 && tmp.as_ptr().cast::<u16>().is_aligned());
-    // Both slices are disjoint, the 320 u16 words are initialized and
+pub(super) fn threshold(input: &[u8], dst: &mut [u8], w: usize, r: usize, bias: i8) {
+    assert!((40..=WIDTH / 2).contains(&w) && input.len().is_multiple_of(w));
+    let h = input.len() / w;
+    assert!((40..=HEIGHT / 2).contains(&h) && (1..=10).contains(&r));
+    let (out, tmp) = dst.split_at_mut(input.len());
+    assert!(tmp.len() >= w * 2 && tmp.as_ptr().cast::<u16>().is_aligned());
+    // Both slices are disjoint, the w u16 words are initialized and
     // aligned, and their temporary borrow ends before the next decode.
-    let columns = unsafe { core::slice::from_raw_parts_mut(tmp.as_mut_ptr().cast::<u16>(), W) };
+    let columns = unsafe { core::slice::from_raw_parts_mut(tmp.as_mut_ptr().cast::<u16>(), w) };
     columns.fill(0);
     let add = |columns: &mut [u16], line: usize| {
-        for (col, &value) in columns.iter_mut().zip(&input[line * W..][..W]) {
+        for (col, &value) in columns.iter_mut().zip(&input[line * w..][..w]) {
             *col += value as u16;
         }
     };
     for line in 0..r {
         add(columns, line);
     }
-    for y in 0..H {
-        if y + r < H {
+    for y in 0..h {
+        if y + r < h {
             add(columns, y + r);
         }
         if y > r {
-            for (col, &value) in columns.iter_mut().zip(&input[(y - r - 1) * W..][..W]) {
+            for (col, &value) in columns.iter_mut().zip(&input[(y - r - 1) * w..][..w]) {
                 *col -= value as u16;
             }
         }
-        let height = ((y + r + 1).min(H) - y.saturating_sub(r)) as u32;
-        let src = &input[y * W..][..W];
-        let dst = &mut out[y * W..][..W];
+        let height = ((y + r + 1).min(h) - y.saturating_sub(r)) as u32;
+        let src = &input[y * w..][..w];
+        let dst = &mut out[y * w..][..w];
         let mut sum: u32 = columns[..r].iter().map(|&v| v as u32).sum();
-        for x in 0..W {
-            if x + r < W {
+        for x in 0..w {
+            if x + r < w {
                 sum += columns[x + r] as u32;
             }
             if x > r {
                 sum -= columns[x - r - 1] as u32;
             }
-            let width = ((x + r + 1).min(W) - x.saturating_sub(r)) as u32;
-            dst[x] = if (src[x] as u32 + bias) * height * width < sum {
-                0
-            } else {
-                255
-            };
+            let width = ((x + r + 1).min(w) - x.saturating_sub(r)) as u32;
+            dst[x] =
+                if (i32::from(src[x]) + i32::from(bias)) * ((height * width) as i32) < sum as i32 {
+                    0
+                } else {
+                    255
+                };
         }
     }
 }

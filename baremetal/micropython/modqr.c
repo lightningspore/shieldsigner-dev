@@ -13,6 +13,7 @@ static mp_obj_t qr_scan_stats(void) {
     static const qstr keys[] = {
         MP_QSTR_frame, MP_QSTR_path, MP_QSTR_readers, MP_QSTR_calls,
         MP_QSTR_format, MP_QSTR_inverted, MP_QSTR_reader_us, MP_QSTR_total_us,
+        MP_QSTR_rejected,
     };
     if (bm_qr_stat(0) < 0) return mp_const_none;
     mp_obj_t result = mp_obj_new_dict(MP_ARRAY_SIZE(keys));

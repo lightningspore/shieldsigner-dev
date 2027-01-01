@@ -168,3 +168,131 @@ gave median first ISP 163215.5 µs, ready 177618.5 µs, first verified
 address 188 ms and second fetch 297 ms. It saved another 2933 µs of
 ready time against the bus change alone. All 20 first reads, heap
 checks and both still captures passed.
+
+## Tracking the reduced plane and recovering dim targets
+
+The first tracking-only experiment `c9a2be93` cropped the reduced plane
+around the preceding QR corners. In a bright 10-symbol/s UR run, both
+versions read 108/108. Median decoder time on matches fell from 7598 to
+6562 µs. The bright address stayed at 64/64 and fell from 7619 to
+6631 µs. The SeedQR at 24 gave 61/64 then 60/64, with preparation and
+clearing down from 3301 to 2035 µs. In a 1.1 s alternating offset test
+(−200 and −56), the address gave 94 then 93 matches of 144, and animated
+UR at 24 gave 63 then 64. This excludes app rendering.
+
+Tracking alone still stalled at 24 and 15 symbols/s. One probe fell
+from 102/108 to 5/108 and the 14 s app attempt timed out. Its last four
+misses each searched the complete reduced and native planes, taking
+105–108 ms. After two tracked misses the crop had already expired. The
+sensor delivered nearly the same gain and brightness in both tests.
+A slow search can repeatedly sample the same part of a display update.
+The timing supports this possibility without establishing the cause.
+
+### Same-frame comparisons
+
+RAM-only instrument `e584d832` rotated 35 methods on each of 13
+captures in eight scenes. It tested ordinary binned and native reads,
+several clipped local averages, 3×3 smoothing and centered local
+contrast expansion. A second sweep rotated 19 methods per frame on 22
+frames in eight scenes. Camera startup discarded eight warmup frames.
+The stationary camera saw a public address, SeedQR, rotating UR PSBT
+at 5 symbols/s, or a blank screen. Each result was compared against the
+public payload digests on the board. No unexpected symbol was observed
+in either sweep. The test-only interface was removed.
+
+The smoother uses separable weights [1, 2, 1] with one final rounding
+and preserves the border. Threshold a pixel as black when its luma plus
+a signed bias is less than the mean of a clipped square. The fine pair
+uses radius 7 with bias −1 and radius 8 with bias 0. The wide pair uses
+radius 9 with bias −1 and radius 10 with bias 0. In the second sweep at
+20, the unfiltered reduced reader had no successes. Both fine thresholds
+read the expected public UR on 11/22 frames, and both wide thresholds
+read the address on 12/22. Repeating with Bayer preset 3200 gave 11/22
+and 3/22. We kept the original ISP preset. These intersections informed
+the choice of methods. The live code also requires identical bytes from
+both passes on the very same frame.
+
+### Live results
+
+Image `1dc1a92fdd74e763a0d17e65aaec84da8dbf7c65898f59e9514b62fc83f0e9e6`
+combines reduced tracking, the paired filters and the bounded retry
+schedule in the [reader notes](../../qr/README.md). Only the live path
+uses this schedule. At 24× gain and above the native search is available
+once per five continuous misses. A hit reinstates the usual two-retry
+limit. This trades a delay for some codes needing full resolution for
+more frequent attempts on new frames.
+
+| Target | Gray | Matches | Steady attempts/s | Steady matches/s |
+| --- | ---: | ---: | ---: | ---: |
+| Blank | 0 | 0/82 | 21.44 | 0 |
+| Address | 255 | 48/48 | 30.03 | 30.03 |
+| Address | 20 | 55/84 | 23.75 | 17.96 |
+| SeedQR | 16 | 41/80 | 23.37 | 13.18 |
+| SeedQR | 14 | 4/72 | 20.17 | 0.58 |
+| UR at 5 symbols/s | 20 | 50/106 | 21.09 | 8.11 |
+| UR at 10 symbols/s | 22 | 66/106 | 29.48 | 18.71 |
+| UR at 15 symbols/s | 24 | 44/106 | 30.01 | 15.00 |
+| UR at 15 symbols/s | 255 | 80/80 | 30.00 | 30.00 |
+
+Each match at address 20, SeedQR 16 and UR 20 used the paired reader.
+The unmodified daytime baseline had missed all 80 address and 124 UR
+attempts at 20. Repeated fragments count as matches. Use the full app
+to check reconstruction and the selected view. At 20 the address took
+2503 ms and UR at 5 symbols/s took 9291 ms. SeedQR at 16 took 1093 ms.
+UR at 22 and 10 symbols/s took 2743 ms. At 15 symbols/s it took
+4573 ms at 24 and 2826 ms at 255. The app attempted 15.09 scans/s
+during the 20 run and 20.95 scans/s at 24. Throughput varies with
+screen phase, rendering and fragment handling.
+
+`mise run baremetal:qr:luma` compares the ARM result to independent
+scalar references. It caught a full-frame scratch split on cropped
+thresholds before board testing. The corrected code passed 48 reductions,
+70 native crops, 16 tracked reductions and 1976016 thresholded pixels,
+including signed bias, bottom and right edges, odd heights, unaligned
+sources and sentinel checks. The host schedule tests cover motion,
+disagreement, stale geometry, two misses and the five-frame search.
+
+At 24 and 15 symbols/s three repeats gave 55, 65 and 50 matches out
+of 108, with two more successful app reconstructions in 3844 and
+3262 ms. This is still a demanding target. The fixture can line up
+favorably enough to give many more matches, as in the earlier 102/108
+baseline, and the counts are sensitive to the starting phase.
+
+### Rejecting unconfirmed Micro QR candidates
+
+A separate moving UR test on `1dc1a92f` stopped at frame 7 on a digest
+mismatch. The telemetry was path 4 (native), mask 13, three calls,
+format 2 (Micro QR), gain code 3086 and 94907 µs in the scan. The panel
+only displayed standard QR. No unexpected bytes or pixels were recorded.
+Another 720 motion frames using the instrumented timing build did not
+reproduce the mismatch. One diagnostic point cannot establish its cause.
+
+RAM image `5e9a1ebfd1dbb580d25b7d111735c986a207015247773656d48cb7ed47756475`
+requires a global-histogram reread for live Micro and rectangular Micro
+candidates. Both the format and all bytes must match. Standard QR still
+uses the original reader options. Rust controls this policy, the adapter
+selects a stock binarizer, and ZXing sources are unchanged. The extra
+scratch is wiped at the end of the call. Generic QR decoding keeps its
+original behavior. The host tests inject misses, differing formats,
+different lengths and same-length wrong bytes. The change can trade
+sensitivity for selectivity on unevenly lit Micro symbols.
+
+For a positive control, generate public digits `123456789` with Segno
+`make_micro`, version M3, error M, no boost and a four-module quiet zone.
+Use the address fixture offset and require format 2, the exact digest
+and at least two calls. Black on white gave 35/35 at each of scales
+18 and 12. White on black at scale 18 also gave 35/35. Rectangular
+Micro was tested with controlled reader outputs only.
+
+The motion challenge alternated horizontal offsets −200 and −56 each
+1.1 s with gray 24 UR at 10 symbols/s. Four 240-frame runs returned
+101, 98, 99 and 100 matching results. There were no bad results and no
+Micro candidates rejected. This run does not measure a false-positive
+rate or prove the optical error eliminated. An additional 144-frame
+motion run gave 63 matches at 25.77 steady attempts/s. Alternating
+polarity at 255 gave 136/144. A scale-7 address gave 60/60.
+
+With this guard the app checks completed in 507 ms (bright address),
+2388 ms (SeedQR at 16), 11855 ms (15-symbol/s UR at 24) and 1559 ms
+(15-symbol/s UR at 255). The dim UR result is slow despite the measured
+21.99 attempts/s. Track reconstruction time as well as scan cadence.

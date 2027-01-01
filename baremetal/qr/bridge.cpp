@@ -17,17 +17,18 @@ static_assert(sizeof(Detection) == 40);
 extern "C" int bm_zxing_read(const uint8_t* image, unsigned width, unsigned height,
                             unsigned mode, uint8_t* output, unsigned capacity,
                             Detection* info) noexcept {
-    if (!image || !output || !info || !width || !height || width > 640 || height > 480 || mode > 2)
+    if (!image || !output || !info || !width || !height || width > 640 || height > 480 || mode > 3)
         return -1;
     try {
         using Format = ZXing::BarcodeFormat;
         using Binarizer = ZXing::Binarizer;
-        const bool full = mode == 0, binary = mode == 2;
+        const bool full = mode == 0, binary = mode == 2, global = mode == 3;
         auto options = ZXing::ReaderOptions()
             .setFormats(binary ? Format::QRCodeModel2 : Format::QRCode)
-            .setTryRotate(true).setTryHarder(full).setTryInvert(full)
+            .setTryRotate(true).setTryHarder(full || global).setTryInvert(full || global)
             .setTryDownscale(full)
-            .setBinarizer(binary ? Binarizer::FixedThreshold : Binarizer::LocalAverage);
+            .setBinarizer(binary ? Binarizer::FixedThreshold :
+                          global ? Binarizer::GlobalHistogram : Binarizer::LocalAverage);
         auto result = ZXing::ReadBarcode(
             ZXing::ImageView{image, int(width), int(height), ZXing::ImageFormat::Lum}, options);
         if (!result.isValid()) return 0;

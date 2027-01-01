@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-//! Integer limited-range BT.601 NV12 → big-endian RGB565 for app preview.
+//! Integer limited-range BT.601 NV12 → RGB565 for LCD and LVGL.
 //! Downsample 640x480 by two, cropping the sides only on square panels.
 pub const FRAME_BYTES: usize = 640 * 480 * 3 / 2;
+#[inline]
 pub fn pixel(y: u8, u: u8, v: u8) -> u16 {
     let c = y as i32 - 16;
     let d = u as i32 - 128;
@@ -11,6 +12,44 @@ pub fn pixel(y: u8, u: u8, v: u8) -> u16 {
     let b = ((298 * c + 516 * d + 128) >> 8).clamp(0, 255) as u16;
     ((r & 0xf8) << 8) | ((g & 0xfc) << 3) | (b >> 3)
 }
+
+// The 640×480 ISP plane is uncached on the Pico. Stage one Y and one UV
+// row with the same burst reader as the QR path. LVGL owns the destination
+// in little-endian RGB565. The direct SPI path below stays big-endian.
+pub fn lvgl_frame(
+    frame: &[u8],
+    output: &mut [u8],
+    copy: impl Fn(&[u8], &mut [u8]),
+) -> Result<(), &'static str> {
+    if frame.len() != FRAME_BYTES || !matches!(output.len(), 115200 | 153600) {
+        return Err("nv12-frame-contract");
+    }
+    let stride = output.len() / 240;
+    let left = (640 - stride) / 2;
+    #[repr(align(8))]
+    struct Rows([u8; 1280]);
+    let mut rows = Rows([0; 1280]);
+    let (y, uv) = rows.0.split_at_mut(stride);
+    let uv = &mut uv[..stride];
+    for (j, row) in output.chunks_exact_mut(stride).enumerate() {
+        let y0 = j * 1280 + left;
+        let uv0 = 640 * 480 + j * 640 + left;
+        copy(&frame[y0..y0 + stride], y);
+        copy(&frame[uv0..uv0 + stride], uv);
+        for ((luma, chroma), dst) in y
+            .chunks_exact(2)
+            .zip(uv.chunks_exact(2))
+            .zip(row.chunks_exact_mut(2))
+        {
+            dst.copy_from_slice(&pixel(luma[0], chroma[0], chroma[1]).to_le_bytes());
+        }
+    }
+    for byte in &mut rows.0 {
+        unsafe { core::ptr::write_volatile(byte, 0) };
+    }
+    Ok(())
+}
+
 pub fn center_crop_row(frame: &[u8], row: usize, out: &mut [u8]) -> Result<(), &'static str> {
     if frame.len() != FRAME_BYTES || row >= 240 || !matches!(out.len(), 480 | 640) {
         return Err("nv12-frame-contract");
@@ -54,6 +93,33 @@ pub fn center_crop_row(frame: &[u8], row: usize, out: &mut [u8]) -> Result<(), &
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn lvgl_matches_panel_pixels_for_both_geometries() {
+        let mut bytes = vec![0; FRAME_BYTES + 1];
+        for (i, x) in bytes.iter_mut().enumerate() {
+            *x = (i * 177 + i / 101 + i / 2401) as u8;
+        }
+        let copy = |src: &[u8], dst: &mut [u8]| dst.copy_from_slice(src);
+        for stride in [480, 640] {
+            let mut out = vec![0x5a; 240 * stride + 2];
+            for offset in [0, 1] {
+                let frame = &bytes[offset..offset + FRAME_BYTES];
+                lvgl_frame(frame, &mut out[1..=240 * stride], copy).unwrap();
+                assert_eq!((out[0], out[240 * stride + 1]), (0x5a, 0x5a));
+                let mut panel = vec![0; stride];
+                for y in 0..240 {
+                    center_crop_row(frame, y, &mut panel).unwrap();
+                    for px in panel.chunks_exact_mut(2) {
+                        px.swap(0, 1);
+                    }
+                    assert_eq!(&out[1 + y * stride..][..stride], &panel);
+                }
+            }
+            assert!(lvgl_frame(&bytes, &mut out[1..=240 * stride], copy).is_err());
+            assert!(lvgl_frame(&bytes[1..], &mut out, copy).is_err());
+        }
+    }
+
     #[test]
     fn word_reads_match_unaligned_reference() {
         let mut data = vec![0u64; FRAME_BYTES / 8];

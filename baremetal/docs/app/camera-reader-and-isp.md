@@ -375,3 +375,58 @@ substantially, including 6/106 at 20, despite the unchanged pixel math.
 The app completed the address at 20 in 1638 ms and SeedQR at 16 in
 1051 ms. Animated UR completed in 4899 ms at 20 (5 symbols/s),
 2138 ms at 22 (10), 9976 ms at 24 (15) and 1559 ms at 255 (15).
+
+## Faster conversion of the live ISP output
+
+The ISP writes uncached NV12. The native LVGL path used to convert each
+row into SPI byte order and then swap all pixels into a second buffer.
+It now stages just the needed Y and UV rows with the ARM burst reader
+and writes little-endian RGB565 into LVGL's owned surface. The 1280 bytes
+of temporary storage are cleared. The direct-to-panel path retains SPI
+byte order. The browser uses the same conversion with slice copies.
+`mise run baremetal:app:rgb:check` compares every output pixel with the
+previous row converter for both geometries, including unaligned input
+and destination guards.
+
+Use [camera_paint_gate.py](../../micropython/camera_paint_gate.py) on the
+public bright address. Hold the first completed frame with 122 exposure
+lines. Exclude one warmup update and start each of 64 samples with DMA
+idle. Submit time covers pixel conversion, UI work and transfer submission.
+Finish time includes the transfer and a 1 ms completion poll. Both builds
+ran at 14.229 MHz SPI on the full 320×240 panel.
+
+| RAM build | Mean submit ms | Range ms | Mean finish ms | Range ms |
+| --- | ---: | ---: | ---: | ---: |
+| `aef03834` | 25.328 | 25–26 | 112.609 | 112–113 |
+| `79e8079e` | 7.375 | 7–8 | 94.562 | 94–95 |
+
+The foreground cost fell 70.9%. The full update fell 16.0%.
+For sustained operation run [scan_dma_soak.py](../../micropython/scan_dma_soak.py)
+with `SPI_LIMIT=15000000` and the public UR PSBT at 255, scale 11, offset
+−128. These trials include camera, live reader and LCD progress. Hits
+include repeats and no transaction is assembled.
+
+| Requested symbols/s | Attempts | Hits | Time ms | Attempts/s | Full paints | Paints/s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 6 | 900 | 720 | 30047 | 29.95 | 271 | 9.02 |
+| 20 | 900 | 524 | 30037 | 29.96 | 300 | 9.99 |
+
+Every submitted transfer completed. The overlay tests covered both edges,
+colors and 20 teardowns. All 61 clock-sweep transfers completed. The three
+genuine M3 cases above passed again on 105/105 captures. Median ready
+time over 20 openings was 168310 µs with a verified address at 179 ms.
+
+On RAM image
+`79e8079e6b321c116b56633fb2a2d5a3277df9dc18fe9a131edf4662bde0564b`
+the app routed the bright address in 495 ms and SeedQR at 16 in 1051 ms.
+All five UR scans reconstructed the expected public transaction and
+reached seed selection. These single runs include routing and startup.
+The attempt rate covers the interval between first and last attempts.
+
+| Gray | Requested symbols/s | App attempts/s | Total ms |
+| ---: | ---: | ---: | ---: |
+| 20 | 5 | 18.60 | 9648 |
+| 22 | 10 | 20.15 | 2741 |
+| 24 | 15 | 19.60 | 2604 |
+| 255 | 15 | 28.33 | 1605 |
+| 255 | 20 | 26.51 | 1382 |

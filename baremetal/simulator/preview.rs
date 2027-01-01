@@ -12,9 +12,5 @@ pub unsafe extern "C" fn bm_ui_scan_convert(
     }
     let src = std::slice::from_raw_parts(frame, len);
     let dst = std::slice::from_raw_parts_mut(out, capacity);
-    for (y, row) in dst.chunks_exact_mut(640).enumerate() {
-        if rgb565::center_crop_row(src, y, row).is_err() { return -1; }
-        for pair in row.chunks_exact_mut(2) { pair.swap(0, 1); }
-    }
-    0
+    rgb565::lvgl_frame(src, dst, |s, d| d.copy_from_slice(s)).map_or(-1, |_| 0)
 }

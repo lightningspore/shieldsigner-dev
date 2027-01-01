@@ -56,15 +56,8 @@ extern "C" fn bm_ui_fatal()->!{super::reset_record::simple(4);super::put(b"@@FAI
 unsafe extern "C" fn bm_ui_scan_convert(frame:*const u8,length:usize,output:*mut u8,capacity:usize)->i32 {
     if frame.is_null()||output.is_null()||length!=super::rgb565::FRAME_BYTES||capacity!=FRAME_BYTES{return -1;}
     let source=core::slice::from_raw_parts(frame,length);
-    let mut row=[0;STRIDE];
-    for y in 0..240 {
-        if super::rgb565::center_crop_row(source,y,&mut row).is_err(){return -1;}
-        for x in 0..WIDTH as usize {
-            output.add(y*STRIDE+x*2).write(row[x*2+1]);
-            output.add(y*STRIDE+x*2+1).write(row[x*2]);
-        }
-    }
-    0
+    let target=core::slice::from_raw_parts_mut(output,capacity);
+    super::rgb565::lvgl_frame(source,target,super::qr::copy_plane_row).map_or(-1, |_| 0)
 }
 
 

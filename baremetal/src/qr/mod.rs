@@ -4,6 +4,8 @@
 extern crate alloc;
 
 mod luma;
+#[cfg(feature = "native-ui")]
+pub(crate) use luma::copy_row as copy_plane_row;
 use self::alloc::vec::Vec;
 use luma::{Window, FULL, HALF, HEIGHT, REDUCED_FRAME, ROWS, WIDTH};
 

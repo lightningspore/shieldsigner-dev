@@ -50,6 +50,14 @@ class LightTest(unittest.TestCase):
         self.assertEqual(report['tail_fps'], 25)
         self.assertEqual(report['hits'], 3)
         self.assertEqual(report['unique_symbols'], 2)
+        self.assertEqual(report['meters'], [])
+        meter_lines = [f'@@LIGHT_METER {i} 33333 2990 2220 0 6 54 300 128 1 0' for i in range(1, 5)]
+        detailed = '\n'.join(lines[:-2] + meter_lines + lines[-2:])
+        self.assertEqual(summarize(detailed)['meters'][3][2], 2990)
+        with self.assertRaises(ValueError):
+            summarize(detailed.replace(meter_lines[2], ''))
+        with self.assertRaises(ValueError):
+            summarize(detailed.replace(meter_lines[3], meter_lines[0]))
         blank = serial.replace('128 1', '128 0').replace('128 2', '128 0')
         self.assertIsNone(summarize(blank)['first_hit_ms'])
         for bad in (

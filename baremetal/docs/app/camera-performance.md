@@ -322,3 +322,51 @@ timing (4245, 4183 and 4236 ms). Keep fixed controls optional.
 The hardware gates, 179 host tests, target checks for camera-test, isp-test,
 isp-3a-test, runtime-board and full-pico-autostart, and the rebuilt web
 simulator checks passed. The manual controls are hardware-only.
+
+## Live metering
+
+On Full Pico hardware, `camera.meter()` returns a dictionary for the most recent
+preview frame, or `None` while closed. Opening the preview already prepares
+frame 1. The first fetch returns that same frame and arms the next request.
+Reading the meter does not acquire another image. The session holds scalar
+summaries only. Use `--meter` with the optical probe for per-frame rows in
+the JSON `meters` list.
+
+| Field | Meaning |
+| --- | --- |
+| frame | One-based preview frame number |
+| sensor_period_us | Sensor period measured during startup, independent of application FPS |
+| exposure_us | Integration time from the current calibrated record, rounded to µs |
+| exposure_lines, gain_code | Controls associated with this frame |
+| ae_mean_q8 | Corrected, weighted AE grid mean multiplied by 256 |
+| ae_p05, ae_p50, ae_p95 | Nearest-rank percentiles of the corrected 256-bin AE histogram, or None for an empty histogram |
+| suggested_lines, suggested_gain_code | AE proposal before manual override or QR hold |
+| sensor_submissions | Cumulative successful preview arm operations writing sensor controls, including the initial arm |
+| manual | Whether exposure is fixed for this session |
+
+The AE grid and histogram describe the ISP measurement domain. They do not
+equal the central output samples in the light probe. Meter rows follow table
+order, omitting exposure_lines and gain_code already present in the regular
+rows. A manual flag of 1 indicates fixed exposure.
+
+Image `b64d871de15680ba3d6fa2b8cee8ac211e5a6d3df2e5fb046982a4d190111a1e`
+passed `micropython/camera_meter_gate.py`. The two fixed 16-frame sessions
+reported 1495 and 5980 µs at 61 and 244 lines. Both held one submission.
+The automatic session reached 408 lines (10000 µs). All reported a 33333 µs
+period. The probe verified the control association and closure after each
+session. The Rust tests cover empty, single-bin, exact-rank and maximum-count
+histograms.
+
+Five 96-frame passes without decoding at gray 255, 64, 24, 16 and 0 settled
+to 29.99–30.01 fetches/s. On 132 animated frames at gray 24, all 44 matches
+took over 38 ms to decode. None of the shorter attempts matched. At gray 40,
+131/132 matched and none took over 38 ms. After frame five there were no
+further sensor writes in either run. This timing split motivated inspecting
+the fallback reader, independently of exposure settling.
+
+On an address alternating between 255 and 40 every two seconds, the camera
+kept 408 lines and gain 152 after the first update. The dim output mean sat at
+26 while the AE histogram's 95th percentile was 2. Repeated QR successes
+renewed the 200 ms hold. On a 255/16 return to bright, the central mean
+stayed around 191 and the 95th percentile saturated at 255. These are useful
+reproductions for testing when the preview should resume automatic control.

@@ -8,7 +8,20 @@ const PARAMETERS: &[u8; iq::isp32::PARAMETER_BYTES] =
     include_bytes!("../.tools/isp-initial-parameters.bin");
 const AWB: &[u8; 1204] = include_bytes!("../.tools/isp-awb-sdk.bin");
 
+#[cfg(feature = "full-pico-lcd")]
+#[derive(Default)]
+struct Meter {
+    period_us: u32,
+    mean_q8: u16,
+    percentiles: Option<[u8; 3]>,
+    suggested_lines: u32,
+    suggested_gain: u32,
+    submissions: u32,
+}
+
 pub struct Feedback {
+    #[cfg(feature = "full-pico-lcd")]
+    meter: Meter,
     fixed_exposure: bool,
     ae: iq::ae_session::Session,
     awb: iq::awb_session::Session,
@@ -125,6 +138,8 @@ impl Feedback {
         let awb = iq::awb_session::Session::new(wb, [2304, 1296], 1).map_err(|_| "awb-session")?;
 
         Ok(Self {
+            #[cfg(feature = "full-pico-lcd")]
+            meter: Meter { period_us: frame_us as u32, ..Meter::default() },
             fixed_exposure: manual.is_some(),
             ae,
             awb,
@@ -170,6 +185,14 @@ impl Feedback {
                 self.current_record,
             )
             .map_err(|_| "ae-step")?;
+        #[cfg(feature = "full-pico-lcd")]
+        {
+            let suggestion = iq::sensor_submission::linear_controls(&output.publication.final_record);
+            self.meter.mean_q8 = measurement.mean;
+            self.meter.percentiles = iq::ae_translation::luma_percentiles(&measurement.histogram);
+            self.meter.suggested_lines = suggestion.coarse_integration_time;
+            self.meter.suggested_gain = suggestion.analogue_gain_code;
+        }
         // Continue AE metering for AWB, without publishing automatic
         // sensor changes when the preview requested fixed controls.
         let proposed = if self.fixed_exposure {
@@ -267,6 +290,30 @@ impl Feedback {
             );
         }
     }
+    // Field order shared with camera_meter in modcamera.c. Only foreground
+    // preview requests can advance the frame or replace its measurement.
+    #[cfg(feature = "full-pico-lcd")]
+    pub fn meter_field(&self, field: u32) -> i32 {
+        let m = &self.meter;
+        let actual = iq::sensor_submission::linear_controls(&self.current_record);
+        match field {
+            0 => self.index.saturating_add(1).min(i32::MAX as u32) as i32,
+            1 => m.period_us as i32,
+            2 => {
+                let seconds = f32::from_le_bytes(self.current_record[0..4].try_into().unwrap());
+                (seconds * 1_000_000. + 0.5) as i32
+            }
+            3 => actual.coarse_integration_time as i32,
+            4 => actual.analogue_gain_code as i32,
+            5 => i32::from(m.mean_q8),
+            6..=8 => m.percentiles.map_or(-1, |p| i32::from(p[(field - 6) as usize])),
+            9 => m.suggested_lines as i32,
+            10 => m.suggested_gain as i32,
+            11 => m.submissions.min(i32::MAX as u32) as i32,
+            12 => i32::from(self.fixed_exposure),
+            _ => -1,
+        }
+    }
     #[cfg(feature="full-pico-lcd")]
     pub fn arm_preview(&mut self, hold_exposure: bool) -> Result<(), &'static str> {
         // While reading a live symbol, keep the actual latched exposure.
@@ -286,6 +333,7 @@ impl Feedback {
             controls.analogue_gain_code,
             self.earliest_end.is_none(),
         )?);
+        self.meter.submissions = self.meter.submissions.saturating_add(1);
         Ok(())
     }
     pub fn advance(&mut self, streaming: bool) -> Result<(), &'static str> {

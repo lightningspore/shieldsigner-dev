@@ -69,6 +69,32 @@ pub struct Measurement {
     pub grid: ae::BigGrid,
     pub histogram: [u32; 256],
 }
+
+/// Nearest-rank 5th, 50th and 95th percentiles of the corrected AE luma
+/// histogram. These bins precede final output color processing. No scene
+/// estimate can be made from an empty histogram.
+pub fn luma_percentiles(histogram: &[u32; 256]) -> Option<[u8; 3]> {
+    let total: u64 = histogram.iter().map(|&n| u64::from(n)).sum();
+    if total == 0 {
+        return None;
+    }
+    let targets = [total, total * 10, total * 19];
+    let mut bins = [0; 3];
+    let mut index = 0;
+    let mut cumulative = 0u64;
+    for (value, &count) in histogram.iter().enumerate() {
+        cumulative += u64::from(count);
+        while index < 3 && cumulative * 20 >= targets[index] {
+            bins[index] = value as u8;
+            index += 1;
+        }
+        if index == 3 {
+            break;
+        }
+    }
+    Some(bins)
+}
+
 pub fn measure_linear(
     bytes: &[u8],
     params: &[u8; PARAMETER_BYTES],
@@ -146,6 +172,18 @@ pub fn measure_linear(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn percentiles_handle_empty_exact_ranks_and_large_bins() {
+        let mut h = [0; 256];
+        assert_eq!(luma_percentiles(&h), None);
+        h[200] = 1;
+        assert_eq!(luma_percentiles(&h), Some([200; 3]));
+        h[0] = 1;
+        h[125] = 9;
+        h[180] = 9;
+        assert_eq!(luma_percentiles(&h), Some([0, 125, 180]));
+        assert_eq!(luma_percentiles(&[u32::MAX; 256]), Some([12, 127, 243]));
+    }
     #[test]
     fn requires_both_primary_validity_flags() {
         let mut raw = [0u8; statistics::BUFFER_BYTES];

@@ -53,6 +53,16 @@ pub extern "C" fn bm_camera_preview_start(
     })
 }
 
+#[cfg(feature = "full-pico-lcd")]
+#[no_mangle]
+pub extern "C" fn bm_camera_meter(field: u32) -> i32 {
+    unsafe {
+        (&*core::ptr::addr_of!(SESSION))
+            .as_ref()
+            .map_or(-1, |state| state.meter_field(field))
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn bm_camera_preview(op: u32) -> i32 {
     match op {

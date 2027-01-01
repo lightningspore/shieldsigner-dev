@@ -21,6 +21,7 @@ def probe(
     flicker_hz=None,
     exposure_lines=None,
     gain_code=None,
+    meter=False,
     **color,
 ):
     if not 4 <= count <= 512 or not 1 <= seed <= 1352 or not (target == 0 or 8 <= target <= 200):
@@ -43,7 +44,7 @@ def probe(
     gate = Path(__file__).resolve().parents[1] / 'micropython/camera_light_gate.py'
     return (
         f'TARGET={target}\nSEED={seed}\nCOUNT={count}\nDECODE={decode}\nEXPECTED={hashes!r}\n'
-        + f'PREVIEW={color!r}\nFLICKER_HZ={flicker_hz!r}\n'
+        + f'PREVIEW={color!r}\nFLICKER_HZ={flicker_hz!r}\nMETER={meter!r}\n'
         + gate.read_text()
     )
 
@@ -57,6 +58,15 @@ def summarize(serial):
     starts = [line.split()[1:] for line in lines if line.startswith('@@LIGHT_START ')]
     ends = [line.split()[1:] for line in lines if line.startswith('@@LIGHT_END ')]
     rows = [list(map(int, line.split()[1:])) for line in lines if line.startswith('@@LIGHT_ROW ')]
+    meters = [
+        [None if item == 'None' else int(item) for item in line.split()[1:]]
+        for line in lines
+        if line.startswith('@@LIGHT_METER ')
+    ]
+    if meters and (
+        len(meters) != len(rows) or any(len(m) != 11 or m[0] != i for i, m in enumerate(meters, 1))
+    ):
+        raise ValueError('Incomplete camera meter data')
     if (
         len(starts) != 1
         or len(starts[0]) != 2
@@ -78,6 +88,7 @@ def summarize(serial):
         unique_symbols=len({r[5] for r in hits}),
         tail_fps=round((len(tail) - 1) * 1000 / (tail[-1][0] - tail[0][0]), 2),
         rows=rows,
+        meters=meters,
     )
 
 
@@ -91,6 +102,7 @@ def main():
     parser.add_argument('--flicker-hz', type=int, choices=(0, 50, 60))
     parser.add_argument('--exposure-lines', type=int)
     parser.add_argument('--gain-code', type=int)
+    parser.add_argument('--meter', action='store_true', help='Include per-frame ISP readings')
     parser.add_argument('--no-decode', action='store_true')
     for key in COLOR_KEYS:
         parser.add_argument('--' + key, type=int, help='Full Pico preview control (0..255)')
@@ -110,6 +122,7 @@ def main():
                 flicker_hz=args.flicker_hz,
                 exposure_lines=args.exposure_lines,
                 gain_code=args.gain_code,
+                meter=args.meter,
                 **{key: vars(args)[key] for key in COLOR_KEYS if vars(args)[key] is not None},
             ),
             end='',

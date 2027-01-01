@@ -8,6 +8,28 @@ extern int bm_camera_setting(int,int);
 extern int bm_camera_timing(unsigned int);
 extern int bm_camera_preview(unsigned int);
 #if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
+extern int bm_camera_meter(unsigned);
+static mp_obj_t camera_meter(void) {
+    // Keep in sync with Feedback::meter_field. An empty histogram gives
+    // None for the three percentiles, distinct from a black scene.
+    static const qstr keys[] = {
+        MP_QSTR_frame, MP_QSTR_sensor_period_us, MP_QSTR_exposure_us,
+        MP_QSTR_exposure_lines, MP_QSTR_gain_code, MP_QSTR_ae_mean_q8,
+        MP_QSTR_ae_p05, MP_QSTR_ae_p50, MP_QSTR_ae_p95,
+        MP_QSTR_suggested_lines, MP_QSTR_suggested_gain_code,
+        MP_QSTR_sensor_submissions, MP_QSTR_manual,
+    };
+    if (bm_camera_meter(0) < 0) return mp_const_none;
+    mp_obj_t result = mp_obj_new_dict(MP_ARRAY_SIZE(keys));
+    for (unsigned i = 0; i < MP_ARRAY_SIZE(keys); ++i) {
+        int value = bm_camera_meter(i);
+        mp_obj_t item = value < 0 ? mp_const_none : mp_obj_new_int(value);
+        if (keys[i] == MP_QSTR_manual) item = mp_obj_new_bool(value);
+        mp_obj_dict_store(result, MP_OBJ_NEW_QSTR(keys[i]), item);
+    }
+    return result;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(camera_meter_obj, camera_meter);
 extern int bm_camera_preview_start(unsigned, unsigned, unsigned, unsigned);
 static mp_obj_t camera_start_preview(size_t n, const mp_obj_t *args, mp_map_t *kwargs) {
     // No keywords keeps the startup trace's bypass. Opt-in controls live
@@ -109,6 +131,9 @@ static mp_obj_t camera_settings(size_t n,const mp_obj_t *args,mp_map_t *kwargs){
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(camera_settings_obj,0,camera_settings);
 static const mp_rom_map_elem_t camera_globals_table[]={
+#if BM_FULL_PICO_LCD && !defined(__EMSCRIPTEN__)
+    {MP_ROM_QSTR(MP_QSTR_meter),MP_ROM_PTR(&camera_meter_obj)},
+#endif
     {MP_ROM_QSTR(MP_QSTR___name__),MP_ROM_QSTR(MP_QSTR_camera)},
     {MP_ROM_QSTR(MP_QSTR_init),MP_ROM_PTR(&camera_init_obj)},
     {MP_ROM_QSTR(MP_QSTR_start_preview),MP_ROM_PTR(&camera_start_preview_obj)},

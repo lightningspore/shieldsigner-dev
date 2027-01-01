@@ -14,6 +14,7 @@ def light_gate():
         camera.settings(**settings)
         gc.collect()
         samples = []
+        meters = [] if globals().get('METER') else None
         started = time.ticks_ms()
         preview = globals().get('PREVIEW', {})
         camera.start_preview(**preview)
@@ -25,6 +26,26 @@ def light_gate():
             payload = qr.decode_preview(frame[:307200], 640, 480) if DECODE else None
             t2 = time.ticks_ms()
             value = camera.settings()
+            if meters is not None:
+                m = camera.meter()
+                assert m['frame'] == number + 1
+                assert m['exposure_lines'] == value['exposure_lines']
+                assert m['gain_code'] == value['gain_code']
+                meters.append(
+                    (
+                        m['frame'],
+                        m['sensor_period_us'],
+                        m['exposure_us'],
+                        m['ae_mean_q8'],
+                        m['ae_p05'],
+                        m['ae_p50'],
+                        m['ae_p95'],
+                        m['suggested_lines'],
+                        m['suggested_gain_code'],
+                        m['sensor_submissions'],
+                        int(m['manual']),
+                    )
+                )
             if 'exposure_lines' in preview:
                 assert value['exposure_lines'] == preview['exposure_lines']
                 assert value['gain_code'] == preview.get('gain_code', 128)
@@ -56,6 +77,9 @@ def light_gate():
     print('@@LIGHT_START', first['first_isp_us'], first['capture_us'])
     for sample in samples:
         print('@@LIGHT_ROW', *sample)
+    if meters is not None:
+        for row in meters:
+            print('@@LIGHT_METER', *row)
     print('@@LIGHT_END', len(samples))
 
 

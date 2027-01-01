@@ -22,7 +22,7 @@ fn search_and_tracking_budgets() {
     }
     for frame in 121..=180 {
         s.begin(frame, LOW_LIGHT - 1);
-        assert_eq!(s.budget, 0);
+        assert_eq!(s.budget != 0, frame % 5 != 1);
         s.finish(frame, LOW_LIGHT - 1, &Ok(None));
     }
     s.finish(181, LOW_LIGHT, &Ok(None));
@@ -349,7 +349,7 @@ fn dim_search_rotates_methods_then_tracks_only_a_confirmed_pair() {
         if f == 7 || f == 8 {
             assert_eq!(s.local, Some(Pair::Wide));
             assert_eq!(stats.calls, 2);
-            assert!(!s.searching);
+            assert!(s.searching.is_none());
             assert_eq!(stats.path, LOCAL);
             assert_eq!(&out[..3], b"yes");
         }
@@ -539,7 +539,7 @@ fn color_fallback_is_live_only_confirmed_and_tracked() {
         assert_eq!(state.local, Some(Pair::Blue));
         assert_eq!(calls, if frame == 1 { 3 } else { 2 });
     }
-    for other in [BLUE_MIN_GAIN - 1, LOW_LIGHT] {
+    for other in [BLUE_MIN_GAIN - 1, HIGH_GAIN] {
         let mut copy = state;
         copy.begin(3, other);
         assert_eq!(copy.local, None);
@@ -603,4 +603,141 @@ fn blue_fallback_preserves_fast_hits_and_requires_a_matching_second_read() {
         assert_eq!(native, u8::from(!fast));
         assert!(state.local.is_none());
     }
+}
+
+#[test]
+fn bright_native_only_arrival_has_a_bounded_wait() {
+    let mut state = State::default();
+    let mut out = [0; LIMIT];
+    let pixels: Vec<_> = (0..FULL)
+        .map(|i| if i % 2 == 0 { 0 } else { 200 })
+        .collect();
+    let mut native = Vec::new();
+    for frame in 1..=7 {
+        state.begin(frame, 128);
+        let mut stats = Stats {
+            frame,
+            ..Default::default()
+        };
+        let result = stats.scan(
+            &mut state,
+            &pixels,
+            WIDTH,
+            128,
+            &mut out,
+            |image, width, mode, _| {
+                if width == WIDTH {
+                    assert_eq!(mode, Mode::Full);
+                    native.push(frame);
+                    return Ok((frame > 1).then(|| detect(3)));
+                }
+                assert_eq!(mode, Mode::Fast);
+                if frame <= 6 {
+                    assert_eq!(width, 320);
+                    assert_eq!(image[0], if matches!(frame, 2 | 4) { 100 } else { 0 });
+                }
+                Ok(None)
+            },
+        );
+        state.finish(frame, 128, &result);
+        if frame == 6 {
+            assert!(state.searching.is_none());
+            assert_eq!(stats.path, NATIVE);
+        } else if frame == 7 {
+            assert_eq!(stats.path, TRACKED);
+        }
+    }
+    assert_eq!(native, [1, 6]);
+}
+
+#[test]
+fn changes_in_search_band_force_an_exhaustive_retry() {
+    for boundary in [BLUE_MIN_GAIN, LOW_LIGHT, HIGH_GAIN] {
+        for (from, to) in [(boundary - 1, boundary), (boundary, boundary - 1)] {
+            let mut state = State::default();
+            state.finish(1, from, &Ok(None));
+            state.begin(2, from);
+            assert_eq!(state.budget, SEARCH_RETRIES);
+            state.begin(2, to);
+            assert_eq!(state.budget, 0);
+            assert!(state.searching.is_none());
+        }
+    }
+}
+
+#[test]
+fn dim_color_search_uses_one_slot_and_tracks_only_after_confirmation() {
+    let pixels = vec![128; FULL + 2 * HALF];
+    let mut state = State::default();
+    let mut out = [0; LIMIT];
+    for frame in 1..=4 {
+        state.begin(frame, LOW_LIGHT);
+        let mut stats = Stats {
+            frame,
+            ..Default::default()
+        };
+        let result = stats.scan(
+            &mut state,
+            &pixels,
+            WIDTH,
+            LOW_LIGHT,
+            &mut out,
+            |_, _, mode, dest| {
+                if frame < 3 {
+                    return Ok(None);
+                }
+                assert_eq!(mode, Mode::Binary);
+                dest[..3].copy_from_slice(b"yes");
+                Ok(Some(detect(3)))
+            },
+        );
+        state.finish(frame, LOW_LIGHT, &result);
+        assert_eq!(stats.blue, u32::from(frame >= 3));
+        if frame >= 3 {
+            assert_eq!(stats.calls, 2);
+            assert_eq!(state.local, Some(Pair::Blue));
+            assert!(state.searching.is_none());
+        }
+    }
+}
+
+#[test]
+fn new_detail_advances_native_reacquisition_without_advancing_repeat_misses() {
+    let mut state = State::default();
+    let mut pixels = vec![220; FULL];
+    let mut out = [0; LIMIT];
+    let mut native = Vec::new();
+    for frame in 1..=8 {
+        if frame == 2 {
+            for y in 160..240 {
+                for x in 280..360 {
+                    if (x / 4 + y / 4) % 2 == 0 {
+                        pixels[y * WIDTH + x] = 20;
+                    }
+                }
+            }
+        }
+        state.begin(frame, 128);
+        let mut stats = Stats {
+            frame,
+            ..Default::default()
+        };
+        let result = stats.scan(
+            &mut state,
+            &pixels,
+            WIDTH,
+            128,
+            &mut out,
+            |_, width, _, _| {
+                if width == WIDTH {
+                    native.push(frame);
+                }
+                Ok(None)
+            },
+        );
+        state.finish(frame, 128, &result);
+    }
+    assert_eq!(native, [1, 2, 7]);
+    state.begin(10, 128);
+    assert_eq!(state.edges, 0);
 }

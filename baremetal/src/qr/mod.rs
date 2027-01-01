@@ -16,6 +16,28 @@ const FAST_RETRIES: u8 = 2;
 const SEARCH_RETRIES: u8 = 4;
 const LOW_LIGHT: u32 = 24 * 128;
 const BLUE_MIN_GAIN: u32 = 6 * 128;
+const HIGH_GAIN: u32 = 48 * 128;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Search {
+    Bright,
+    Color,
+    Dim,
+    Dark,
+}
+impl Search {
+    fn for_gain(gain: u32) -> Self {
+        if gain < BLUE_MIN_GAIN {
+            Self::Bright
+        } else if gain < LOW_LIGHT {
+            Self::Color
+        } else if gain < HIGH_GAIN {
+            Self::Dim
+        } else {
+            Self::Dark
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pair {
@@ -169,18 +191,36 @@ impl Drop for Scratch {
 #[derive(Clone, Copy, Debug, Default)]
 struct State {
     previous: u32,
+    edges: u32,
     budget: u8,
-    searching: bool,
+    searching: Option<Search>,
     local: Option<Pair>,
     window: Window,
     reduced: Window,
 }
 impl State {
+    // A small QR can enter an empty scene without being readable at
+    // half resolution. Keep only a count from one pair per 4x4 cell.
+    // A jump can bring the native attempt forward, never suppress it.
+    fn new_detail(&mut self, plane: &[u8]) -> bool {
+        let mut edges = 0u32;
+        for row in plane.chunks_exact(WIDTH / 2).step_by(4) {
+            for cell in row.chunks_exact(4) {
+                edges += u32::from(cell[0].abs_diff(cell[2]) >= 32);
+            }
+        }
+        let old = self.edges;
+        self.edges = edges;
+        edges > old + (old / 2).max(16)
+    }
+
     fn begin(&mut self, frame: u32, gain: u32) {
         if frame <= 1
             || frame != self.previous.wrapping_add(1)
-            || (self.searching && gain < LOW_LIGHT)
-            || (self.local == Some(Pair::Blue) && !(BLUE_MIN_GAIN..LOW_LIGHT).contains(&gain))
+            || self
+                .searching
+                .is_some_and(|band| band != Search::for_gain(gain))
+            || (self.local == Some(Pair::Blue) && !(BLUE_MIN_GAIN..HIGH_GAIN).contains(&gain))
         {
             *self = Self::default();
         }
@@ -188,12 +228,11 @@ impl State {
     fn quick_pair(&self) -> Option<Pair> {
         // After an exhaustive miss, alternate transformed and ordinary
         // reduced attempts. A hit selects its method for the next frames.
-        if !self.searching {
-            return self.local;
-        }
-        match self.budget {
-            4 => Some(Pair::Wide),
-            2 => Some(Pair::Fine),
+        match (self.searching, self.budget) {
+            (None, _) => self.local,
+            (Some(Search::Color), 4 | 2) | (Some(Search::Dim), 3) => Some(Pair::Blue),
+            (Some(Search::Dim | Search::Dark), 4) => Some(Pair::Wide),
+            (Some(Search::Dim | Search::Dark), 2) => Some(Pair::Fine),
             _ => None,
         }
     }
@@ -204,15 +243,16 @@ impl State {
             *self = Self::default();
         } else if matches!(result, Ok(Some(_))) {
             self.budget = FAST_RETRIES;
-            self.searching = false;
+            self.searching = None;
+            self.edges = 0;
         } else if self.budget > 0 {
             self.budget -= 1;
             if self.budget == 0 {
                 *self = Self::default();
             }
-        } else if gain >= LOW_LIGHT {
+        } else {
             self.budget = SEARCH_RETRIES;
-            self.searching = true;
+            self.searching = Some(Search::for_gain(gain));
         }
     }
 }
@@ -337,14 +377,18 @@ impl Stats {
         let data = scratch.bytes(size + if live { ROWS } else { 0 });
         let blue = !uv.is_empty() && (BLUE_MIN_GAIN..LOW_LIGHT).contains(&gain);
         let noisy = live && gain >= LOW_LIGHT;
-        let retry = if quick && noisy {
-            state.quick_pair()
-        } else if quick && blue && state.local == Some(Pair::Blue) {
-            Some(Pair::Blue)
+        let retry = if quick {
+            state.quick_pair().filter(|pair| match pair {
+                Pair::Blue => !uv.is_empty() && (BLUE_MIN_GAIN..HIGH_GAIN).contains(&gain),
+                _ => noisy,
+            })
         } else {
             None
         };
-        let bin = live && (gain >= 16 * 128 || retry == Some(Pair::Blue));
+        let bin = live
+            && (gain >= 16 * 128
+                || retry == Some(Pair::Blue)
+                || (state.searching == Some(Search::Bright) && state.budget % 2 == 0));
         luma::reduce(image, data, bin, live, area);
         let w = area.width as usize;
         if retry.is_none() {
@@ -355,8 +399,16 @@ impl Stats {
                     state.local = None;
                 }
             }
-            if hit.is_some() || quick {
+            if hit.is_some() {
                 return Ok(hit);
+            }
+            if live && gain < BLUE_MIN_GAIN && (!quick || state.searching == Some(Search::Bright)) {
+                if state.new_detail(&data[..size]) {
+                    state.budget = 0;
+                }
+            }
+            if quick && state.budget > 0 {
+                return Ok(None);
             }
         }
 
@@ -365,7 +417,7 @@ impl Stats {
             // Keep the source and both reads separate until they agree.
             let pair = retry.unwrap_or(if blue {
                 Pair::Blue
-            } else if gain >= 48 * 128 {
+            } else if gain >= HIGH_GAIN {
                 Pair::Original
             } else {
                 Pair::Fine

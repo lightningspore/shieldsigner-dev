@@ -16,7 +16,7 @@ The compiler/toolchain and resulting archive hashes are recorded in its manifest
 `qr.decode(packed_luma,width,height)` returns raw payload bytes, or `None` for no
 valid code. Dimensions are bounded to 640x480 and length must match exactly.
 The [application adapter](../app/seedsigner_port/decode_platform.py) passes
-the luma plane of a live NV12 frame to `qr.decode_preview`. The C++ shim
+the luma view of a live NV12 frame to `qr.decode_preview`. The C++ shim
 contains exceptions. Python allocates the returned bytes only after the C++
 stack has unwound. The decoder never prints payloads. The application's
 `DecodeQR` model interprets formats and assembles animated fragments.
@@ -36,7 +36,8 @@ buffers, region tracking and confirmation. Each attempt calls a small
 reader mode, bounded output and result metadata. An empty valid code
 returns 1, a miss returns 0, and negative values signal errors. C++ catches
 exceptions before returning to Rust. Neither the adapter nor the reader
-retains pixels or payloads between calls.
+retains pixels or payloads between calls. The reader can retain one
+aggregate edge count while searching a bright scene.
 
 The board and browser use the same reader. The [luma routines](../src/qr/luma.rs)
 use 32-byte ARM bursts for aligned camera rows, with a portable fallback.
@@ -51,7 +52,7 @@ fallback and LCD retain the original 640×480 luma. An inverted native
 window is corrected only in private scratch memory.
 
 Between 6× and 24× gain (upper bound excluded), a full reduced miss
-can try a second contrast source. A blue-lit display under a warm
+can immediately try a second contrast source. A blue-lit display under a warm
 reflection can retain more contrast in Cb than in Y. The native binding
 offers the full NV12 allocation only for a verified live camera pointer
 and frame ID. Generic callers supply exactly their packed luma plane.
@@ -63,8 +64,8 @@ conversion and the ISP's white balance.
 
 Apply the same smoothing and 15×15 and 17×17 local thresholds as the
 fine high-gain pair. Require identical standard QR bytes from both on
-the same frame. A confirmed hit tracks the area and method. Two misses
-or leaving the gain range discard that color tracking. An initial
+the same frame. A confirmed hit tracks the area and method. Two misses,
+gain below 6× or gain at least 48× discard color tracking. An initial
 failed pair still reaches full-resolution luma. Neither the ISP buffer
 nor the displayed preview is changed. This fallback cannot reconstruct
 an obscured or saturated symbol.
@@ -73,11 +74,30 @@ At 24× gain and above a reduced miss can try two locally thresholded
 images. Both must return identical standard QR bytes on the same frame.
 The first pair uses smoothed 15×15 and 17×17 windows, or the previously
 tested unsmoothed 19×19 and 21×21 pair from 48×. A full search still
-tries native resolution if either pass fails. After an exhaustive
-miss, four cheaper attempts alternate the smoothed wide pair, ordinary
-reduction, smoothed fine pair and ordinary reduction. The next attempt
-includes a full fallback again. Dropping below 24× during that search,
-skipping a frame, or restarting preview clears the search state.
+tries native resolution if either pass fails.
+
+### Searching after a miss
+
+After an exhaustive miss, four cheaper attempts precede the next full
+search. Crossing a band boundary during search, skipping a frame or
+restarting preview discards this schedule. A hit starts tracking.
+
+| Gain | First retry | Second | Third | Fourth |
+| --- | --- | --- | --- | --- |
+| Below 6× | 2×2 mean | Subsample | 2×2 mean | Subsample |
+| 6× to below 24× | Cb pair | Ordinary | Cb pair | Ordinary |
+| 24× to below 48× | Wide pair | Cb pair | Fine pair | Ordinary |
+| At least 48× | Wide pair | Ordinary | Fine pair | Ordinary |
+
+Ordinary reduction follows the 16× rule above. Missing chroma replaces
+the Cb pair with ordinary reduction. In bright light a small target
+can appear between full attempts. On a reduced miss over the whole
+frame, sample one horizontal pair two pixels apart per 4×4 cell and
+count differences of at least 32 levels. If the count grows by more
+than the larger of 16 or half its previous value, try native resolution
+on the same frame. A scene change alone can only advance a search.
+It cannot produce or validate a QR result.
+
 See the [measurements](../docs/app/camera-reader-and-isp.md) for
 thresholds, optical tests and limitations.
 

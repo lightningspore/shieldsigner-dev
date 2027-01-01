@@ -14,6 +14,7 @@ current behavior.
 
 | Question | Where to look |
 | --- | --- |
+| What is running on the bench? | [Final retest and remaining work](#final-ram-retest-on-2027-01-01) |
 | How quickly can the camera start? | [Three-frame start and repeated openings](#three-frame-preview-start) |
 | What does the actual app achieve? | [Animated source rate](#animated-source-rate) and [complete scans with LCD updates](#application-results-with-row-transfers) |
 | Is the sensor, ISP or decoder taking the time? | [Meter fields](#live-metering) and [measured timings](#cached-camera-reads-and-stage-timing) |
@@ -908,3 +909,34 @@ The injection marker, 31 attempts, 12 LCD paints and completed transfers
 were checked. This tests recovery independently of the optical cause.
 A host test also inserts an unrelated UR type into a real multipart
 decoder, checks exact reassembly and checks that direct input still raises.
+
+### Final RAM retest on 2027-01-01
+
+Firmware source `c2b3405` ran 11 application checks including the
+injection above. The address at 255 took 555 ms and SeedQR at 14 took
+1346 ms. The eight ordinary UR PSBT trials are listed below. The earlier
+24-run sweep is separate.
+
+| Panel gray | 10 symbols/s | 15 symbols/s | 20 symbols/s |
+| ---: | ---: | ---: | ---: |
+| 255 | 2513 ms | 1580 ms | 2338 ms |
+| 24 | 2344 ms | 2505 ms, timeout | 8650 ms, 5943 ms |
+
+The timeout means no completion marker within 12 seconds. No type-change
+exception occurred in this set. The next 20-symbol/s scan completed
+normally. The Pico returned to the interactive application, stayed in
+the foreground for seven seconds and the touch menu resumed on the host.
+No persistent install was performed.
+
+For follow-up, use public moving UR targets at gray 24. Count which
+reader returned each symbol, its format, polarity, gain, shutter and
+whether its digest belongs to the expected set. Keep this probe separate
+from normal scans and avoid logging payloads or pixels. Compare missed
+fragments across repeated sweeps at 10, 15 and 20 symbols/s. Repeat at
+different distances and ambient light before changing defaults.
+
+Host validation included 183 bare-metal tests, 3 exposure hold tests,
+the Thumb pixel and guard checks and 9050 numerical comparisons against
+the ARM reference with no mismatches. Browser checks covered desktop
+and mobile layouts, camera capture, UR reconstruction and the public
+testnet signing fixture. The hardware results cover one reworked unit.

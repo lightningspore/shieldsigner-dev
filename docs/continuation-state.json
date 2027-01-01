@@ -1,9 +1,9 @@
 {
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "status": "full_size_pico_assembled_development_bringup",
   "objective": "Continue software and QR testing on the current ten-board batch. Track physical findings by board in variants/full-size-pico/ERRATA.md.",
-  "checkpointCommit": "577f565e210badf1ddc67a968d8e72590e78bce3",
-  "validatedSourceCommit": "577f565e210badf1ddc67a968d8e72590e78bce3",
+  "checkpointCommit": "c2b34059367d34acf4fcd77fa70c742591345780",
+  "validatedSourceCommit": "c2b34059367d34acf4fcd77fa70c742591345780",
   "boardSha256": "cffc937c4ef9a99235d404857bc63240f49aa6c78caabf841b0965e0e3b028ef",
   "currentExcursion": {
     "status": "ten_assembled_prototypes_received",
@@ -92,20 +92,25 @@
     "version": "0.8.8-dev+3e877100",
     "upstreamApplication": "3e87710066b7aa65ef4e46965605ede9e7202c00",
     "upstreamScreens": "33ddc0763c31b5ae0b6380147ba624a7fc0c9273",
-    "ramImageSha256": "dd1997218fbe46ff57131225d3685f562e1c1b6672d3779f556f9ab582168240",
+    "ramImageSha256": "5acc87f46b49240435f28b0a10c4250ab702f703b306e1b26b4a195b614593b2",
     "persistentInstall": false,
     "smartCardInterfacesEnabled": false,
     "validation": "docs/UPSTREAM-PULLS.md",
-    "bench": "baremetal/docs/proxmox-lab.md"
+    "bench": "baremetal/docs/proxmox-lab.md",
+    "cameraMeasurements": "baremetal/docs/app/camera-performance.md"
   },
   "completed": [
     "Received ten full-size carriers with 46 factory placements per board. Retained the ordered fabrication files.",
     "Exercised the landscape LCD, buttons, camera and animated QR scanning on the reworked Pico.",
     "Verified card communication on a separate diagnostic build with forced presence and explicit 3 V. Automatic presence detection remains open.",
     "Integrated the upstream 0.8.8 merge and exercised public transaction, descriptor, passphrase and settings flows.",
-    "Verified the development version label, Settings to Version to Settings navigation and startup on the final RAM build. All 174 bare-metal host tests passed."
+    "Verified the development version label, Settings to Version to Settings navigation and startup on the earlier upstream integration build. All 174 bare-metal host tests passed.",
+    "Recovered ISP color controls and added shutter, gain, 50/60 Hz timing, metering and low-light preview improvements on the reworked full Pico.",
+    "Measured animated UR PSBT scans at 10, 15 and 20 requested symbols/s. Use 10 for variable light. See baremetal/evidence/camera-animated-sweep.csv for all 24 pre-fix trials.",
+    "Verified address, SeedQR, animated PSBT and recovery from an injected unrelated camera frame on the latest RAM build. All 183 bare-metal host tests passed."
   ],
   "remaining": [
+    "Investigate unexpected QR results in deep shade and during symbol changes. Log the reader path and expected-set membership with public targets. Repeat with motion and different lights. The PSBT recovery check only handles unrelated types after assembly starts.",
     "Keep the working demo unit intact. Use an unmodified board for the PCB-003 switch continuity checks and record its ID.",
     "Check the removable Pico fit and J701 solder access before assembling another unit.",
     "Retest interrupted reads on hardware using the diagnostic setup. Physical SeedKeeper operations remain unverified.",

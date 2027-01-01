@@ -469,3 +469,51 @@ symbols/s the matches fell from 91/110 to 41/110, and at 20 and 5
 symbols/s from 47/110 to 25/110. These timings do not establish a
 sensitivity improvement. The app passed all seven cases, including
 UR at 24 at 10, 15 and 20 symbols/s in 2096, 2605 and 3080 ms.
+
+## Shared ISP copies and feedback
+
+Once ISP DMA has completed, the statistics, Y and UV buffers live in
+normal uncached memory. [One copy routine](../../src/isp_copy.rs) now
+serves metering, QR and LVGL. It uses 32-byte ARM bursts when both
+addresses have 8-byte alignment and copies any tail in Rust. The 13040
+statistics bytes require 407 bursts and a 16-byte tail. The metadata
+barrier, checks on measurement and frame IDs, gain readback and overrun
+checks stay in place. The aligned statistics snapshot is cleared in
+8-byte volatile stores even on an error. The meter stops timing before
+the snapshot destructor, so this change to clearing is outside the table.
+
+RAM image `2cb1a26635c07baa3db477d4439fed17fd4df5f7c0668241de60ed045ec08596`
+repeated the preceding 110-frame trials. These are independent captures
+of public targets. The table uses the same 100 post-warmup feedback
+samples per row. Match counts include all 110 attempts.
+
+| Fixture | Gray | Feedback µs | ISP µs | Matches | Steady attempts/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Address | 255 | 1029 | 8951 | 110 | 30.00 |
+| UR at 20 symbols/s | 255 | 1030 | 8951 | 74 | 30.00 |
+| UR at 15 symbols/s | 24 | 554.5 | 8951 | 38 | 25.85 |
+| UR at 5 symbols/s | 20 | 556 | 8951.5 | 28 | 23.53 |
+
+The 20 openings gave median 163189.5 µs first ISP output, 167992.5 µs
+ready (167713–168070), 179 ms to a verified bright address and 263 ms
+to fetch the second frame. All 20 heap checks and both stills passed.
+The three startup frames and the 80 ms settling guard are unchanged.
+
+`mise run baremetal:qr:luma` now covers 40 completed ISP copies,
+including zero length, short tails and the full statistics record,
+plus 537600 RGB565 pixels on emulated ARM. It checks the entire
+little-endian result and destination guards for aligned and unaligned
+inputs and outputs in both display sizes. The existing reduction, crop,
+smoothing and threshold comparisons passed. Rebuilding after enabling
+the exhaustive test by default produced identical raw firmware
+(`1d813b103d17a76a2f3d0dcd52593ab2c332d8f06a5c3ed4da04a953a9a1b3f3`).
+The packaged images differed in two header bytes and their four final
+bytes. The RAM hash above identifies the package actually loaded.
+
+On this image the live-frame display check gave mean 7.359 ms submit
+and 94.797 ms finish with divider 14. Manual, meter, flicker, color,
+Bayer, preview, QR, overlay and clock-sweep checks all passed. The
+[unrelated-frame test](camera-performance.md#recovering-from-an-unrelated-frame)
+again injected exactly one text result during live UR PSBT assembly.
+The application verified the public transaction and reached seed
+selection in 2669 ms.

@@ -97,6 +97,7 @@ receipt = {
     'toolchain': config,
     'archiveSha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
     'bridgeSha256': hashlib.sha256((root / 'qr/bridge.cpp').read_bytes()).hexdigest(),
+    'ispCopySha256': hashlib.sha256((root / 'src/isp_copy.rs').read_bytes()).hexdigest(),
     'previewLumaSha256': hashlib.sha256((root / 'src/qr/luma.rs').read_bytes()).hexdigest(),
     'readerSha256': hashlib.sha256((root / 'src/qr/mod.rs').read_bytes()).hexdigest(),
     'adaptations': [

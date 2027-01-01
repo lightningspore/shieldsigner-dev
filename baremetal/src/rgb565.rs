@@ -16,6 +16,7 @@ pub fn pixel(y: u8, u: u8, v: u8) -> u16 {
 // The 640×480 ISP plane is uncached on the Pico. Stage one Y and one UV
 // row with the same burst reader as the QR path. LVGL owns the destination
 // in little-endian RGB565. The direct SPI path below stays big-endian.
+#[cfg(any(feature = "native-ui", test, not(target_os = "none")))]
 pub fn lvgl_frame(
     frame: &[u8],
     output: &mut [u8],

@@ -57,18 +57,7 @@ struct StatisticsSnapshot([u8; iq::statistics::BUFFER_BYTES]);
 #[cfg(feature = "full-pico-lcd")]
 impl StatisticsSnapshot {
     fn copy(&mut self, bytes: &[u8]) -> &[u8] {
-        const { assert!(iq::statistics::BUFFER_BYTES.is_multiple_of(8)) };
-        assert_eq!(bytes.len(), self.0.len());
-        if bytes.as_ptr().cast::<u64>().is_aligned() {
-            for (i, dst) in self.0.chunks_exact_mut(8).enumerate() {
-                // Input alignment and length are checked above. u64 accepts
-                // every bit pattern and native bytes preserve the DMA layout.
-                let value = unsafe { core::ptr::read_volatile(bytes.as_ptr().cast::<u64>().add(i)) };
-                dst.copy_from_slice(&value.to_ne_bytes());
-            }
-        } else {
-            self.0.copy_from_slice(bytes);
-        }
+        super::isp_copy::copy_bytes(bytes, &mut self.0);
         &self.0
     }
 }
@@ -76,8 +65,11 @@ impl StatisticsSnapshot {
 #[cfg(feature = "full-pico-lcd")]
 impl Drop for StatisticsSnapshot {
     fn drop(&mut self) {
-        for b in &mut self.0 {
-            unsafe { core::ptr::write_volatile(b, 0) };
+        const { assert!(iq::statistics::BUFFER_BYTES.is_multiple_of(8)) };
+        for chunk in self.0.chunks_exact_mut(8) {
+            // The snapshot is 8-byte aligned and every chunk starts at
+            // a multiple of 8. Erase the complete block on all exits.
+            unsafe { core::ptr::write_volatile(chunk.as_mut_ptr().cast::<u64>(), 0) };
         }
     }
 }

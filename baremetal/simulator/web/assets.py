@@ -22,6 +22,7 @@ INPUTS = (
     'src/hash_runtime.rs',
     'src/unicode_runtime.rs',
     'src/rgb565.rs',
+    'src/isp_copy.rs',
     'hash-core/src/*.rs',
     'hash-core/Cargo.toml',
     'ui/*.h',

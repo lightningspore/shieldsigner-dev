@@ -3,9 +3,10 @@
 //! Only geometry, scheduling and numeric diagnostics survive a call.
 extern crate alloc;
 
+#[cfg(test)]
+#[path = "../isp_copy.rs"]
+mod isp_copy;
 mod luma;
-#[cfg(feature = "native-ui")]
-pub(crate) use luma::copy_row as copy_plane_row;
 use self::alloc::vec::Vec;
 use luma::{Window, FULL, HALF, HEIGHT, REDUCED_FRAME, ROWS, WIDTH};
 

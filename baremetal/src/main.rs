@@ -70,6 +70,8 @@ mod interrupts;
 mod isp;
 #[cfg(feature = "full-pico-lcd")]
 mod isp_bayer;
+#[cfg(any(feature = "native-ui", feature = "full-pico-lcd"))]
+mod isp_copy;
 #[cfg(feature = "isp-3a-test")]
 mod isp_3a;
 #[cfg(feature = "isp-3a-test")]

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Execute the ARM preview reductions and native crops, checking every pixel."""
+"""Check completed ISP copies, RGB565 previews and QR pixels on emulated ARM."""
 
 import random
 import struct
@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
-from unicorn import Uc, UC_ARCH_ARM, UC_MODE_ARM, UC_PROT_READ
+from unicorn import UC_ARCH_ARM, UC_MODE_ARM, UC_PROT_READ, Uc
 from unicorn.arm_const import (
     UC_ARM_REG_LR,
     UC_ARM_REG_PC,
@@ -29,6 +29,11 @@ def compile_reducer(folder):
         '''#![no_std]
 #![no_main]
 use core::slice::{from_raw_parts, from_raw_parts_mut};
+#[path="COPY_PATH"]
+mod isp_copy;
+#[allow(dead_code)]
+#[path="RGB_PATH"]
+mod rgb565;
 #[path="LUMA_PATH"]
 mod luma;
 #[panic_handler]
@@ -36,7 +41,14 @@ fn panic(_: &core::panic::PanicInfo) -> ! { loop {} }
 
 #[no_mangle]
 pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize, area: *const u8) -> u32 {
-    if (8..=14).contains(&op) {
+    if op == 16 || op == 17 {
+        let n = if op == 16 { 115200 } else { 153600 };
+        return rgb565::lvgl_frame(from_raw_parts(src, rgb565::FRAME_BYTES),
+            from_raw_parts_mut(dst, n), isp_copy::copy_bytes).is_ok() as u32;
+    } else if op == 15 {
+        let n = area.cast::<u32>().read() as usize;
+        isp_copy::copy_bytes(from_raw_parts(src, n), from_raw_parts_mut(dst, n));
+    } else if (8..=14).contains(&op) {
         let win = area.cast::<luma::Window>().read();
         let Some(n) = win.reduced_len() else { return 0 };
         let input = from_raw_parts(src, n);
@@ -63,6 +75,8 @@ pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize, area: *c
     1
 }
 '''.replace("LUMA_PATH", str(ROOT / 'src/qr/luma.rs'))
+        .replace("COPY_PATH", str(ROOT / 'src/isp_copy.rs'))
+        .replace("RGB_PATH", str(ROOT / 'src/rgb565.rs'))
     )
     elf = folder / 'entry.elf'
     subprocess.run(
@@ -73,6 +87,7 @@ pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize, area: *c
             '--',
             'rustc',
             '--edition=2021',
+            '--cfg=feature="native-ui"',
             '--target=armv7a-none-eabi',
             '-Ctarget-cpu=cortex-a7',
             '-Copt-level=s',
@@ -92,6 +107,20 @@ pub unsafe extern "C" fn check(src: *const u8, dst: *mut u8, op: usize, area: *c
             for s in image.iter_segments()
             if s.header.p_type == 'PT_LOAD'
         ]
+
+
+def lvgl_reference(frame, width):
+    output = bytearray()
+    for row in range(240):
+        for x in range(320 - width, 320 + width, 2):
+            y = frame[1280 * row + x] - 16
+            uv = 307200 + 640 * row + x
+            u, v = frame[uv] - 128, frame[uv + 1] - 128
+            r = min(255, max(0, (298 * y + 409 * v + 128) // 256))
+            g = min(255, max(0, (298 * y - 100 * u - 208 * v + 128) // 256))
+            b = min(255, max(0, (298 * y + 516 * u + 128) // 256))
+            output.extend(struct.pack('<H', (r // 8) * 2048 + (g // 4) * 32 + b // 8))
+    return bytes(output)
 
 
 def expected(data, bin2):
@@ -147,7 +176,7 @@ def main():
     arm.mem_map(low, (high - low + 4095) & ~4095)
     for addr, data in segments:
         arm.mem_write(addr, data)
-    arm.mem_map(SRC, 0x4C000, UC_PROT_READ)
+    arm.mem_map(SRC, 0x71000, UC_PROT_READ)
     arm.mem_map(DST, 0x4C000)
     arm.mem_map(STACK, 0x10000)
     rng = random.Random(0x3336)
@@ -168,6 +197,39 @@ def main():
         if arm.reg_read(UC_ARM_REG_PC) != END:
             raise AssertionError('ARM routine did not return')
         return arm.reg_read(UC_ARM_REG_R0)
+
+    # Include the 13,040-byte ISP statistics snapshot and its 16-byte tail.
+    sizes = (0, 1, 8, 31, 32, 33, 480, 640, 1280, 13040)
+    offsets = ((0, 0), (1, 0), (0, 1), (4, 4))
+    sample = bytes(range(256)) * 51
+    for length in sizes:
+        arm.mem_write(STACK, struct.pack('<I', length))
+        data = sample[:length]
+        for source_offset, target_offset in offsets:
+            arm.mem_write(SRC + source_offset, sample)
+            arm.mem_write(DST + target_offset, guard + bytes(length) + guard)
+            if (
+                execute(SRC + source_offset, DST + 16 + target_offset, 15) != 1
+                or arm.mem_read(DST + target_offset, length + 32) != guard + data + guard
+            ):
+                raise AssertionError(('ISP copy', length, source_offset, target_offset))
+    print('PASS', len(sizes) * len(offsets), 'ARM ISP copies and destination guards')
+
+    frame = random.Random(565).randbytes(460800)
+    pixels = 0
+    for op, width in [(16, 240), (17, 320)]:
+        result = lvgl_reference(frame, width)
+        n = len(result)
+        for source_offset, target_offset in offsets:
+            arm.mem_write(SRC + source_offset, frame)
+            arm.mem_write(DST + target_offset, guard + bytes(n) + guard)
+            if (
+                execute(SRC + source_offset, DST + 16 + target_offset, op) != 1
+                or arm.mem_read(DST + target_offset, n + 32) != guard + result + guard
+            ):
+                raise AssertionError(('LVGL', width, source_offset, target_offset))
+            pixels += n // 2
+    print('PASS', pixels, 'ARM LVGL RGB565 pixels and destination guards')
 
     for image in [bytes(307200), b'\xff' * 307200, bytes(range(256)) * 1200, rng.randbytes(307200)]:
         for bin2 in (False, True):

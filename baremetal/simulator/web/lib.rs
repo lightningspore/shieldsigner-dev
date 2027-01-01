@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #[path = "../../src/hash_runtime.rs"]
 mod hash_runtime;
+#[path = "../../src/isp_copy.rs"]
+mod isp_copy;
 #[path = "../preview.rs"]
 mod preview;
 #[path = "../../src/qr/mod.rs"]

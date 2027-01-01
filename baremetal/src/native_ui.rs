@@ -57,7 +57,7 @@ unsafe extern "C" fn bm_ui_scan_convert(frame:*const u8,length:usize,output:*mut
     if frame.is_null()||output.is_null()||length!=super::rgb565::FRAME_BYTES||capacity!=FRAME_BYTES{return -1;}
     let source=core::slice::from_raw_parts(frame,length);
     let target=core::slice::from_raw_parts_mut(output,capacity);
-    super::rgb565::lvgl_frame(source,target,super::qr::copy_plane_row).map_or(-1, |_| 0)
+    super::rgb565::lvgl_frame(source,target,super::isp_copy::copy_bytes).map_or(-1, |_| 0)
 }
 
 

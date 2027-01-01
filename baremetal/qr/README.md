@@ -15,10 +15,11 @@ The compiler/toolchain and resulting archive hashes are recorded in its manifest
 
 `qr.decode(packed_luma,width,height)` returns raw payload bytes, or `None` for no
 valid code. Dimensions are bounded to 640x480 and length must match exactly.
-Pass `frame[:640*480]` for a camera NV12 buffer. The C++ shim contains exceptions;
-Python allocates the returned bytes only after the C++ stack has unwound. Payloads
-are never printed by the decoder. Format interpretation/animated assembly belongs
-to the original app DecodeQR model, which is not yet connected to this API.
+The [application adapter](../app/seedsigner_port/decode_platform.py) passes
+the luma plane of a live NV12 frame to `qr.decode_preview`. The C++ shim
+contains exceptions. Python allocates the returned bytes only after the C++
+stack has unwound. The decoder never prints payloads. The application's
+`DecodeQR` model interprets formats and assembles animated fragments.
 
 `mise run baremetal:qr:prepare` regenerates public text/binary QR fixtures using
 pinned qrcode8.2. `mise run baremetal:qr:gate` exercises exact bytes, rotation,
@@ -42,3 +43,21 @@ It compares both paths with simple scalar references, including aligned and
 unaligned inputs, extreme values and seeded noise. The web and board manifests
 include the reducer header. Optical results and tradeoffs are in
 [Full Pico optical measurements](../docs/app/camera-performance.md).
+
+### Proposed Rust and C++ split
+
+For a future refactor, keep ZXing-C++ upstream and move ShieldSigner's
+image processing and retry decisions into Rust. These currently span
+[preview_luma.h](preview_luma.h), [bridge.cpp](bridge.cpp) and the
+[MicroPython binding](../micropython/modqr.c).
+
+Rust would handle downsampling, noise reduction, local thresholding,
+region tracking and when to retry at full resolution. A thin C++ wrapper
+would make one ZXing call per attempt, catch exceptions and return status,
+payload bytes, corner positions and polarity through a C interface.
+Keep the existing MicroPython API and Python fragment assembly unchanged.
+
+This would isolate the code we maintain from ZXing upgrades. Before
+switching, compare pixel output, scratch memory use and clearing, and
+end-to-end scans against the [bench results](../docs/app/camera-performance.md),
+including dim and inverted targets.

@@ -6,6 +6,27 @@ Use a RAM development build on a dedicated board. The USB console interrupts
 the running app. The logs contain no captured frames. Use the normal ScanView
 optical gate separately for fragment assembly, UI and routing.
 
+## Reading these results
+
+The sections below follow the experiments in order. Earlier measurements
+document intermediate firmware. Start with the following sections for
+current behavior.
+
+| Question | Where to look |
+| --- | --- |
+| How quickly can the camera start? | [Three-frame start and repeated openings](#three-frame-preview-start) |
+| What does the actual app achieve? | [Complete scans with LCD updates](#application-results-with-row-transfers) |
+| Is the sensor, ISP or decoder taking the time? | [Meter fields](#live-metering) and [measured timings](#cached-camera-reads-and-stage-timing) |
+| How does a moving symbol affect the reader? | [Window tracking](#following-a-full-resolution-read) and [light changes](#recovering-from-a-light-change-during-qr-hold) |
+| How dark can the target get? | [Very dim targets and false positives](#very-dim-targets-and-false-positives) |
+| Which controls can I adjust? | [Color](#session-only-color-controls), [flicker](#anti-flicker-frequency) and [exposure](#fixed-exposure-for-repeatable-comparisons) |
+
+Panel levels are digital values on one display at fixed geometry. An
+attempt is a frame handed to the decoder. A match is a verified result,
+including repeats. For useful throughput, compare the time to reconstruct
+the same payload at the same source rate. Never interpret a 30 Hz preview
+as 30 distinct decoded fragments per second.
+
 ## Reproduce a light sweep
 
 Run from the repo root with the usual mise environment. Generate a matched
@@ -718,3 +739,57 @@ the expected sets. A separate diagnostic (`312daa84`) recorded reader type,
 format and polarity across 2560 more frames, giving 1906 matches and 654
 misses. It did not reproduce the mismatch. These repeats cannot clear the
 original failure. Do not rely on a single locally thresholded result.
+
+### Requiring two matching results
+
+The revised Full Pico reader uses the alternative at gain code 6144
+(48×) or higher. This confines extra work to the very noisy range.
+On a failed ordinary reduced scan with full search allowed, compare two
+different thresholds on the same 2×2-binned pixels. The first uses
+19×19 with bias 0. The second uses 21×21 with bias 1. Restrict both
+passes to standard Model 2 QR. A result needs two valid decodes with
+identical payload bytes. A failed confirmation leaves the existing
+full-frame search available. After a match, two fast attempts can use
+the same method, still requiring agreement. A session stores only the
+method hint and any tracking geometry. The two passes share one frame,
+so agreement is a consistency check. It cannot authenticate a payload.
+
+Test image `1b9576dca24974342e6bfb4dc512a5d4560781ed01747156085521feb62903c7`.
+All twelve fixed-position runs completed without an unexpected symbol.
+The 1564 attempts include 1134 matches, duplicates and a blank control.
+The UR fixture ran at 5 symbols/s. At 14 the ordinary address reader
+previously yielded 2/36. The new gate yielded 90/160 but still took
+1.82 seconds to get its first match.
+
+| Fixture | Light | Matches | First ms | Tail attempts/s | Tail matches/s | Longest miss run |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| address | 16 | 83/96 | 452 | 30.01 | 25.54 | 2 |
+| address | 14 | 90/160 | 1823 | 18.41 | 11.66 | 13 |
+| seedqr | 16 | 93/96 | 457 | 29.99 | 29.99 | 2 |
+| seedqr | 14 | 218/256 | 716 | 17.99 | 17.0 | 4 |
+| seedqr | 14 | 242/320 | 584 | 19.18 | 15.2 | 4 |
+| seedqr | 13 | 26/96 | 2063 | 12.78 | 3.54 | 14 |
+| ur-psbt | 255 | 84/100 | 240 | 30.01 | 25.11 | 1 |
+| ur-psbt | 40 | 86/100 | 356 | 29.79 | 26.14 | 1 |
+| ur-psbt | 24 | 91/110 | 357 | 25.29 | 20.61 | 2 |
+| ur-psbt | 20 | 79/110 | 511 | 23.91 | 18.16 | 2 |
+| ur-psbt | 18 | 42/72 | 507 | 19.51 | 11.15 | 3 |
+| blank | 0 | 0/48 | — | 7.58 | 0.0 | 48 |
+
+At gray 14 the moving SeedQR test alternated offsets −200 and −56
+every 1.5 seconds and managed 51/160. There were gaps of up to 1.87 s
+between reads. Holding the target centered still matters. Alternating
+the light from 255 to 14 every two seconds gave 163/192 with no gap over
+350 ms between successful reads. Both tests used the same public seed.
+
+All eight application routes passed. The address took 898 ms at 14
+and 555 ms at 255. The SeedQR took 1945 ms at 13, 1184 ms at 14 and
+878 ms at 40. Animated UR reconstruction took 4309 ms at 20 (5 symbols/s),
+2847 ms at 24 (8 symbols/s) and 2147 ms at 255 (10 symbols/s).
+
+The Thumb test compared 614400 thresholded pixels to an independent
+integral-image implementation, including clipped borders and guards.
+A temporary host stub exercised conflicting bytes, missing second reads,
+errors, native fallback and matching pairs. The physical gate checked
+each returned symbol against the expected public set. This controlled
+test cannot rule out misreads under other lighting or with other payloads.

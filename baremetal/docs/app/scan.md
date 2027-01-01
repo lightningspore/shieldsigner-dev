@@ -184,7 +184,10 @@ consecutive miss gets the full-resolution fallback, as do startup, frame
 gaps and non-camera inputs. `qr.decode` retains unconditional fallback.
 If a native fallback was needed, fast attempts follow its location at
 full resolution, including inverted targets. See the [tracking tests](camera-performance.md#tracking-dense-qr-symbols).
-This avoids spending ~100 ms retrying a torn QR during a symbol change.
+At 48× sensor gain and above, a miss in the ordinary reduced reader
+can try two local thresholds. Both must yield identical standard QR bytes.
+See the [dim-target results and limits](camera-performance.md#requiring-two-matching-results).
+The fast-only budget avoids spending ~100 ms retrying a torn QR during a symbol change.
 Two runs with the 5 fps fixture produced 293/300 hits in 10.923 seconds
 (27.46 attempts/s, 26.82 successful reads/s including repeats). Individual
 50-frame windows ranged from 24.05 to 30.01 attempts/s. Three full

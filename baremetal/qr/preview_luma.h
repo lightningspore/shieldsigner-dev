@@ -6,6 +6,11 @@ typedef struct {
     unsigned x, y, width, height, inverted;
 } PreviewWindow;
 
+typedef struct {
+    PreviewWindow window;
+    unsigned local;
+} PreviewHint;
+
 #ifdef __cplusplus
 #include <cstdint>
 #include <cstring>
@@ -117,6 +122,37 @@ inline void reduce(const uint8_t* image, uint8_t* data, bool bin2, uint8_t* rows
             }
         } else {
             for (unsigned x = 0; x < 320; ++x) dst[x] = row[x * 2];
+        }
+    }
+}
+// Compare a 2x2-binned pixel with the mean of a clipped square.
+// The two readers use different window sizes and noise margins.
+// Column sums are bounded by 21 * 255. No divisions are needed.
+// The caller clears input, output and column scratch after each attempt.
+inline void local_threshold(const uint8_t* input, uint8_t* output, uint16_t* columns, bool confirm) {
+    constexpr unsigned w = 320, h = 240;
+    const unsigned r = confirm ? 10 : 9;
+    const unsigned bias = confirm ? 1 : 0;
+    for (unsigned x = 0; x < w; ++x) {
+        unsigned sum = 0;
+        for (unsigned y = 0; y < r; ++y) sum += input[y * w + x];
+        columns[x] = sum;
+    }
+    auto extent = [r](unsigned p, unsigned limit) {
+        return (p + r < limit ? p + r + 1 : limit) - (p > r ? p - r : 0);
+    };
+    for (unsigned y = 0; y < h; ++y) {
+        if (y + r < h)
+            for (unsigned x = 0; x < w; ++x) columns[x] += input[(y+r) * w + x];
+        if (y > r)
+            for (unsigned x = 0; x < w; ++x) columns[x] -= input[(y-r-1) * w + x];
+        unsigned sum = 0;
+        for (unsigned x = 0; x < r; ++x) sum += columns[x];
+        for (unsigned x = 0; x < w; ++x) {
+            if (x + r < w) sum += columns[x+r];
+            if (x > r) sum -= columns[x-r-1];
+            unsigned i = y * w + x;
+            output[i] = (input[i] + bias) * extent(x, w) * extent(y, h) < sum ? 0 : 255;
         }
     }
 }

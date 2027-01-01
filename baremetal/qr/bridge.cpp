@@ -46,8 +46,9 @@ struct Luma {
 // Return -1 on invalid arguments/error, -2 on oversize output, 0 on no code,
 // or payload length + 1 (therefore a valid empty QR is distinguishable).
 extern "C" int bm_qr_decode(const uint8_t* image, unsigned width, unsigned height,
-                             uint8_t* output, unsigned capacity, unsigned quick, unsigned bin2,
-                             PreviewWindow* window) noexcept {
+                             uint8_t* output, unsigned capacity, unsigned quick, unsigned gain,
+                             PreviewHint* hint) noexcept {
+    auto* window = hint ? &hint->window : nullptr;
     if (!image || !output || !width || !height || width > 640 || height > 480)
         return -1;
     try {
@@ -72,10 +73,40 @@ extern "C" int bm_qr_decode(const uint8_t* image, unsigned width, unsigned heigh
                 return tracked;
             }
             constexpr unsigned plane = 320 * 240;
-            scratch.used = plane + (window ? 1280 : 0);
-            preview_luma::reduce(image, data, bin2, window ? data + plane : nullptr);
+            scratch.used = plane + (hint ? 1280 : 0);
+            preview_luma::reduce(image, data, gain >= 16 * 128, hint ? data + plane : nullptr);
+            auto local = [&]() {
+                scratch.used = 2 * plane + 320 * sizeof(uint16_t);
+                auto* columns = reinterpret_cast<uint16_t*>(data + 2 * plane);
+                auto binary = fast;
+                binary.setFormats(ZXing::BarcodeFormat::QRCodeModel2)
+                      .setBinarizer(ZXing::Binarizer::FixedThreshold);
+                auto read_binary = [&](bool confirm) {
+                    preview_luma::local_threshold(data, data + plane, columns, confirm);
+                    return ZXing::ReadBarcode(
+                        ZXing::ImageView{data + plane, 320, 240, ZXing::ImageFormat::Lum}, binary);
+                };
+                // Never accept a lone match from this noisy transform.
+                // Both thresholds must yield the same standard QR bytes.
+                auto a = read_binary(false);
+                if (!a.isValid()) return a;
+                auto b = read_binary(true);
+                if (!b.isValid() || b.bytes() != a.bytes()) return ZXing::Barcode{};
+                return a;
+            };
+            // At high gain, try the alternative only after a miss. A
+            // successful local read can reuse it for the two fast attempts.
+            const bool noisy = hint && gain >= 48 * 128;
+            if (quick && noisy && hint->local) return local();
             auto result = ZXing::ReadBarcode(ZXing::ImageView{data, 320, 240, ZXing::ImageFormat::Lum}, fast);
             if (result.isValid() || quick) return result;
+            if (noisy) {
+                auto filtered = local();
+                if (filtered.isValid()) {
+                    hint->local = 1;
+                    return filtered;
+                }
+            }
             scratch.used = width * height;
             if (!window || !preview_luma::crop(image, data, {0, 0, 640, 480, 0}))
                 std::memcpy(data, image, scratch.used);

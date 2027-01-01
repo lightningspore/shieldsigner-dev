@@ -29,8 +29,12 @@ def compile_reducer(folder):
     entry = folder / 'entry.cpp'
     entry.write_text('''#include "preview_luma.h"
 extern "C" bool check(const uint8_t* src, uint8_t* dst, unsigned operation) {
-    if (operation == 2 || operation == 3) {
-        preview_luma::reduce(src, dst, operation == 3, dst + 320*240);
+    if (operation == 2 || operation == 5) {
+        preview_luma::local_threshold(src, dst, reinterpret_cast<uint16_t*>(dst + 320*240), operation == 5);
+        return true;
+    }
+    if (operation == 3 || operation == 4) {
+        preview_luma::reduce(src, dst, operation == 4, dst + 320*240);
         return true;
     }
     if (operation > 1)
@@ -75,6 +79,29 @@ def expected(data, bin2):
     )
 
 
+def local_reference(image, confirm):
+    # Independent integral image with a zero boundary for clipped windows.
+    w, h = 320, 240
+    radius = 10 if confirm else 9
+    totals = [[0] * (w + 1)]
+    for y in range(h):
+        row, running = [0], 0
+        for x in range(w):
+            running += image[y * w + x]
+            row.append(running + totals[-1][x + 1])
+        totals.append(row)
+    out = bytearray(w * h)
+    for y in range(h):
+        top, bottom = max(y - radius, 0), min(y + radius + 1, h)
+        for x in range(w):
+            left, right = max(x - radius, 0), min(x + radius + 1, w)
+            total = totals[bottom][right] - totals[bottom][left]
+            total -= totals[top][right] - totals[top][left]
+            i = y * w + x
+            out[i] = 0 if (image[i] + confirm) * (bottom - top) * (right - left) < total else 255
+    return out
+
+
 def main():
     with tempfile.TemporaryDirectory() as temp:
         entry, address, code = compile_reducer(Path(temp))
@@ -116,7 +143,7 @@ def main():
                 cases += 1
                 arm.mem_write(DST, guard + bytes(76800 + 1280) + guard)
                 if (
-                    execute(SRC + offset, DST + 16, 2 + int(bin2)) != 1
+                    execute(SRC + offset, DST + 16, 3 + int(bin2)) != 1
                     or arm.mem_read(DST, 76816) != guard + result
                     or arm.mem_read(DST + 76816 + 1280, 16) != guard
                 ):
@@ -162,6 +189,19 @@ def main():
     if execute(SRC + 1, DST + 16, STACK) or execute(SRC, DST + 20, STACK):
         raise AssertionError('Unaligned crop accepted')
     print('PASS', 2 * len(windows), 'Thumb crops,', len(invalid) + 2, 'rejected inputs')
+
+    plane = 320 * 240
+    for image in [bytes(plane), b'\xff' * plane, bytes(range(256)) * 300, rng.randbytes(plane)]:
+        arm.mem_write(SRC, image)
+        for op in (2, 5):
+            arm.mem_write(DST, guard + b'\x55' * (plane + 640) + guard)
+            if (
+                execute(SRC, DST + 16, op) != 1
+                or arm.mem_read(DST, plane + 16) != guard + local_reference(image, op == 5)
+                or arm.mem_read(DST + 16 + plane + 640, 16) != guard
+            ):
+                raise AssertionError('Local threshold mismatch')
+    print('PASS', 8 * plane, 'locally thresholded pixels and scratch guards')
 
 
 if __name__ == '__main__':

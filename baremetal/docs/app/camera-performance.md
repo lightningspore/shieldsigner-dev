@@ -98,3 +98,20 @@ Address at 255 took 910 ms and SeedQR at 40 took 1226 ms. The 1-input,
 Attempt rates include UI and fragment processing over the first-to-last
 attempt span. Total times also include opening and routing. Starting fountain
 fragment and transition phase vary across runs.
+
+## Stop counting after proof of RAW DMA
+
+Image `8170afeed1c8ee33a5734f85b6d050863b81144418e1958ff6e8385671bf98aa`.
+Keep the full sentinel fill of both RAW slots. For preview, stop the uncached
+read after the first word differs. A failed buffer still gets checked to the
+end. The diagnostic still reports an exact count. As before, this check only
+establishes a nonempty transfer. Frame order, error flags and ISP completion
+are checked independently.
+
+On the same 13 openings, first ISP median was 240 ms. Ready median was 324 ms
+(range 323–344 ms), down 260 ms from the four-frame version. Address hits
+matched the reference at all eight levels. First hit at 255 was 347 ms.
+Animated counts were 60/68 and 55/68, step 127/132, low contrast 35/36 and
+SeedQR 28/28. The six application cases passed again. Address took 670 ms
+and dim SeedQR 991 ms. PSBT attempts/s at levels 255 and 64 were 22.00 and
+21.31 at 5 symbols/s, then 17.81 and 20.86 at 10 symbols/s.

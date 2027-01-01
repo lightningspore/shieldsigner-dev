@@ -308,14 +308,19 @@ pub fn run() {
         return;
     }
     let base = BUFFERS[last_buffer];
-    let mut changed = 0;
-    for offset in (0..FRAME_BYTES).step_by(4) {
-        if unsafe { read(base + offset) } != 0xa5a5a5a5 {
-            changed += 1;
-        }
-    }
-    let _ = writeln!(super::cpu::Console, "@@CAM_DMA changed_words={}\r", changed);
-    if changed == 0 {
+    // The diagnostic reports an exact count. Preview needs the same
+    // nonzero check, without reading a whole uncached RAW buffer on success.
+    let mut changed = (0..FRAME_BYTES)
+        .step_by(4)
+        .filter(|offset| unsafe { read(base + offset) } != 0xa5a5a5a5);
+    let received = if frames == 10 {
+        let count = changed.count();
+        let _ = writeln!(super::cpu::Console, "@@CAM_DMA changed_words={}\r", count);
+        count != 0
+    } else {
+        changed.next().is_some()
+    };
+    if !received {
         super::put(b"@@FAIL camera-dma-unchanged\r\n");
         return;
     }

@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: MIT
+"""Bench orchestration and schedule tests without a display or connected Pico."""
+
+import csv
+import io
+import json
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import MagicMock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import bench_session as bench
+import optical_sweep as sweep
+
+
+class SweepTest(unittest.TestCase):
+    def setUp(self):
+        self.request = dict(
+            case='address',
+            grids=['\n'.join(['0' * 41] * 41)],
+            hashes=['a' * 64],
+            scale=14,
+            x=-128,
+            y=0,
+            gray=255,
+            fps=1,
+            settle_ms=200,
+            budget_ms=1000,
+        )
+
+    def test_exact_scale_and_bounds(self):
+        code, frames = bench.prepare(self.request)
+        self.assertIn("CASE='address'", code)
+        self.assertEqual([len(frame) for frame in frames], [bench.SIZE])
+        for change in (
+            dict(scale=15),
+            dict(x=-226),
+            dict(y=14),
+            dict(fps=0),
+            dict(fps=21),
+            dict(gray=256),
+            dict(settle_ms=-1),
+            dict(grids=[]),
+            dict(grids=['bad']),
+            dict(grids=self.request['grids'] * 2),
+            dict(scale=True),
+        ):
+            with self.assertRaises(ValueError):
+                bench.prepare(dict(self.request, **change))
+
+    def test_restore_on_failure_and_vt_switch(self):
+        file = MagicMock()
+        file.__enter__.return_value.fileno.return_value = 5
+        for stays in (True, False):
+            with (
+                patch('builtins.open', return_value=file),
+                patch.object(bench, 'active', side_effect=[True, stays]),
+                patch.object(bench.fcntl, 'flock'),
+                patch.object(bench, 'SIZE', 4),
+                patch.object(bench.os, 'pread', return_value=b'orig'),
+                patch('pathlib.Path.read_text', side_effect=['1024,600', '32', '4096']),
+                patch.object(bench, 'write_frame') as write,
+            ):
+                with self.assertRaisesRegex(RuntimeError, 'failed scan'):
+                    with bench.display():
+                        raise RuntimeError('failed scan')
+                if stays:
+                    write.assert_called_once_with(5, b'orig')
+                else:
+                    write.assert_not_called()
+
+    def test_play_skips_late_frames(self):
+        with (
+            patch.object(bench, 'ThreadPoolExecutor') as pool,
+            patch.object(bench.time, 'monotonic', side_effect=[0, 0, 0.11, 0.34]),
+            patch.object(bench.time, 'sleep'),
+        ):
+            future = pool.return_value.__enter__.return_value.submit.return_value
+            future.done.side_effect = [False, True]
+            future.result.return_value = 'done'
+            seen = []
+            report = bench.play(seen.append, 'ABCD', 10, 100, lambda: None)
+            self.assertEqual(seen, list('ABD'))
+            self.assertEqual(report, dict(result='done', writes=3, skipped=1))
+            with patch.object(sweep.subprocess, 'run') as run:
+                run.return_value.stdout = json.dumps(report)
+                with self.assertRaisesRegex(ValueError, 'skipped source'):
+                    sweep.measure(['bench'], self.request, None)
+
+    def test_schedule_and_no_implicit_execution(self):
+        density = list(sweep.schedule('density', 2))
+        self.assertEqual(len(density), 48)
+        self.assertEqual(len(set(row[1] for row in density)), 24)
+        for forward, reverse in zip(density[:24], reversed(density[24:])):
+            self.assertEqual(forward[1], reverse[1])
+            self.assertNotEqual(forward[2], reverse[2])
+        self.assertEqual(len(sweep.scenes('framing')), 26)
+        stream = io.StringIO()
+        with (
+            patch.object(sweep, 'deck', return_value=(self.request['grids'], [], '')),
+            patch.object(sweep, 'measure') as measure,
+        ):
+            self.assertEqual(sweep.run('smoke', 1, stream, None), 0)
+            measure.assert_not_called()
+            measure.return_value = dict(outcome='verified')
+            self.assertEqual(sweep.run('smoke', 1, io.StringIO(), ['test']), 1)
+        plan = list(csv.DictReader(io.StringIO(stream.getvalue())))
+        self.assertEqual(len(plan), 8)
+        self.assertEqual(plan[-2]['gray'], '0')
+        self.assertEqual(plan[-1]['case'], 'address')

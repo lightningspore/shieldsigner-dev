@@ -1455,6 +1455,10 @@ run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/usb_cons
 description = "Interrupt native acquisition on DUT1 over USB and verify session/heap cleanup"
 run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/preview_interrupt_gate.py"
 
+[tasks."baremetal:camera:sweep"]
+description = "Plan public ScanView smoke, density or framing trials. Pass --runner last to use a reserved optical bench"
+run = "uv run --python 3.13 --with segno==1.6.6 --with urtypes==1.0.1 --with embit==0.8.0 python baremetal/tools/optical_sweep.py"
+
 [tasks."baremetal:camera:hold"]
 description = "Test preview exposure hold, transition rejection and recovery without a board"
 run = [

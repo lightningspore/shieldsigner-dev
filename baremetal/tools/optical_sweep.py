@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: MIT
+"""Plan a public Full Pico optical sweep. Only --runner starts a hardware session."""
+
+import argparse
+import csv
+from dataclasses import asdict, dataclass
+from functools import cache
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import optical_trial
+
+COMPACT = {30: 11, 80: 8, 120: 7, 200: 6}
+
+
+@dataclass(frozen=True)
+class Scene:
+    case: str = 'ur-psbt'
+    fragment: int = 30
+    scale: int = 11
+    gray: int = 255
+    fps: int = 10
+    x: int = -128
+    y: int = 0
+    budget_ms: int = 6500
+
+
+def scenes(profile):
+    if profile == 'smoke':
+        address = Scene('address', scale=13, fps=1)
+        return [
+            address,
+            Scene('seedqr', scale=14, gray=24, fps=1),
+            Scene(fps=15),
+            Scene(gray=24),
+            Scene(fragment=120, scale=7),
+            Scene(fragment=200, scale=6, gray=24),
+            Scene('address', scale=13, gray=0, fps=1, budget_ms=1200),
+            address,
+        ]
+    if profile == 'density':
+        return [
+            Scene(fragment=b, scale=scale, gray=g, fps=f)
+            for b, scale in COMPACT.items()
+            for g in (255, 24)
+            for f in (10, 15, 20)
+        ]
+    if profile == 'framing':
+        return [
+            Scene(fragment=b, scale=scale, gray=g, x=x, budget_ms=4000)
+            for b, large in ((30, 14), (80, 10), (120, 9), (200, 8))
+            for g in (255, 24)
+            for scale, x in ((large, -128), (large, -148), (COMPACT[b], -128))
+        ] + [Scene(scale=13, y=y, budget_ms=4000) for y in (-32, 32)]
+    raise ValueError('Unknown sweep')
+
+
+@cache
+def deck(case, fragment):
+    import bench_fixtures as fx
+    import optical_scan_test as scans
+
+    grids = list(fx.grids(case, fragment))
+    hashes = [optical_trial.digest(p.encode()) for p in fx.payloads(case, fragment)]
+    if case == 'ur-psbt':
+        expected = scans.PSBT.parse(scans.fixture_psbt()).serialize()
+    elif case == 'seedqr':
+        expected = ' '.join(scans.SEED).encode()
+    else:
+        expected = scans.ADDRESS.encode()
+    return grids, hashes, optical_trial.digest(expected)
+
+
+def schedule(profile, repeats):
+    cells = scenes(profile)
+    for n in range(repeats):
+        # Reverse on alternate passes and shift the launch relative to the symbol clock.
+        for scene in reversed(cells) if n % 2 else cells:
+            yield n + 1, scene, 200 + 17 * (n % 6)
+
+
+def measure(command, request, expected):
+    output = subprocess.run(
+        command,
+        input=json.dumps(request),
+        text=True,
+        stdout=subprocess.PIPE,
+        check=True,
+        timeout=request['budget_ms'] / 1000 + 35,
+    )
+    reply = json.loads(output.stdout)
+    writes, skipped = reply['writes'], reply['skipped']
+    if type(writes) is not int or type(skipped) is not int or writes < 1 or skipped != 0:
+        raise ValueError('Invalid or skipped source writes')
+    result = optical_trial.verify(
+        reply['result'], request['case'], len(request['grids']), request['budget_ms'], expected
+    )
+    return dict(source_writes=writes, skipped_slots=skipped, **result)
+
+
+def run(profile, repeats, stream, command):
+    writer = None
+    failures = 0
+    for n, scene, settle in schedule(profile, repeats):
+        grids, hashes, expected = deck(scene.case, scene.fragment)
+        size = len(grids[0].splitlines())
+        row = dict(
+            run=n,
+            **asdict(scene),
+            settle_ms=settle,
+            symbols=len(grids),
+            modules=size,
+            active_px=(size - 8) * scene.scale,
+        )
+        if command:
+            request = dict(**asdict(scene), grids=grids, hashes=hashes, settle_ms=settle)
+            row.update(measure(command, request, expected))
+            if profile == 'smoke' and row['outcome'] != (
+                'verified' if scene.gray else 'no_matches'
+            ):
+                failures += 1
+        if writer is None:
+            writer = csv.DictWriter(stream, row.keys(), lineterminator='\n')
+            writer.writeheader()
+        writer.writerow(row)
+        stream.flush()
+    return failures
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('profile', choices=('smoke', 'density', 'framing'))
+    parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
+    parser.add_argument('--output', type=Path, help='Create a new CSV, defaults to stdout')
+    parser.add_argument('--runner', nargs=argparse.REMAINDER, help='Command plus args, put last')
+    args = parser.parse_args()
+    if args.runner == []:
+        parser.error('Specify the bench_session.py command after --runner')
+    if args.output:
+        with args.output.open('x', newline='') as stream:
+            failures = run(args.profile, args.repeats, stream, args.runner)
+    else:
+        failures = run(args.profile, args.repeats, sys.stdout, args.runner)
+    if failures:
+        raise SystemExit(f'{failures} smoke trials failed')
+
+
+if __name__ == '__main__':
+    main()

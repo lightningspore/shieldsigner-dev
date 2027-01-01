@@ -290,6 +290,10 @@ a time, releasing between presses. It reports missing keys after 180 seconds.
 
 ### Optical checks
 
+Start with the [repeatable ScanView sweep](app/optical-sweep.md) for
+bounded application checks, two-axis positioning and public UR playback.
+The manual procedure below remains useful for a single long observation.
+
 Use public test fixtures only. Generate a grid file on the workstation and
 put it beside a temporary copy of tools/bench_fb.py in a dedicated RAM
 directory on the monitor host. The helper reads only bench-qr.txt. Blank

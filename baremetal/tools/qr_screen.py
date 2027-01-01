@@ -15,7 +15,7 @@ PSBT (tools/demo_fixtures.py), with fps/fragment/size controls and a clean
 presentation mode for filming. Keys: 1/2/3 presets, H hide controls, Space
 pause, Left/Right step parts, +/- size, B blank. Tests import set_text /
 set_frames / set_ur_psbt / set_preset / blank. UR parts use the upstream
-SeedSigner ur2 encoder (dist sources), upper-cased like SeedSigner so the QR uses
+SeedSigner ur2 encoder (bundled port), upper-cased like SeedSigner so the QR uses
 alphanumeric mode. Never put private keys or seeds of value here.
 """
 
@@ -277,9 +277,12 @@ def blank():
 
 
 def ur_parts(ur_type, cbor, fragment=60, extra=0):
-    sys.path.insert(0, str(ROOT / 'dist/firmware/sources/lvgl/application/src'))
-    from seedsigner.helpers.ur2.ur_encoder import UREncoder
-    from seedsigner.helpers.ur2.ur import UR
+    # Keep standard library modules ahead of the MicroPython compatibility shims.
+    app = str(ROOT / 'baremetal/app')
+    if app not in sys.path:
+        sys.path.append(app)
+    from seedsigner_port.ur2.ur_encoder import UREncoder
+    from seedsigner_port.ur2.ur import UR
 
     enc = UREncoder(UR(ur_type, cbor), fragment, 0)
     count = enc.fountain_encoder.seq_len() + extra

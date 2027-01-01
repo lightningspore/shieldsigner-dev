@@ -28,7 +28,18 @@ class Scene:
     budget_ms: int = 6500
 
 
+@dataclass(frozen=True)
+class ExposureScene(Scene):
+    ae_target: int = 0
+
+
 def scenes(profile):
+    if profile == 'exposure':
+        return [
+            ExposureScene(gray=gray, fps=fps, ae_target=target)
+            for gray, fps in ((255, 20), (24, 10), (24, 20), (20, 10))
+            for target in (0, 16, 24, 32)
+        ]
     if profile == 'arrival':
         return [Scene(scale=s, budget_ms=30000) for s in (3, 4, 11)]
     if profile == 'smoke':
@@ -100,28 +111,44 @@ def measure(command, request, expected):
     if request.get('probe') == 'arrival':
         result = optical_arrival.report(reply['result'])
     else:
+        if 'ae_target' in request and (
+            type(reply['result'].get('ae_target')) is not int
+            or reply['result']['ae_target'] != request['ae_target']
+        ):
+            raise ValueError('Bench did not confirm the requested AE setpoint')
         result = optical_trial.verify(
             reply['result'], request['case'], len(request['grids']), request['budget_ms'], expected
         )
     return dict(source_writes=writes, skipped_slots=skipped, **result)
 
 
-def run(profile, repeats, stream, command):
+def validate_override(profile, ae_target):
+    if ae_target is not None:
+        if profile in ('arrival', 'exposure'):
+            raise ValueError(f'{profile} uses its own exposure settings')
+        optical_trial.validate_target(ae_target)
+
+
+def run(profile, repeats, stream, command, *, ae_target=None):
+    validate_override(profile, ae_target)
     writer = None
     failures = 0
     for n, scene, settle in schedule(profile, repeats):
         grids, hashes, expected = deck(scene.case, scene.fragment)
         size = len(grids[0].splitlines())
+        settings = asdict(scene)
+        if ae_target is not None:
+            settings['ae_target'] = ae_target
         row = dict(
             run=n,
-            **asdict(scene),
+            **settings,
             settle_ms=settle,
             symbols=len(grids),
             modules=size,
             active_px=(size - 8) * scene.scale,
         )
         if command:
-            request = dict(**asdict(scene), grids=grids, hashes=hashes, settle_ms=settle)
+            request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
             if profile == 'arrival':
                 request['probe'] = 'arrival'
             row.update(measure(command, request, expected))
@@ -139,18 +166,27 @@ def run(profile, repeats, stream, command):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('profile', choices=('smoke', 'density', 'framing', 'arrival'))
+    parser.add_argument('profile', choices=('smoke', 'density', 'framing', 'arrival', 'exposure'))
     parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
+    parser.add_argument('--ae-target', type=int, help='Temporary AE setpoint, 0 or 8–200')
     parser.add_argument('--output', type=Path, help='Create a new CSV, defaults to stdout')
     parser.add_argument('--runner', nargs=argparse.REMAINDER, help='Command plus args, put last')
     args = parser.parse_args()
     if args.runner == []:
         parser.error('Specify the bench_session.py command after --runner')
+    try:
+        validate_override(args.profile, args.ae_target)
+    except ValueError as error:
+        parser.error(str(error))
     if args.output:
         with args.output.open('x', newline='') as stream:
-            failures = run(args.profile, args.repeats, stream, args.runner)
+            failures = run(
+                args.profile, args.repeats, stream, args.runner, ae_target=args.ae_target
+            )
     else:
-        failures = run(args.profile, args.repeats, sys.stdout, args.runner)
+        failures = run(
+            args.profile, args.repeats, sys.stdout, args.runner, ae_target=args.ae_target
+        )
     if failures:
         raise SystemExit(f'{failures} smoke trials failed')
 

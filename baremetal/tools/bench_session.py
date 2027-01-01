@@ -50,7 +50,10 @@ def prepare(request):
         return optical_arrival.prepare(request, frames)
     if 'probe' in request:
         raise ValueError('Unknown optical probe')
-    return optical_trial.script(request['case'], request['hashes'], request['budget_ms']), frames
+    code = optical_trial.script(
+        request['case'], request['hashes'], request['budget_ms'], ae_target=request.get('ae_target')
+    )
+    return code, frames
 
 
 def active():

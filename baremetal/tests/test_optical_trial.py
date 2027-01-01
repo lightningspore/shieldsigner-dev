@@ -51,6 +51,15 @@ class TrialTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 trial.script(case, hashes, budget)
 
+    def test_exposure_target_is_explicit_and_bounded(self):
+        for value in (0, 8, 24, 200):
+            code = trial.script('address', [self.digest], 1500, ae_target=value)
+            compile(code, 'probe', 'exec')
+            self.assertIn(f'OPTICAL_AE_TARGET={value}\n', code)
+        for value in (-1, 1, 7, 201, False, 12.0, '24'):
+            with self.assertRaises(ValueError):
+                trial.script('address', [self.digest], 1500, ae_target=value)
+
     def test_completion_requires_clean_usb_and_matching_dma(self):
         serial = (
             "=== print('@@SCAN_RESULT', info)\r\n"

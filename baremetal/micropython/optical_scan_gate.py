@@ -66,6 +66,8 @@ def timed_add(image):
             # The timing and exposure snapshot disappears during preview teardown.
             final_meter = camera.meter()
             assert final_meter['frame'] == frames
+            if target_override is not None:
+                assert camera.settings()['ae_target'] == target_override
         if not complete:
             # Stop at a frame boundary so the normal camera and LCD cleanup runs.
             raise ScanBudgetExpired()
@@ -94,8 +96,15 @@ if sync:
 
     ScanPreview.begin = sync_begin
 
+target_override = globals().pop('OPTICAL_AE_TARGET', None)
+if target_override is not None:
+    assert check
+    saved_target = camera.settings()['ae_target']
 t = time.ticks_ms()
 try:
+    if target_override is not None:
+        camera.settings(ae_target=target_override)
+        assert camera.settings()['ae_target'] == target_override
     if check:
         DecodeQR.extract_qr_data = staticmethod(checked_extract)
     d = view.run()
@@ -107,7 +116,12 @@ finally:
     if sync:
         ScanPreview.begin = original_begin
     view.decoder.add_image = original_add
-    c.camera.stop_video_stream_mode()
+    try:
+        c.camera.stop_video_stream_mode()
+    finally:
+        if target_override is not None:
+            camera.settings(ae_target=saved_target)
+            assert camera.settings()['ae_target'] == saved_target
 ms = (time.ticks_ms() - t) & 0xFFFFFFFF
 if dma is not None:
     final = ui.scan_dma()
@@ -127,6 +141,8 @@ info = {
     'qr_type': str(dec.qr_type),
 }
 if check:
+    if target_override is not None:
+        info['ae_target'] = target_override
     info.update(
         expired=expired,
         attempts=frames,

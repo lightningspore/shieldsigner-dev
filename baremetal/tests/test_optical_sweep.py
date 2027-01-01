@@ -88,6 +88,17 @@ class SweepTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'skipped source'):
                     sweep.measure(['bench'], self.request, None)
 
+    def test_setpoint_confirmation_rejects_old_runners_and_wrong_target(self):
+        self.assertEqual(len(sweep.scenes('exposure')), 16)
+        request = dict(self.request, ae_target=0)
+        code, _ = bench.prepare(request)
+        self.assertIn('OPTICAL_AE_TARGET=0\n', code)
+        for info in ({}, {'ae_target': False}, {'ae_target': 16}):
+            with patch.object(sweep.subprocess, 'run') as run:
+                run.return_value.stdout = json.dumps(dict(result=info, writes=1, skipped=0))
+                with self.assertRaisesRegex(ValueError, 'setpoint'):
+                    sweep.measure(['bench'], request, None)
+
     def test_schedule_and_no_implicit_execution(self):
         density = list(sweep.schedule('density', 2))
         self.assertEqual(len(density), 48)
@@ -109,3 +120,22 @@ class SweepTest(unittest.TestCase):
         self.assertEqual(len(plan), 8)
         self.assertEqual(plan[-2]['gray'], '0')
         self.assertEqual(plan[-1]['case'], 'address')
+
+    def test_ae_override_applies_to_plan_and_bench(self):
+        for profile in ('arrival', 'exposure'):
+            with self.assertRaises(ValueError):
+                sweep.run(profile, 1, io.StringIO(), None, ae_target=16)
+        with self.assertRaises(ValueError):
+            sweep.run('density', 1, io.StringIO(), None, ae_target=7)
+        with (
+            patch.object(sweep, 'deck', return_value=(self.request['grids'], [], '')),
+            patch.object(sweep, 'measure', return_value={}) as measure,
+        ):
+            plan = io.StringIO()
+            sweep.run('density', 1, plan, ['bench'], ae_target=16)
+            self.assertEqual(measure.call_count, 24)
+            for call in measure.call_args_list:
+                self.assertEqual(call.args[1]['ae_target'], 16)
+            self.assertEqual(
+                {r['ae_target'] for r in csv.DictReader(plan.getvalue().splitlines())}, {'16'}
+            )

@@ -31,9 +31,18 @@ def validate(case, hashes, budget_ms):
         raise ValueError('Invalid public scan configuration')
 
 
-def script(case, hashes, budget_ms):
+def validate_target(value):
+    if type(value) is not int or not (value == 0 or 8 <= value <= 200):
+        raise ValueError('Expected calibration (0) or an AE setpoint from 8 to 200')
+
+
+def script(case, hashes, budget_ms, *, ae_target=None):
     validate(case, hashes, budget_ms)
-    return f'CASE={case!r}\nSCAN_CHECK=({budget_ms}, {hashes!r})\n' + GATE.read_text()
+    config = f'CASE={case!r}\nSCAN_CHECK=({budget_ms}, {hashes!r})\n'
+    if ae_target is not None:
+        validate_target(ae_target)
+        config += f'OPTICAL_AE_TARGET={ae_target}\n'
+    return config + GATE.read_text()
 
 
 def read_result(serial):

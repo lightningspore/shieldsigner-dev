@@ -13,6 +13,8 @@ mise run baremetal:camera:sweep -- smoke
 mise run baremetal:camera:sweep -- density --repeats 2
 mise run baremetal:camera:sweep -- framing
 mise run baremetal:camera:sweep -- arrival --repeats 2
+mise run baremetal:camera:sweep -- exposure --repeats 2
+mise run baremetal:camera:sweep -- density --ae-target 16
 ```
 
 These commands print CSV and never contact the bench. The UR encoder
@@ -28,6 +30,7 @@ is unused and fps is 1.
 | smoke | 8 | Address, dim SeedQR, four animated transactions, blank panel and a fresh address |
 | density | 24 | Four fragment limits × two levels × 10, 15 and 20 symbols/s at compact sizes |
 | framing | 26 | Original large target, 20 px left shift and compact control at both levels, plus two vertical challenges |
+| exposure | 16 | Four AE settings for bright and dim 30-byte transactions at 10 or 20 symbols/s |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
 Smoke requires a verified route in seven trials and zero reads on the
@@ -225,3 +228,43 @@ produced a match within the window. The 99-pixel target took 21–23 ms,
 the 132-pixel target 7–28 ms and the 363-pixel target 9–53 ms. Widths
 exclude the quiet zone. No source slot was skipped. A larger target
 can be caught mid-update and is not guaranteed to decode sooner.
+
+## Choosing a scan exposure for the bench
+
+The exposure profile compares the calibrated automatic exposure curve
+(`ae_target=0`) with fixed AE setpoints 16, 24 and 32. A fixed setpoint
+still leaves the camera in control of shutter and gain. Low values can
+shorten exposure or reduce analog gain. This also darkens the preview
+and may reduce useful contrast for paper or dense targets. The room,
+display and the time of the first QR hit affect the actual exposure.
+
+For a separate comparison, pass `--ae-target 16` before `--runner` on
+smoke, density or framing. Omit it to leave the session settings alone.
+The bench only accepts 0 or integers 8–200. The checked ScanView gate
+saves the old setting, sets and verifies the temporary target, checks
+it again at the final camera frame and restores it on teardown. A stale
+runner that ignores the request cannot supply a valid confirmation.
+A failed or interrupted USB session still warrants a settings check.
+Re-stage the gate and tools as a set when upgrading. No change to the
+normal camera calibration or persistent configuration is needed.
+
+The [first two passes](../../evidence/camera-optical-exposure.csv) used
+firmware `72e3d6f`, a shaded monitor and 30-byte public transactions.
+All 32 trials used a 6500 ms cooperative scan budget and had zero
+skipped source slots. Each cell counts complete digest-verified scans
+out of two. The second pass reverses the order and adds 17 ms settling.
+
+| Panel gray | Symbols/s | Calibration | Target 16 | Target 24 | Target 32 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 255 | 20 | 2 | 2 | 2 | 2 |
+| 24 | 10 | 2 | 2 | 2 | 2 |
+| 24 | 20 | 0 | 2 | 0 | 0 |
+| 20 | 10 | 1 | 2 | 2 | 1 |
+
+At gray 24 and 20 symbols/s the two target-16 scans finished in 4478
+and 2095 ms. The last observed shutter and gain codes were 816/1481
+and 1224/1597. Both calibrated runs ended near 1224/3800 with partial
+transactions. Shutter alone cannot explain the difference. Use the
+same public fixture and bracket settings before attributing a change
+to the reader. This small sample is insufficient to select a new
+general-purpose camera default.

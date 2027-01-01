@@ -1,0 +1,44 @@
+"""Validate measurement encoding without optional QR dependencies or a board."""
+
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from camera_light import probe, summarize
+
+
+class LightTest(unittest.TestCase):
+    def test_script(self):
+        script = probe(['public symbol'], 36, 122, 0)
+        self.assertNotIn('public symbol', script)
+        compile(script, 'probe', 'exec')
+        for args in ((1, 122, 0), (513, 122, 0), (4, 1353, 0), (4, 122, 1)):
+            with self.assertRaises(ValueError):
+                probe(['test'], *args)
+
+    def test_report(self):
+        lines = ['=== @@LIGHT_START 4 6', '@@LIGHT_START 77000 91000']
+        lines.extend(
+            f'@@LIGHT_ROW {ms} 10 18 122 128 {hit} 20 90 154'
+            for ms, hit in [(120, 0), (220, 1), (255, 2), (295, 2)]
+        )
+        lines.extend(['@@LIGHT_END 4', '@@CONSOLE_DONE ' + 'a' * 24])
+        serial = '\r\n'.join(lines)
+        report = summarize(serial)
+        self.assertEqual(report['ready_us'], 91000)
+        self.assertEqual(report['first_hit_ms'], 220)
+        self.assertEqual(report['tail_fps'], 25)
+        self.assertEqual(report['hits'], 3)
+        self.assertEqual(report['unique_symbols'], 2)
+        blank = serial.replace('128 1', '128 0').replace('128 2', '128 0')
+        self.assertIsNone(summarize(blank)['first_hit_ms'])
+        for bad in (
+            serial + '\n' + serial,
+            serial[:-1],
+            serial.replace('295', '99'),
+            serial.replace('END 4', 'END 3'),
+            serial.replace('128 1', '128 33'),
+        ):
+            with self.assertRaises(ValueError):
+                summarize(bad)

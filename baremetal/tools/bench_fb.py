@@ -33,11 +33,16 @@ def render(rows, width, height, max_scale=None, offset=0):
     return frame
 
 
-def sequence(text, scale, offset):
+def sequence(text, scale, offset, dark=0, light=255):
+    if not 0 <= dark <= light <= 255:
+        raise ValueError('Expected 0 <= dark <= light <= 255')
+    palette = bytes.maketrans(bytes([0, 255]), bytes([dark, light]))
     grids = text.strip().split('\n\n')
     if len(grids) > 32:
         raise ValueError('Too many QR frames')
-    return [render(grid.splitlines(), 1024, 600, scale, offset) for grid in grids]
+    return [
+        render(grid.splitlines(), 1024, 600, scale, offset).translate(palette) for grid in grids
+    ]
 
 
 def main():
@@ -46,6 +51,8 @@ def main():
     parser.add_argument('--scale', type=int, choices=range(1, 17))
     parser.add_argument('--offset', type=int, default=0)
     parser.add_argument('--fps', type=int, choices=range(1, 13), default=5)
+    parser.add_argument('--dark', type=int, default=0, help='Module gray value (0..255)')
+    parser.add_argument('--light', type=int, default=255, help='Background gray value (0..255)')
     args = parser.parse_args()
     if not 1 <= args.seconds <= 600 or os.ttyname(0) != '/dev/tty8':
         parser.error('Run via openvt on spare tty8 for 1 to 600 seconds')
@@ -53,7 +60,13 @@ def main():
         (FB / name).read_text().strip() for name in ('virtual_size', 'bits_per_pixel', 'stride')
     ] != ['1024,600', '32', '4096']:
         raise RuntimeError('Expected 1024x600 packed 32-bit framebuffer')
-    frames = sequence(Path(__file__).with_name('bench-qr.txt').read_text(), args.scale, args.offset)
+    frames = sequence(
+        Path(__file__).with_name('bench-qr.txt').read_text(),
+        args.scale,
+        args.offset,
+        args.dark,
+        args.light,
+    )
 
     def stop(*_):
         raise SystemExit

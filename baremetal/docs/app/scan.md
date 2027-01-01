@@ -422,3 +422,6 @@ passed the autostart warning and interrupt gate. The SPI divider read
 14 before any clock override. The mounted camera recovered all 24 words
 of the public SeedQR and reached SeedFinalizeView in 1340 ms. The
 divider remained 14 after the scan.
+
+See [Full Pico optical measurements](camera-performance.md) for reproducible
+gray-level sweeps, first-read latency and preview throughput.

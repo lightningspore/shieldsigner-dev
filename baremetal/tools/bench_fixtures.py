@@ -13,7 +13,7 @@ import optical_scan_test as scans
 import qr_screen
 
 
-def grids(case, fragment):
+def payloads(case, fragment):
     if case == 'address':
         parts = [scans.ADDRESS]
     elif case == 'text':
@@ -30,7 +30,11 @@ def grids(case, fragment):
         raise ValueError('Unknown public case')
     if len(parts) > 32:
         raise ValueError('Too many frames for bench_fb. Increase the fragment length.')
-    for part in parts:
+    return parts
+
+
+def grids(case, fragment):
+    for part in payloads(case, fragment):
         qr = segno.make_qr(part, error='l', boost_error=False)
         yield '\n'.join(''.join(str(int(b)) for b in row) for row in qr.matrix_iter(border=4))
 

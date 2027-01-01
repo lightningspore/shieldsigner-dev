@@ -44,3 +44,14 @@ class FramebufferTest(TestCase):
             fb.sequence('\n\n'.join([grid] * 33), 14, -140)
         with self.assertRaises(ValueError):
             fb.sequence(grid + '\n\ninvalid', 14, -140)
+
+    def test_levels(self):
+        grid = (tools / 'bench-qr.txt').read_text().strip()
+        (original,) = fb.sequence(grid, 14, -140)
+        (dim,) = fb.sequence(grid, 14, -140, 7, 40)
+        self.assertEqual(dim, original.translate(bytes.maketrans(b'\x00\xff', bytes([7, 40]))))
+        (blank,) = fb.sequence(grid, 14, -140, 0, 0)
+        self.assertFalse(any(blank))
+        for pair in ((-1, 0), (0, 256), (50, 49)):
+            with self.assertRaises(ValueError):
+                fb.sequence(grid, 14, -140, *pair)

@@ -45,12 +45,29 @@ def sequence(text, scale, offset, dark=0, light=255):
     ]
 
 
+def play(fd, frames, seconds, fps):
+    """Keep phase with the source clock even if a framebuffer write runs late."""
+    start = time.monotonic()
+    count = seconds * fps if len(frames) > 1 else 1
+    i = writes = 0
+    while i < count:
+        frame = frames[i % len(frames)]
+        if os.pwrite(fd, frame, 0) != len(frame) or os.pread(fd, len(frame), 0) != frame:
+            raise RuntimeError('Framebuffer readback failed')
+        writes += 1
+        deadline = start + (i + 1) * seconds / count
+        time.sleep(max(0, deadline - time.monotonic()))
+        # Skip expired slots instead of flashing them back to back.
+        i = max(i + 1, int((time.monotonic() - start) * fps))
+    return writes, count - writes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('seconds', type=int)
     parser.add_argument('--scale', type=int, choices=range(1, 17))
     parser.add_argument('--offset', type=int, default=0)
-    parser.add_argument('--fps', type=int, choices=range(1, 13), default=5)
+    parser.add_argument('--fps', type=int, choices=range(1, 21), default=5)
     parser.add_argument('--dark', type=int, default=0, help='Module gray value (0..255)')
     parser.add_argument('--light', type=int, default=255, help='Background gray value (0..255)')
     args = parser.parse_args()
@@ -77,18 +94,10 @@ def main():
         fcntl.ioctl(0, 0x4B3A, 1)  # KDSETMODE, KD_GRAPHICS
         try:
             (FB / 'blank').write_text('0')
-            start = time.monotonic()
-            count = args.seconds * args.fps if len(frames) > 1 else 1
-            for i in range(count):
-                frame = frames[i % len(frames)]
-                if (
-                    os.pwrite(fb.fileno(), frame, 0) != len(frame)
-                    or os.pread(fb.fileno(), len(frame), 0) != frame
-                ):
-                    raise RuntimeError('Framebuffer readback failed')
-                time.sleep(max(0, start + (i + 1) * args.seconds / count - time.monotonic()))
+            writes, skipped = play(fb.fileno(), frames, args.seconds, args.fps)
         finally:
             fcntl.ioctl(0, 0x4B3A, 0)  # KD_TEXT
+    print(f'Verified {writes} framebuffer writes and skipped {skipped} expired slots.')
 
 
 if __name__ == '__main__':

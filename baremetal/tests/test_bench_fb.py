@@ -3,6 +3,7 @@
 import importlib.util
 from pathlib import Path
 from unittest import TestCase
+from unittest.mock import patch
 
 tools = Path(__file__).resolve().parents[1] / 'tools'
 spec = importlib.util.spec_from_file_location('bench_fb', tools / 'bench_fb.py')
@@ -11,6 +12,42 @@ spec.loader.exec_module(fb)
 
 
 class FramebufferTest(TestCase):
+    def test_animation_cadence_and_late_writes(self):
+        for frames, late, expected in (
+            ([b'A'], False, b'A'),
+            ([b'A', b'B'], False, b'AB' * 10),
+            ([b'A', b'B'], True, b'A' + b'AB' * 9),
+        ):
+            now = 0.0
+            seen = []
+
+            def sleep(delay):
+                nonlocal now
+                now += delay
+
+            def write(fd, frame, offset):
+                seen.append(frame)
+                if late and len(seen) == 1:
+                    sleep(0.12)
+                return len(frame)
+
+            with (
+                patch.object(fb.time, 'monotonic', lambda: now),
+                patch.object(fb.time, 'sleep', sleep),
+                patch.object(fb.os, 'pwrite', write),
+                patch.object(fb.os, 'pread', lambda *args: seen[-1]),
+            ):
+                self.assertEqual(fb.play(7, frames, 1, 20), (len(expected), int(late)))
+            self.assertEqual(b''.join(seen), expected)
+            self.assertAlmostEqual(now, 1)
+
+    def test_failed_framebuffer_readback(self):
+        with patch.object(fb.os, 'pwrite', return_value=1), patch.object(
+            fb.os, 'pread', return_value=b'B'
+        ):
+            with self.assertRaises(RuntimeError):
+                fb.play(7, [b'A'], 1, 20)
+
     def test_centered(self):
         grid = (tools / 'bench-qr.txt').read_text().splitlines()
         frame = fb.render(grid, 1024, 600)

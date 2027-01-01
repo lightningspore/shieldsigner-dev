@@ -15,7 +15,7 @@ current behavior.
 | Question | Where to look |
 | --- | --- |
 | How quickly can the camera start? | [Three-frame start and repeated openings](#three-frame-preview-start) |
-| What does the actual app achieve? | [Complete scans with LCD updates](#application-results-with-row-transfers) |
+| What does the actual app achieve? | [Animated source rate](#animated-source-rate) and [complete scans with LCD updates](#application-results-with-row-transfers) |
 | Is the sensor, ISP or decoder taking the time? | [Meter fields](#live-metering) and [measured timings](#cached-camera-reads-and-stage-timing) |
 | How does a moving symbol affect the reader? | [Window tracking](#following-a-full-resolution-read) and [light changes](#recovering-from-a-light-change-during-qr-hold) |
 | How dark can the target get? | [Very dim targets and false positives](#very-dim-targets-and-false-positives) |
@@ -850,3 +850,40 @@ All seven application checks passed. The address at 255 took 559 ms and
 SeedQR at 14 took 987 ms. Animated UR at 5 symbols/s took 4252, 4235 and
 4213 ms at 255, 64 and 20 respectively. It took 2102 ms at 255 with
 10 symbols/s and 2736 ms at 24 with 8 symbols/s.
+
+## Animated source rate
+
+Start at **10 symbols/s** for variable light on this rig. At full panel
+brightness 15 was slightly faster. Requesting 20 increased the wait and
+the spread between runs. These small samples do not establish a universal
+optimum.
+
+[All 24 attempts in capture order](../../evidence/camera-animated-sweep.csv)
+used `2154901` and the same public UR PSBT (30-byte fragments, scale 11,
+offset −128). Four passes alternated forward and reverse order. The bench
+helper selected the current slot from monotonic elapsed time, checked each
+changed framebuffer by readback and polled every 4 ms. Panel refresh was
+unsynchronized. The standalone `bench_fb.py` now also skips expired slots
+and accepts rates through 20. Its timing and readback tests use a fake clock.
+
+| Gray | Requested symbols/s | Verified | Median attempts/s | Median app ms | App ms range |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 255 | 10 | 4/4 | 21.19 | 2088 | 2073–2146 |
+| 255 | 15 | 4/4 | 20.85 | 1901.5 | 1573–2235 |
+| 255 | 20 | 4/4 | 17.95 | 3352.5 | 1845–9144 |
+| 24 | 10 | 4/4 | 15.17 | 2822.5 | 2384–2907 |
+| 24 | 15 | 3/4 | 17.28 | 2345 | 2015–2353 |
+| 24 | 20 | 2/4 | 12.99 | 6602.5 | 2982–10223 |
+
+Timing columns include only successful runs. Each passed the public
+transaction digest prefix, input/output counts, completed scan, seed
+selection route, serial completion and LCD DMA checks. Attempts/s uses
+the first and last attempt timestamps. Total time includes camera startup
+and routing. A repeated symbol can increase attempts without advancing
+the transaction.
+
+At gray 24 one run each at 15 and 20 exceeded the 12-second console
+limit. A separate 20-symbol/s run raised `QR Fragment Unexpected Type Change`
+during assembly. The failing frame and reader branch were not recorded.
+This is a second reason to investigate unexpected symbols, even with the
+two-threshold check. Only the alternate threshold path requires two reads.

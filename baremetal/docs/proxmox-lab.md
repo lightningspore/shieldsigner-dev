@@ -441,6 +441,13 @@ The [full-size Pico results](app/scan.md#full-size-pico-results-after-scheduling
 record the measured RAM build, source cadence, end-to-end timings and
 optical loop rate. Use `bench_fb.py` with `--scale 11 --offset -128 --fps 5`
 for new comparisons. The 3 fps rate above reproduces the earlier runs.
+
+The player accepts 1–20 requested symbols/s. It checks each write by
+reading back the framebuffer and skips expired time slots after a slow
+write. Record the skipped count alongside the scan log. A successful
+readback does not measure panel refresh. For the [source rate sweep](app/camera-performance.md#animated-source-rate)
+use the public 30-byte fragment fixture and add `--light 24` or `--light 255`.
+
 Run the public optical gate repeatedly and check the transaction hash
 and route in each completed serial log. Keep the VT active throughout a
 set. Changing the display or fixture during a run invalidates the timing.

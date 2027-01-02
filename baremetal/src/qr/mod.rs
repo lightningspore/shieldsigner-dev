@@ -368,7 +368,11 @@ impl Stats {
                 return Ok(hit);
             }
         }
-        let area = if quick && state.reduced.reduced_len().is_some() {
+        // After one bright luma miss, spend the last fast attempt on
+        // the entire reduced image. A moving symbol may already be outside
+        // the crop. Keep the costlier two-read filters on their small area.
+        let widen = state.budget == 1 && gain < BLUE_MIN_GAIN && state.local.is_none();
+        let area = if quick && !widen && state.reduced.reduced_len().is_some() {
             state.reduced
         } else {
             REDUCED_FRAME

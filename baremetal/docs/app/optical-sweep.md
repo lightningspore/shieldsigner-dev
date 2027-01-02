@@ -604,3 +604,46 @@ and mode 2 saw 21. With a 144 px jump in bright light even the current
 margin saw only 12 symbols. One trial per combination cannot establish
 a stable timing advantage. Keep the current margin. Reacquisition after
 a large displacement deserves a separate test.
+
+### First miss on a moving QR
+
+[64 follow-up trials](../../evidence/camera-tracking-recovery.csv)
+used the [measured projection](../../evidence/camera-tracking-map.json)
+from 21 markers with 2.51 px RMS and 6.29 px maximum residual. The
+temporary RAM build was based on `c88063e` with a selector for the
+four reduced-image policies below. Its download SHA-256 was
+`e6ff74bd6b522f40cdec189613bd71aa2f80672e69fe99e72b834eaeeefb10b6`.
+Each run used 96 frames. All 6,144 attempts used public targets with
+zero skipped source slots. The two group columns count reads of
+positions 1–2 and 3–4 in each successive group of four, respectively.
+
+At the original size and ±72 horizontal displacement, one corner of
+the second position projected 26.75 pixels beyond the sensor edge. Of
+1,536 attempts across settings, all 458 hits belonged to the first
+position. Widening a crop could not supply the missing image. At the
+smaller size, minimum predicted clearance rose to 44.02 pixels for the
+active QR and 9.45 for its border. Now the 1,536 attempts produced
+467 and 441 matches at the two positions.
+
+| Mode | Action during tracking | Bright 10/s | Bright 20/s | Gray 24, 10/s | Gray 24, 20/s |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 0 | Keep both retries cropped | 45 | 33 | 53 | 31 |
+| 1 | Use all 320×240 pixels after one miss | 71 | 63 | 64 | 46 |
+| 2 | Add 48 reduced pixels per side after one miss | 70 | 49 | 77 | 45 |
+| 3 | Add 48 reduced pixels per side on both retries | 89 | 56 | 68 | 48 |
+
+These are exact matches out of 96 for the smaller target with a
+144-panel-pixel jump. The estimates include repeated symbols. At bright
+20/s the first two policies saw 14 and 24 distinct positions, respectively.
+Both also matched 64/96 stationary bright frames. Mode 3 adds work even
+when consecutive reads succeed.
+
+At gray 24 and 20/s with a stationary target the first comparison favored
+mode 0 by 51 to 37. Four further pairs at different starting delays
+gave 248/384 and 232/384. The latter won two pairs and lost two.
+Keep the wider second attempt only for ordinary luma below 6× gain.
+A new hit resets tracking around its own absolute corners. The second
+miss still leads to the ordinary search. Keep both filtered retries and
+native crops unchanged. The temporary selector is absent from the
+application. These trials measure one panel, two fixed positions and
+the reader alone. They do not estimate handheld scan success.

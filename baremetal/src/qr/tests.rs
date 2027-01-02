@@ -232,7 +232,7 @@ fn failed_confirmation_on_fast_frame_does_not_return_the_first_payload() {
 }
 
 #[test]
-fn reduced_hits_follow_motion_then_expand_after_two_misses() {
+fn reduced_luma_expands_after_one_miss_before_full_search() {
     let pixels: Vec<_> = (0..FULL).map(|p| (p / ROWS) as u8).collect();
     let mut state = State::default();
     let mut out = [0; LIMIT];
@@ -240,14 +240,14 @@ fn reduced_hits_follow_motion_then_expand_after_two_misses() {
         (320, 240, 0, 80, 55),
         (176, 168, 31, 40, 31),
         (176, 168, 38, 0, 0),
-        (176, 168, 38, 0, 0),
+        (320, 240, 0, 0, 0),
         (320, 240, 0, 80, 55),
     ]
     .into_iter()
     .enumerate()
     {
         let frame = n as u32 + 1;
-        state.begin(frame, 2048);
+        state.begin(frame, 128);
         let mut stats = Stats {
             frame,
             ..Default::default()
@@ -256,7 +256,7 @@ fn reduced_hits_follow_motion_then_expand_after_two_misses() {
             &mut state,
             &pixels,
             WIDTH,
-            2048,
+            128,
             &mut out,
             |src, width, mode, _| {
                 assert_eq!(mode, Mode::Fast);
@@ -271,7 +271,66 @@ fn reduced_hits_follow_motion_then_expand_after_two_misses() {
         );
         assert_eq!(stats.calls, 1);
         assert_eq!(stats.path, REDUCED);
-        state.finish(frame, 2048, &result);
+        state.finish(frame, 128, &result);
+    }
+}
+
+#[test]
+fn last_fast_retry_reanchors_luma_but_keeps_filtered_work_local() {
+    let old = Window {
+        x: 16,
+        y: 24,
+        width: 96,
+        height: 80,
+        inverted: 0,
+    };
+    let pixels = vec![128; FULL + 2 * HALF];
+    let mut out = [0; LIMIT];
+    for (local, gain) in [
+        (None, BLUE_MIN_GAIN - 1),
+        (None, BLUE_MIN_GAIN),
+        (Some(Pair::Blue), LOW_LIGHT),
+        (Some(Pair::Wide), LOW_LIGHT),
+    ] {
+        let mut state = State {
+            reduced: old,
+            budget: 1,
+            local,
+            ..Default::default()
+        };
+        let mut stats = Stats {
+            frame: 3,
+            ..Default::default()
+        };
+        let hit = stats.scan(
+            &mut state,
+            &pixels,
+            WIDTH,
+            gain,
+            &mut out,
+            |src, width, mode, _| {
+                if local.is_none() && gain >= BLUE_MIN_GAIN {
+                    assert_eq!((width, src.len(), mode), (96, 96 * 80, Mode::Fast));
+                    return Ok(None);
+                }
+                if local.is_some() {
+                    assert_eq!((width, src.len(), mode), (96, 96 * 80, Mode::Binary));
+                    return Ok(None);
+                }
+                assert_eq!((width, src.len(), mode), (320, 320 * 240, Mode::Fast));
+                let mut h = detect(1);
+                h.detection.xy = [208, 80, 272, 80, 272, 144, 208, 144];
+                Ok(Some(h))
+            },
+        );
+        assert_eq!(stats.calls, 1);
+        state.finish(3, gain, &hit);
+        if gain < BLUE_MIN_GAIN {
+            assert_eq!((state.reduced.x, state.reduced.y), (184, 56));
+            assert_eq!(state.budget, FAST_RETRIES);
+        } else {
+            assert_eq!(state.budget, 0);
+        }
     }
 }
 

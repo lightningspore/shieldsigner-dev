@@ -45,9 +45,13 @@ The 320×240 fast path uses the even column of each even row. At 16×
 gain, the live path starts averaging each 2×2 cell. After a hit it
 reduces only the region around the four corners, with at least a
 24-pixel margin in the reduced plane unless clipped to an edge.
-Two consecutive misses return the next scan to the whole frame.
-The same retry limit applies to native and filtered hits. Coordinates
-from one resolution never index the other. The full-resolution
+Below 6× gain, after one miss on the ordinary luma crop the second
+fast attempt covers all 320×240 pixels. A hit there establishes fresh absolute
+coordinates. At higher gain and on native and filtered paths, keep the smaller
+window for both attempts. Two consecutive misses return every path
+to the ordinary search on the next frame. See the [moving-target
+measurements](../docs/app/optical-sweep.md#following-a-moving-target).
+Coordinates from one resolution never index the other. The full-resolution
 fallback and LCD retain the original 640×480 luma. An inverted native
 window is corrected only in private scratch memory.
 

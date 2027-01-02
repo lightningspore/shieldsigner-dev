@@ -15,6 +15,11 @@ CYCLES = ((60, 0), (60, 72), (60, 24), (60, 12), (20, 6))
 # Compare a full application scan at one cycle per deck and a little
 # either side of it. Unlike CYCLES these repeat across multiple decks.
 PHASE_PERIODS = (68, 72, 76)
+PANEL_PERIODS = (72, 0, 76)
+# Include both a half-cycle and a full cycle of the 60 Hz bench display.
+PANEL_SHUTTERS = tuple((n, round(4386816 / n)) for n in (1224, 680, 340, 816, 408, 612))
+METER_PROBES = ('shutter', 'panel')
+READER_PROBES = ('tracking', 'motion', *METER_PROBES)
 # The paired shutter sweep holds the requested line × Q7 gain product
 # constant. (0, 0) leaves the normal auto exposure controller in charge.
 SHUTTERS = ((0, 0),) + tuple(
@@ -26,6 +31,7 @@ class PhaseFrames:
     """Slide the same 24 panel rasters through a continuous sine wave."""
 
     def __init__(self, request, frames):
+        panel = request.get('probe') == 'panel'
         self.period = request.get('period_ticks')
         self.rotation = request.get('rotation')
         self.swing = request.get('swing')
@@ -36,14 +42,22 @@ class PhaseFrames:
             or type(self.rotation) is not int
             or not 0 <= self.rotation < len(frames)
             or type(self.period) is not int
-            or self.period not in PHASE_PERIODS
+            or self.period not in (PANEL_PERIODS if panel else PHASE_PERIODS)
             or type(self.swing) is not int
-            or self.swing != 72
+            or self.swing != (72 if self.period else 0)
             or type(request.get('position_hz')) is not int
             or request['position_hz'] != 60
             or request['fps'] != 20
-            or request.get('timing_enabled') is not True
-            or any(k in request for k in ('ae_target', 'request_lines', 'request_gain'))
+            or 'ae_target' in request
+            or (panel and ('timing_enabled' in request or self.rotation not in (0, 3, 6, 9)))
+            or (
+                not panel
+                and (
+                    request.get('timing_enabled') is not True
+                    or 'request_lines' in request
+                    or 'request_gain' in request
+                )
+            )
         ):
             raise ValueError('Invalid scan phase comparison')
         width = len(request['grids'][0].splitlines()) * request['scale']
@@ -58,13 +72,13 @@ class PhaseFrames:
         self.frames = [pad + frame + pad for frame in frames]
 
     def __len__(self):
-        return math.lcm(len(self.frames) * self.ticks, self.period)
+        return math.lcm(len(self.frames) * self.ticks, self.period or 1)
 
     def __getitem__(self, tick):
         if not 0 <= tick < len(self):
             raise IndexError(tick)
         frame = self.frames[(self.rotation + tick // self.ticks) % len(self.frames)]
-        dx = round(self.swing * math.sin(math.tau * tick / self.period))
+        dx = round(self.swing * math.sin(math.tau * tick / self.period)) if self.period else 0
         start = 4 * (self.swing - dx)
         return frame[start : start + 1024 * 600 * 4]
 
@@ -108,21 +122,33 @@ def prepare(request):
     ):
         raise ValueError('Tracking requires the standard public deck and a supported swing')
     preview = {}
-    if request['probe'] == 'shutter':
+    panel = request['probe'] == 'panel'
+    if request['probe'] in METER_PROBES:
+        pairs = PANEL_SHUTTERS if panel else SHUTTERS
         lines, gain = request.get('request_lines'), request.get('request_gain')
-        if type(lines) is not int or type(gain) is not int or (lines, gain) not in SHUTTERS:
+        if type(lines) is not int or type(gain) is not int or (lines, gain) not in pairs:
             raise ValueError('Invalid shutter pair')
         preview['focus_meter'] = True
         if lines:
             preview.update(exposure_lines=lines, gain_code=gain)
     elif 'request_lines' in request or 'request_gain' in request:
         raise ValueError('Manual controls require a shutter probe')
-    frames = []
-    for grid, offset in positions(request):
-        (frame,) = bench_fb.sequence(
-            grid, request['scale'], offset, light=request['gray'], offset_y=request['y']
+    if panel:
+        frames = bench_fb.sequence(
+            '\n\n'.join(request['grids']),
+            request['scale'],
+            request['x'],
+            light=request['gray'],
+            offset_y=request['y'],
         )
-        frames.append(frame)
+        frames = PhaseFrames(request, frames)
+    else:
+        frames = []
+        for grid, offset in positions(request):
+            (frame,) = bench_fb.sequence(
+                grid, request['scale'], offset, light=request['gray'], offset_y=request['y']
+            )
+            frames.append(frame)
     gate = Path(__file__).resolve().parents[1] / 'micropython/camera_light_gate.py'
     code = (
         'import machine\nassert machine.last_reset() is None\n'

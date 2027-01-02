@@ -16,6 +16,7 @@ mise run baremetal:camera:sweep -- tracking
 mise run baremetal:camera:sweep -- motion --repeats 2
 mise run baremetal:camera:sweep -- shutter --repeats 2
 mise run baremetal:camera:sweep -- phase
+mise run baremetal:camera:sweep -- panel --repeats 4
 mise run baremetal:camera:sweep -- mixed
 mise run baremetal:camera:sweep -- timing
 mise run baremetal:camera:sweep -- arrival --repeats 2
@@ -41,6 +42,7 @@ is unused and fps is 1.
 | tracking | 24 | Stationary, 48 px jumps and 144 px jumps at two sizes, two light levels and two rates |
 | motion | 20 | Stationary, three smooth sweeps and one six-step arc at two light levels and two symbol rates |
 | shutter | 16 | Seven matched shutter and gain pairs plus auto exposure, stationary and moving at gray 24 |
+| panel | 18 | Six shutter lengths against stationary, synchronized and drifting motion |
 | phase | 18 | Full ScanView with a ±72 pixel sweep taking 68, 72 or 76 ticks per cycle at 20 symbols/s |
 | timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
@@ -604,6 +606,49 @@ Use the current host scripts and the usual `--field-map` and `--runner`
 options. A partial scan is a valid observation. Check the source write
 counts, final rank and verified completion in addition to hits.
 
+The [18 application trials](../../evidence/camera-motion-phase.csv)
+on the regular Full Pico build at `4fec566` confirmed the effect.
+Each row in the table is a group of six scans. Counts in the last
+three columns are medians across all six, including expired scans.
+
+| Motion period in ticks | Verified | Reads | Different symbols | Independent parts out of 12 |
+| ---: | ---: | ---: | ---: | ---: |
+| 68 | 4/6 | 17.5 | 13 | 12 |
+| 72 | 0/6 | 22 | 11 | 9 |
+| 76 | 3/6 | 28 | 15.5 | 11.5 |
+
+A 72-tick run returned 41 correct reads and still finished at 75%.
+At 76 ticks another run completed with 19 reads. The board and host
+agreed on all 18 traces, including the first possible completion
+attempt. All 3,860 cyclic starts in both directions agreed with
+the independent check. No display writes were skipped in 7,910
+updates. The field means at the two endpoints were 37.0/36.9 Y
+and 17.9/18.1 Cb above black. Keep both locked and drifting motion
+in tests of a shutter change.
+
+### Comparing a full optical cycle with shorter shutters
+
+The `panel` profile tests six fixed exposures at the same requested
+brightness. It runs the public reader for 96 attempts with the focus
+meter enabled. The separate `phase` profile above measures the
+actual app with automatic exposure. Run four passes to cover
+rotations 0, 3, 6 and 9 with lead times 200, 217, 234 and 251 ms.
+Each pass includes every combination of 340, 408, 612, 680, 816
+and 1,224 lines with motion periods 0, 72 and 76. Zero holds
+the QR position still while its contents advance.
+
+The requested gain is the nearest integer to 4,386,816 divided
+by the line count. The 340- and 680-line cases span half and all
+of this [panel's measured optical cycle](../hardware/sc3336-response.md#a-fixed-panel-still-modulates-exposure).
+Keep the same geometry, gray level and public transaction as the
+`phase` comparison. Update the monitor's bench session and tracking
+scripts together. The following command prints a plan. Add the
+usual field map, output and reserved runner to capture it.
+
+```sh
+mise run baremetal:camera:sweep -- panel --repeats 4
+```
+
 ### Separating shutter time and gain
 
 Use the `shutter` profile with the same field map and runner as `motion`.
@@ -1089,3 +1134,36 @@ of 14.23 MHz sustained 29.85 scan attempts/s with 9.98 LCD updates/s
 on bright input at 20 symbols/s and 25.69 attempts/s with 9.45 updates/s
 on gray 24 at 10 symbols/s. Both ended with every DMA submission complete
 and no display error. These results are from one reworked Full Pico.
+
+### End-to-end checks after the ISP experiments
+
+The [regular firmware run](../../evidence/camera-isp-regular.csv) used
+the Full Pico build at `4fec566`, RAM download prefix `9a2655dd70a30ac2`.
+The temporary diagnostic controls were absent. Three successive preview
+sessions disabled, enabled and disabled focus measurements as expected.
+The focus, meter, manual, Bayer, open, native QR and preview gates passed.
+
+| Profile | Outcome | Median verified route time |
+| --- | --- | ---: |
+| Smoke | 7 verified, 1 blank with no matches | 952 ms |
+| Mixed | 6 verified | 1,767.5 ms |
+| Density | 23 verified, 1 incomplete | 1,396 ms |
+
+The incomplete scan used 120-byte fragments at gray 24, 7 pixels
+per module and 20 symbols/s. [Twelve repeats](../../evidence/camera-isp-density.csv)
+varied the launch delay from 200 to 285 ms twice. Eleven verified,
+with a median of 1,667 ms among successes. Both incomplete traces
+reached two independent source parts out of three despite seven
+and nine valid reads. The live scanner, host scanner replay and Pico
+replay agreed for all 46 animated traces including the two failures.
+The older reference receiver missed eight completions in the original
+sweep, including all six mixed trials. See the
+[mixed receiver comparison](../../evidence/camera-mixed-assembly.csv).
+There were no skipped display updates.
+
+At a reported SPI clock of 14.23 MHz, two 900-frame tests exercised
+the camera and asynchronous LCD together. Bright input at 20 symbols/s
+gave 29.96 attempts/s and 9.99 paints/s. Gray 24 at 10 symbols/s gave
+23.26 attempts/s and 9.41 paints/s. All 658 and 1,022 DMA submissions
+respectively completed. Both ended idle with no display error or
+pending restoration. These are measurements of one reworked board.

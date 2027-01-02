@@ -44,7 +44,7 @@ def prepare(request):
     width = len(grids[0].splitlines())
     if width * scale > 600 or any(len(grid.splitlines()) != width for grid in grids):
         raise ValueError('Inconsistent geometry or scale would be clamped')
-    if request.get('probe') in ('tracking', 'motion', 'shutter'):
+    if request.get('probe') in optical_tracking.READER_PROBES:
         return optical_tracking.prepare(request)
     frames = bench_fb.sequence('\n\n'.join(grids), scale, x, light=gray, offset_y=y)
     if len(frames) != len(grids):
@@ -154,14 +154,12 @@ def main():
     else:
         code, frames = prepare(request)
         fps, delay = request['fps'], request['settle_ms']
-        if request.get('probe') in ('motion', 'shutter', 'phase'):
+        if request.get('probe') in ('motion', 'phase', *optical_tracking.METER_PROBES):
             fps = request['position_hz']
         budget = request['budget_ms']
         parse = {
             'arrival': optical_arrival.read_result,
-            'tracking': optical_tracking.read_result,
-            'motion': optical_tracking.read_result,
-            'shutter': optical_tracking.read_result,
+            **dict.fromkeys(optical_tracking.READER_PROBES, optical_tracking.read_result),
         }.get(request.get('probe'), optical_trial.read_result)
 
     def stop(*_):

@@ -151,6 +151,50 @@ class TrackingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sweep.validate_override('motion', 16)
 
+    def test_panel_sweep_has_four_balanced_passes(self):
+        plan = list(sweep.schedule('panel', 4))
+        self.assertEqual(len(plan), 72)
+        for n in range(4):
+            cells = plan[18 * n : 18 * n + 18]
+            self.assertEqual(
+                {(i, c.rotation, d) for i, c, d in cells}, {(n + 1, 3 * n, 200 + 17 * n)}
+            )
+            self.assertEqual(
+                {(c.period_ticks, c.request_lines) for _, c, _ in cells},
+                {(p, l) for p in (0, 72, 76) for l in (340, 408, 612, 680, 816, 1224)},
+            )
+            for _, c, _ in cells:
+                self.assertEqual(c.request_gain, round(4386816 / c.request_lines))
+        with self.assertRaises(ValueError):
+            sweep.validate_override('panel', 16)
+
+    def test_panel_half_and_full_cycle_use_rolling_rasters_and_meter(self):
+        for _, cell, delay in sweep.schedule('panel', 2):
+            if cell.rotation != 3 or cell.request_lines != 680:
+                continue
+            request = {**self.request, **asdict(cell), 'probe': 'panel', 'settle_ms': delay}
+            code, frames = session.prepare(request)
+            self.assertIn(
+                "PREVIEW={'focus_meter': True, 'exposure_lines': 680, 'gain_code': 6451}", code
+            )
+            self.assertIn('COUNT=96', code)
+            self.assertEqual(len(frames), 1368 if cell.period_ticks == 76 else 72)
+            for tick in (0, 3, 19, 71, 72, len(frames) - 1):
+                x = -145 + round(cell.swing * math.sin(math.tau * tick / (cell.period_ticks or 1)))
+                grid = request['grids'][(3 + tick // 3) % 24]
+                (expected,) = session.bench_fb.sequence(grid, 8, x, light=24, offset_y=10)
+                self.assertEqual(frames[tick % len(frames)], expected)
+            del frames
+        for change in (
+            dict(request_gain=6452),
+            dict(request_lines=0, request_gain=0),
+            dict(timing_enabled=True),
+            dict(rotation=1),
+            dict(period_ticks=68),
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                session.prepare(dict(request, **change))
+
     def test_shutter_pairs_cover_moving_and_stationary_controls(self):
         cells = sweep.scenes('shutter')
         self.assertEqual(len(cells), 16)

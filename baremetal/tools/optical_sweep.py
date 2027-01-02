@@ -54,6 +54,11 @@ class ShutterScene(MotionScene):
 
 
 @dataclass(frozen=True)
+class PanelScene(ShutterScene):
+    rotation: int = 0
+
+
+@dataclass(frozen=True)
 class PhaseScene(MotionScene):
     rotation: int = 0
     timing_enabled: bool = True
@@ -64,7 +69,33 @@ class TimingScene(Scene):
     timing_enabled: bool = True
 
 
-def scenes(profile):
+def panel_scenes(index):
+    # Four passes change the starting symbol, period order and shutter order.
+    periods = optical_tracking.PANEL_PERIODS
+    pairs = optical_tracking.PANEL_SHUTTERS
+    order = periods[index:] + periods[:index] if index < 3 else periods[::-1]
+    for period in order:
+        shift = (3 * (index // 2) + 2 * periods.index(period)) % len(pairs)
+        controls = pairs[shift:] + pairs[:shift]
+        for lines, gain in controls[::-1] if index % 2 else controls:
+            yield PanelScene(
+                swing=72 if period else 0,
+                period_ticks=period,
+                rotation=3 * index,
+                gray=24,
+                fps=20,
+                budget_ms=30000,
+                scale=8,
+                x=-145,
+                y=10,
+                request_lines=lines,
+                request_gain=gain,
+            )
+
+
+def scenes(profile, pass_index=0):
+    if profile == 'panel':
+        return list(panel_scenes(pass_index % 4))
     if profile == 'phase':
         # One UR deck takes 72 display ticks. Hold amplitude and launch
         # fixed within each triplet and counterbalance the order.
@@ -205,8 +236,12 @@ def deck(case, fragment, *, mixed=False):
 
 
 def schedule(profile, repeats):
-    cells = scenes(profile)
     for n in range(repeats):
+        cells = scenes(profile, n)
+        if profile == 'panel':
+            for scene in cells:
+                yield n + 1, scene, 200 + 17 * (n % 4)
+            continue
         # Reverse on alternate passes and shift the launch relative to the symbol clock.
         for i, scene in enumerate(reversed(cells) if n % 2 else cells):
             if profile == 'timing':
@@ -234,9 +269,9 @@ def measure(command, request, expected):
         raise ValueError('Invalid or skipped source writes')
     if request.get('probe') == 'arrival':
         result = optical_arrival.report(reply['result'])
-    elif request.get('probe') in ('tracking', 'motion', 'shutter'):
+    elif request.get('probe') in optical_tracking.READER_PROBES:
         result = optical_tracking.report(reply['result'])
-        if request['probe'] == 'shutter':
+        if request['probe'] in optical_tracking.METER_PROBES:
             result.update(optical_tracking.shutter_report(reply['result'], request))
     else:
         if 'ae_target' in request and (
@@ -254,7 +289,7 @@ def measure(command, request, expected):
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure', 'tracking', 'motion', 'shutter', 'phase', 'timing'):
+        if profile in ('arrival', 'exposure', *optical_tracking.READER_PROBES, 'phase', 'timing'):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -287,7 +322,7 @@ def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
             )
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
-            if profile in ('arrival', 'tracking', 'motion', 'shutter', 'phase'):
+            if profile in ('arrival', *optical_tracking.READER_PROBES, 'phase'):
                 request['probe'] = profile
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
@@ -316,6 +351,7 @@ def main():
             'tracking',
             'motion',
             'shutter',
+            'panel',
             'phase',
             'timing',
         ),

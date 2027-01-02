@@ -93,6 +93,67 @@ class TrackingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sweep.validate_override('motion', 16)
 
+    def test_shutter_pairs_cover_moving_and_stationary_controls(self):
+        cells = sweep.scenes('shutter')
+        self.assertEqual(len(cells), 16)
+        for moving, still in zip(cells[:8], reversed(cells[8:])):
+            self.assertEqual((moving.period_ticks, still.period_ticks), (72, 0))
+            self.assertEqual((moving.swing, still.swing), (72, 0))
+            self.assertEqual(moving.request_lines, still.request_lines)
+            self.assertEqual(moving.request_gain, still.request_gain)
+            self.assertEqual(
+                moving.request_lines * moving.request_gain, 4386816 if moving.request_lines else 0
+            )
+        request = {**self.request, **asdict(cells[1]), 'probe': 'shutter'}
+        with patch.object(session.bench_fb, 'sequence', return_value=[None]):
+            code, frames = session.prepare(request)
+            self.assertIn("PREVIEW={'exposure_lines': 1224, 'gain_code': 3584}", code)
+            self.assertEqual(len(frames), 72)
+            auto, _ = session.prepare({**request, **asdict(cells[0])})
+            self.assertIn('PREVIEW={}', auto)
+        for change in (
+            dict(request_lines=1224.0),
+            dict(request_gain=0),
+            dict(request_lines=408),
+            dict(request_lines=True),
+            dict(probe='motion'),
+            dict(ae_target=18),
+        ):
+            with self.assertRaises(ValueError):
+                session.prepare(dict(request, **change))
+        with self.assertRaises(ValueError):
+            sweep.validate_override('shutter', 16)
+
+    def test_shutter_summary_requires_every_frame_and_excludes_startup_from_meter(self):
+        request = dict(request_lines=408, request_gain=10752)
+        data = dict(
+            rows=[[0, 0, 0, 408, 10752, 0, 30, 40 if i < 48 else 90, 150] for i in range(96)],
+            meters=[[i + 1, 33333, 10000, 8192] + [0] * 6 + [1] for i in range(96)],
+        )
+        self.assertEqual(
+            tracking.shutter_report(data, request),
+            dict(
+                lines=408,
+                gain=10752,
+                exposure_us=10000,
+                ae_mean_q8=8192,
+                luma_mean=90,
+                luma_span=120,
+            ),
+        )
+        data['rows'][0][4] = 128
+        with self.assertRaises(ValueError):
+            tracking.shutter_report(data, request)
+        auto = dict(request_lines=0, request_gain=0)
+        with self.assertRaises(ValueError):
+            tracking.shutter_report(data, auto)
+        for meter in data['meters']:
+            meter[10] = 0
+        self.assertEqual(tracking.shutter_report(data, auto)['gain'], 10752)
+        data['meters'].pop()
+        with self.assertRaises(ValueError):
+            tracking.shutter_report(data, auto)
+
     def test_per_hit_times_and_misses(self):
         data = dict(
             rows=[[i * 33, 0, 0, 0, 0, (24 if i % 2 else 0)] for i in range(96)],

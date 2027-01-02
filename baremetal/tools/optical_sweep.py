@@ -47,6 +47,12 @@ class MotionScene(TrackingScene):
 
 
 @dataclass(frozen=True)
+class ShutterScene(MotionScene):
+    request_lines: int = 0
+    request_gain: int = 0
+
+
+@dataclass(frozen=True)
 class TimingScene(Scene):
     timing_enabled: bool = True
 
@@ -70,6 +76,25 @@ def scenes(profile):
             )
             for i, (g, f, b) in enumerate(cases)
             for arm in ((True, False) if i % 2 else (False, True))
+        ]
+    if profile == 'shutter':
+        return [
+            ShutterScene(
+                swing=72 if period else 0,
+                period_ticks=period,
+                gray=24,
+                fps=20,
+                budget_ms=30000,
+                scale=8,
+                x=-145,
+                y=10,
+                request_lines=lines,
+                request_gain=gain,
+            )
+            for period in (72, 0)
+            for lines, gain in (
+                optical_tracking.SHUTTERS if period else reversed(optical_tracking.SHUTTERS)
+            )
         ]
     if profile == 'motion':
         return [
@@ -182,8 +207,10 @@ def measure(command, request, expected):
         raise ValueError('Invalid or skipped source writes')
     if request.get('probe') == 'arrival':
         result = optical_arrival.report(reply['result'])
-    elif request.get('probe') in ('tracking', 'motion'):
+    elif request.get('probe') in ('tracking', 'motion', 'shutter'):
         result = optical_tracking.report(reply['result'])
+        if request['probe'] == 'shutter':
+            result.update(optical_tracking.shutter_report(reply['result'], request))
     else:
         if 'ae_target' in request and (
             type(reply['result'].get('ae_target')) is not int
@@ -200,7 +227,7 @@ def measure(command, request, expected):
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure', 'tracking', 'motion', 'timing'):
+        if profile in ('arrival', 'exposure', 'tracking', 'motion', 'shutter', 'timing'):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -233,7 +260,7 @@ def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
             )
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
-            if profile in ('arrival', 'tracking', 'motion'):
+            if profile in ('arrival', 'tracking', 'motion', 'shutter'):
                 request['probe'] = profile
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
@@ -261,6 +288,7 @@ def main():
             'mixed',
             'tracking',
             'motion',
+            'shutter',
             'timing',
         ),
     )

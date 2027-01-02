@@ -14,6 +14,7 @@ mise run baremetal:camera:sweep -- density --repeats 2
 mise run baremetal:camera:sweep -- framing
 mise run baremetal:camera:sweep -- tracking
 mise run baremetal:camera:sweep -- motion --repeats 2
+mise run baremetal:camera:sweep -- shutter --repeats 2
 mise run baremetal:camera:sweep -- mixed
 mise run baremetal:camera:sweep -- timing
 mise run baremetal:camera:sweep -- arrival --repeats 2
@@ -38,6 +39,7 @@ is unused and fps is 1.
 | mixed | 6 | Independent three-way UR mixtures through the app |
 | tracking | 24 | Stationary, 48 px jumps and 144 px jumps at two sizes, two light levels and two rates |
 | motion | 20 | Stationary, three smooth sweeps and one six-step arc at two light levels and two symbol rates |
+| shutter | 16 | Seven matched shutter and gain pairs plus auto exposure, stationary and moving at gray 24 |
 | timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
@@ -569,6 +571,47 @@ Per-hit reader and non-reader scan times use all successful frames. Sensor
 wait, ISP and feedback medians use the second half. These reader-only
 measurements omit the GUI, LCD updates and UR assembly. Check actual
 application completion separately with smoke, mixed and density.
+
+### Separating shutter time and gain
+
+Use the `shutter` profile with the same field map and runner as `motion`.
+It plays 20 symbols/s, three writes per symbol, with a 72-tick sine
+sweep and a stationary control. Each arm opens a new preview. The
+zero pair selects auto exposure. The seven manual pairs hold the
+requested exposure product at 4,386,816 lines × Q7 gain. The gain
+code divided by 128 gives the requested multiplier. The meter checks
+the camera's control record on **every** frame. This cannot establish
+the exact physical integration time or the sensor's quantized gain.
+The CSV uses the last 48 frames for the medians of exposure, raw AE
+mean, and central Y mean and span (95th minus 5th percentile). The
+read counts include all 96 frames, including startup.
+
+The [initial run](../../evidence/camera-shutter.csv) used Full Pico
+RAM image `1b03413d56cad354` on one reworked board. These measurements
+used the existing light gate and the public deck before the same
+settings were packaged into `shutter`. The field map predicted 44 px
+of active margin at the worst point. No source slots were skipped.
+Use `mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-shutter.csv`
+to check which traces contain enough independent parts.
+
+| Requested shutter | Gain | Moving hits | Moving rank / 12 | Stationary hits | Stationary completion frame |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Auto | Auto | 28 | 8 | 79 | 23 |
+| 30 ms | 28× | 14 | 6 | 53 | 46 |
+| 20 ms | 42× | 27 | 10 | 78 | 18 |
+| 15 ms | 56× | 39 | 11 | 57 | 46 |
+| 10 ms | 84× | 45 | 11 | 63 | 19 |
+| 5 ms | 168× | 28 | 9 | 64 | 19 |
+| 2.5 ms | 336× | 14 | 5 | 53 | 24 |
+| 1.25 ms | 672× | 2 | 2 | 18 | — |
+
+The middle settings recovered more moving frames, yet every moving
+trace fell short of a complete message. Each deck loop lasts as long
+as the motion cycle, so the same parts repeatedly pass through the
+fastest portion. The stationary run also lost detail at the shortest
+exposure. This sweep measures the whole reader, including gain-aware
+preprocessing. Compare stationary controls and check completion on
+the device before changing an exposure policy.
 
 ### Check framing before measuring motion
 

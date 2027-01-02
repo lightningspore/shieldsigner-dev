@@ -12,12 +12,17 @@ import optical_trial
 COUNT = 96
 # Position updates/s, ticks per cycle. Each cycle divides a whole deck loop.
 CYCLES = ((60, 0), (60, 72), (60, 24), (60, 12), (20, 6))
+# The paired shutter sweep holds the requested line × Q7 gain product
+# constant. (0, 0) leaves the normal auto exposure controller in charge.
+SHUTTERS = ((0, 0),) + tuple(
+    (lines, 4386816 // lines) for lines in (1224, 816, 612, 408, 204, 102, 51)
+)
 
 
 def positions(request):
     """Yield (symbol, panel x) pairs for one seamless deck loop."""
     grids, x, swing = request['grids'], request['x'], request['swing']
-    if request['probe'] == 'motion':
+    if request['probe'] in ('motion', 'shutter'):
         hz, period, fps = request.get('position_hz'), request.get('period_ticks'), request['fps']
         if (
             type(hz) is not int
@@ -52,6 +57,15 @@ def prepare(request):
         or 'ae_target' in request
     ):
         raise ValueError('Tracking requires the standard public deck and a supported swing')
+    preview = {}
+    if request['probe'] == 'shutter':
+        lines, gain = request.get('request_lines'), request.get('request_gain')
+        if type(lines) is not int or type(gain) is not int or (lines, gain) not in SHUTTERS:
+            raise ValueError('Invalid shutter pair')
+        if lines:
+            preview.update(exposure_lines=lines, gain_code=gain)
+    elif 'request_lines' in request or 'request_gain' in request:
+        raise ValueError('Manual controls require a shutter probe')
     frames = []
     for grid, offset in positions(request):
         (frame,) = bench_fb.sequence(
@@ -61,10 +75,36 @@ def prepare(request):
     gate = Path(__file__).resolve().parents[1] / 'micropython/camera_light_gate.py'
     code = (
         'import machine\nassert machine.last_reset() is None\n'
+        f'PREVIEW={preview!r}\n'
         f'TARGET=0\nSEED=122\nCOUNT={COUNT}\nDECODE=True\nMETER=True\nEXPECTED={hashes!r}\n'
         + gate.read_text()
     )
     return code, frames
+
+
+def shutter_report(data, request):
+    """Check the camera actually ran the requested arm before comparing images."""
+    rows, meters = data['rows'], data['meters']
+    lines, gain = request['request_lines'], request['request_gain']
+    if (
+        not meters
+        or len(meters) != COUNT
+        or len(rows) != COUNT
+        or any(m[10] != int(bool(lines)) for m in meters)
+        or (lines and any(r[3:5] != [lines, gain] for r in rows))
+    ):
+        raise ValueError('Camera did not confirm the shutter configuration')
+    # Include startup in the read counts, but compare brightness and exposure
+    # in the second half so the automatic controller has time to settle.
+    tail = slice(COUNT // 2, None)
+    return dict(
+        lines=median(r[3] for r in rows[tail]),
+        gain=median(r[4] for r in rows[tail]),
+        exposure_us=median(m[2] for m in meters[tail]),
+        ae_mean_q8=median(m[3] for m in meters[tail]),
+        luma_mean=median(r[7] for r in rows[tail]),
+        luma_span=median(r[8] - r[6] for r in rows[tail]),
+    )
 
 
 def report(data):

@@ -1459,6 +1459,10 @@ run = "uv run --python 3.13 --with pyserial==3.5 python baremetal/tools/preview_
 description = "Plan public ScanView smoke, density or framing trials. Pass --runner last to use a reserved optical bench"
 run = "uv run --python 3.13 --with segno==1.6.6 --with urtypes==1.0.1 --with embit==0.8.0 python baremetal/tools/optical_sweep.py"
 
+[tasks."baremetal:camera:replay"]
+description = "Replay ordered public optical sweeps with the reference and scanner UR receivers"
+run = "uv run --python 3.13 --with segno==1.6.6 --with urtypes==1.0.1 --with embit==0.8.0 python baremetal/tools/optical_replay.py"
+
 [tasks."baremetal:camera:map"]
 description = "Measure panel alignment and contrast on the reserved public optical bench"
 run = "uv run --python 3.13 --with numpy==2.6.0 python baremetal/tools/optical_map.py"

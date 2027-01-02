@@ -355,3 +355,82 @@ used the loaded firmware from `72e3d6f` with the updated gate. All eight
 smoke checks passed. Of 16 exposure trials, 12 completed and four
 expired with partial data. An empty AE target field means the gate
 left the active camera settings intact.
+
+## When all the necessary symbols have already arrived
+
+A UR fountain symbol can carry a single fragment or a mixture of several.
+Twelve distinct symbols can still carry only eleven independent pieces of
+information. Conversely, a set of twelve mixtures can be sufficient even
+if none reveals a single fragment on its own.
+
+The [scanner adapter](../../app/seedsigner_port/ur_assembly.py) keeps one
+independent equation per pivot. Each equation has a bit mask of positions
+and a fixed-width payload. Reducing on arrival both ways means a scan can
+finish as soon as every column has a pivot. Progress counts independent
+equations, so repeats cannot inflate it. A full message must still pass
+the original message CRC before the app can receive it. A failed CRC
+clears assembly state for a retry. CRC checks transport integrity only.
+
+This is local to the scanner's UR decoder dependency. Bytewords, CBOR,
+fragment selection, the sender, the pinned UR2 sources and ZXing stay
+unchanged. The same dependency is frozen into the browser simulator.
+The additional coefficient storage is bounded to 512 columns (32 KiB
+of dense masks, plus object overhead, pivot keys and the fragment data).
+Longer sequences retain the original assembly algorithm and its existing
+part-count limit.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-ordered-baseline.csv
+mise run baremetal:camera:replay -- --rotations
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-mixed-assembly.csv
+mise run baremetal:camera:sweep -- mixed
+```
+
+The first three commands run offline. The rightmost columns compare
+host decoders with an independent set calculation over source indexes.
+A completion of zero means the trace ended first. The reference can
+finish at different points on CPython and MicroPython. For an on-board
+comparison append `--gate /path/to/new.py` to a replay command, run
+that generated script with the dedicated USB console and require
+`@@PASS ur-assembly`. It uses regenerated public fixtures, checks the
+exact CBOR digest, and reports the board's two completion positions.
+It does not open the camera. The last command plans a live scan series.
+Attach the reserved runner as above to execute it.
+
+### Three-way mixture stress test
+
+The [matched physical runs](../../evidence/camera-mixed-assembly.csv)
+displayed the same twelve independent three-way combinations from
+the public 30-byte encoder at positions 31, 51, 52, 54, 57, 86, 97,
+101, 106, 107, 111 and 120. This deliberately omits every simple
+symbol. The fixture is a test of the receiver's ability to use mixed
+information. It does not estimate success rates for normal wallets.
+The run column here numbers the six scenes in each series.
+
+| RAM receiver | Verified in 6.5 s | Observed result |
+| --- | ---: | --- |
+| Original, `72e3d6f` | 0/6 | All twelve symbols read each time. All six expired at 99%. |
+| Scanner adapter | 6/6 | Correct destination and PSBT digest in 1572–6144 ms. |
+
+The phases and order of reads vary on live hardware. Replaying the
+six original traces holds optical input fixed. All six are sufficient
+by attempts 30, 23, 57, 19, 30 and 50 respectively. The scanner
+adapter on the Full Pico also recovered all 14 cyclic starts of
+`BCMNOPQRSTUVWX` and its reversal. The original recovered 10 starts
+and missed the reversal. Recycling only the even positions four times
+still yields 11/12 independent fragments with either receiver.
+
+The candidate's raw firmware SHA-256 was
+`d9cd1ddc65ea9805090b28c64ad35995ff7f55371a1a9a1087ea65c43f0217d3`.
+On a separate ordinary eight-scene smoke run, seven passed. One gray
+24, 10-symbol/s scan read seven symbols, then lost all further reads.
+That trace has rank six. No reassembly change can supply missing data.
+
+The [on-device replay table](../../evidence/camera-assembly-replay.csv)
+records both completion positions, counting misses, for 48 traces.
+Series `rotations` follows the generated order. Series `ordered` and
+`mixed` index the data rows of the two CSVs above, starting at one.
+The scanner reached the first sufficient read on every full-rank trace
+and stayed incomplete on every deficient one. Separate device checks
+recovered exact padded blocks at 31, 32, 33, 67, 128, 512 and 513
+columns, including the original receiver fallback.

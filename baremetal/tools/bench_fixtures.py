@@ -13,7 +13,14 @@ import optical_scan_test as scans
 import qr_screen
 
 
-def payloads(case, fragment):
+# Twelve independent public UR equations, each containing exactly three
+# source fragments. Positions are one-based in the stock 30-byte encoder.
+MIXED_POSITIONS = (31, 51, 52, 54, 57, 86, 97, 101, 106, 107, 111, 120)
+
+
+def payloads(case, fragment, *, mixed=False):
+    if mixed and (case != 'ur-psbt' or fragment != 30):
+        raise ValueError('Mixed deck requires the public 30-byte PSBT fixture')
     if case == 'address':
         parts = [scans.ADDRESS]
     elif case == 'text':
@@ -24,8 +31,13 @@ def payloads(case, fragment):
         from urtypes.crypto import PSBT
 
         parts = qr_screen.ur_parts(
-            'crypto-psbt', PSBT(scans.fixture_psbt()).to_cbor(), fragment, extra=12
+            'crypto-psbt',
+            PSBT(scans.fixture_psbt()).to_cbor(),
+            fragment,
+            extra=max(MIXED_POSITIONS) if mixed else 12,
         )
+        if mixed:
+            parts = [parts[n - 1] for n in MIXED_POSITIONS]
     else:
         raise ValueError('Unknown public case')
     if len(parts) > 32:
@@ -34,7 +46,11 @@ def payloads(case, fragment):
 
 
 def grids(case, fragment):
-    for part in payloads(case, fragment):
+    yield from render(payloads(case, fragment))
+
+
+def render(parts):
+    for part in parts:
         qr = segno.make_qr(part, error='l', boost_error=False)
         yield '\n'.join(''.join(str(int(b)) for b in row) for row in qr.matrix_iter(border=4))
 

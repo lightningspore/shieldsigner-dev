@@ -34,6 +34,11 @@ class ExposureScene(Scene):
 
 
 def scenes(profile):
+    if profile == 'mixed':
+        return [
+            Scene(gray=g, fps=f)
+            for g, f in ((255, 10), (255, 15), (24, 10), (255, 20), (255, 10), (24, 15))
+        ]
     if profile == 'exposure':
         return [
             ExposureScene(gray=gray, fps=fps, ae_target=target)
@@ -72,12 +77,13 @@ def scenes(profile):
 
 
 @cache
-def deck(case, fragment):
+def deck(case, fragment, *, mixed=False):
     import bench_fixtures as fx
     import optical_scan_test as scans
 
-    grids = list(fx.grids(case, fragment))
-    hashes = [optical_trial.digest(p.encode()) for p in fx.payloads(case, fragment)]
+    parts = fx.payloads(case, fragment, mixed=mixed)
+    grids = list(fx.render(parts))
+    hashes = [optical_trial.digest(p.encode()) for p in parts]
     if case == 'ur-psbt':
         expected = scans.PSBT.parse(scans.fixture_psbt()).serialize()
     elif case == 'seedqr':
@@ -91,8 +97,9 @@ def schedule(profile, repeats):
     cells = scenes(profile)
     for n in range(repeats):
         # Reverse on alternate passes and shift the launch relative to the symbol clock.
-        for scene in reversed(cells) if n % 2 else cells:
-            yield n + 1, scene, 200 + 17 * (n % 6)
+        for i, scene in enumerate(reversed(cells) if n % 2 else cells):
+            phase = n + i if profile == 'mixed' else n
+            yield n + 1, scene, 200 + 17 * (phase % 6)
 
 
 def measure(command, request, expected):
@@ -134,7 +141,7 @@ def run(profile, repeats, stream, command, *, ae_target=None):
     writer = None
     failures = 0
     for n, scene, settle in schedule(profile, repeats):
-        grids, hashes, expected = deck(scene.case, scene.fragment)
+        grids, hashes, expected = deck(scene.case, scene.fragment, mixed=profile == 'mixed')
         size = len(grids[0].splitlines())
         settings = asdict(scene)
         if ae_target is not None:
@@ -147,12 +154,14 @@ def run(profile, repeats, stream, command, *, ae_target=None):
             modules=size,
             active_px=(size - 8) * scene.scale,
         )
+        if profile == 'mixed':
+            row['profile'] = profile
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
             if profile == 'arrival':
                 request['probe'] = 'arrival'
             row.update(measure(command, request, expected))
-            if profile == 'smoke' and row['outcome'] != (
+            if profile in ('smoke', 'mixed') and row['outcome'] != (
                 'verified' if scene.gray else 'no_matches'
             ):
                 failures += 1
@@ -166,7 +175,9 @@ def run(profile, repeats, stream, command, *, ae_target=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('profile', choices=('smoke', 'density', 'framing', 'arrival', 'exposure'))
+    parser.add_argument(
+        'profile', choices=('smoke', 'density', 'framing', 'arrival', 'exposure', 'mixed')
+    )
     parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--ae-target', type=int, help='Temporary AE setpoint, 0 or 8–200')
     parser.add_argument('--output', type=Path, help='Create a new CSV, defaults to stdout')
@@ -188,7 +199,7 @@ def main():
             args.profile, args.repeats, sys.stdout, args.runner, ae_target=args.ae_target
         )
     if failures:
-        raise SystemExit(f'{failures} smoke trials failed')
+        raise SystemExit(f'{failures} {args.profile} trials failed')
 
 
 if __name__ == '__main__':

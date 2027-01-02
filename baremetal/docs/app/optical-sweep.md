@@ -12,6 +12,8 @@ needed. Use only a dedicated development device and public targets.
 mise run baremetal:camera:sweep -- smoke
 mise run baremetal:camera:sweep -- density --repeats 2
 mise run baremetal:camera:sweep -- framing
+mise run baremetal:camera:sweep -- tracking
+mise run baremetal:camera:sweep -- mixed
 mise run baremetal:camera:sweep -- arrival --repeats 2
 mise run baremetal:camera:sweep -- exposure --repeats 2
 mise run baremetal:camera:sweep -- density --ae-target 16
@@ -31,10 +33,12 @@ is unused and fps is 1.
 | density | 24 | Four fragment limits × two levels × 10, 15 and 20 symbols/s at compact sizes |
 | framing | 26 | Original large target, 20 px left shift and compact control at both levels, plus two vertical challenges |
 | exposure | 16 | Four AE settings for bright and dim 30-byte transactions at 10 or 20 symbols/s |
+| mixed | 6 | Independent three-way UR mixtures through the app |
+| tracking | 12 | Stationary, 48 px jumps and 144 px jumps at two light levels and two rates |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
 Smoke requires a verified route in seven trials and zero reads on the
-blank. The other profiles measure the boundary. A clean scan expiry
+blank. Mixed requires all six routes. The other profiles measure the boundary. A clean scan expiry
 is a measurement for those profiles. A USB, display, integrity or
 verification failure stops every profile. Repeated passes reverse order
 and change the pre-scan delay in 17 ms steps. These change the starting
@@ -54,7 +58,7 @@ conditions without synchronizing the sensor to the panel.
    including the REPL echo, stays there. Keep it private and outside Git.
 
    - `baremetal/tools/bench_session.py`, `bench_fb.py`, `optical_trial.py`, `usb_console.py`
-   - `baremetal/tools/optical_arrival.py`, `optical_map.py`, `camera_light.py`
+   - `baremetal/tools/optical_arrival.py`, `optical_map.py`, `optical_tracking.py`, `camera_light.py`
    - `baremetal/micropython/optical_scan_gate.py`, `optical_map_gate.py`, `camera_light_gate.py`
 
 3. Check the USB identity, use the Full Pico development RAM image with
@@ -482,3 +486,47 @@ order on the last three passes.
 Keep the normal sensor mode. The first result did not repeat. These
 runs do not isolate panel refresh, rolling exposure, processing gaps
 or a particular start phase as the cause of the missing symbols.
+
+## Following a moving target
+
+The tracking profile reads 96 camera frames per trial. It keeps reading the
+public 30-byte deck after the first match and checks each symbol against
+the generated hashes. Two slots are shown on one side of center, then two
+on the other, repeating for the whole deck. `swing` is the distance in
+panel pixels from the usual −128 horizontal offset. A swing of 72 alternates
+between −200 and −56. This is a repeatable step in position. It does not
+simulate the continuous movement or motion blur of a handheld display.
+
+The trace records all 96 attempts. The two rates use decode completion
+times over the last 48 frames, with 47 intervals. `tail_fps` includes
+misses. `tail_matches_s` counts exact public reads, including repeats.
+Per-hit reader and non-reader scan times use all successful frames. Sensor
+wait, ISP and feedback medians use the second half. These reader-only
+measurements omit the GUI, LCD updates and UR assembly. Check actual
+application completion separately with smoke, mixed and density.
+
+### How far can the tracked crop shrink?
+
+[32 reader trials](../../evidence/camera-tracking-margins.csv) on the
+reworked Full Pico used a temporary RAM build of the reduced reader at
+`a6cb8d5`. The only switch changed the margin around the last decoded
+corners in the half-resolution image. In order of `margin_test` 0–3, the
+margin in reduced pixels was the larger of the following values.
+
+| Mode | Minimum | Longest detected side divided by | Bright hits / 96 with a 48 px jump at 10 symbols/s |
+| --- | ---: | ---: | ---: |
+| 0 (current) | 24 | 10 | 80 |
+| 1 | 16 | 12 | 67 |
+| 2 | 12 | 14 | 49 |
+| 3 | 8 | 18 | 48 |
+
+Modes rotated within each scene. All 3,072 attempts used the same compact
+24-symbol deck. The source reported zero skipped slots. At gray 24 and
+10 symbols/s without movement, the two median hit costs (reader and
+remaining QR work) fell from 15.01 and 8.13 ms in mode 0 to 14.25 and
+6.38 ms in mode 2. The attempt rate was already close to the sensor
+limit. At 20 symbols/s on the same dim target, mode 0 saw all 24 symbols
+and mode 2 saw 21. With a 144 px jump in bright light even the current
+margin saw only 12 symbols. One trial per combination cannot establish
+a stable timing advantage. Keep the current margin. Reacquisition after
+a large displacement deserves a separate test.

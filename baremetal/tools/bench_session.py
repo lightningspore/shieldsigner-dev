@@ -18,6 +18,7 @@ import bench_fb
 import optical_arrival
 import optical_map
 import optical_trial
+import optical_tracking
 
 TTY = Path('/sys/class/tty/tty0/active')
 SIZE = 1024 * 600 * 4
@@ -43,6 +44,8 @@ def prepare(request):
     width = len(grids[0].splitlines())
     if width * scale > 600 or any(len(grid.splitlines()) != width for grid in grids):
         raise ValueError('Inconsistent geometry or scale would be clamped')
+    if request.get('probe') == 'tracking':
+        return optical_tracking.prepare(request)
     frames = bench_fb.sequence('\n\n'.join(grids), scale, x, light=gray, offset_y=y)
     if len(frames) != len(grids):
         raise ValueError('Invalid grid separator')
@@ -146,11 +149,10 @@ def main():
         code, frames = prepare(request)
         fps, delay = request['fps'], request['settle_ms']
         budget = request['budget_ms']
-        parse = (
-            optical_arrival.read_result
-            if request.get('probe') == 'arrival'
-            else optical_trial.read_result
-        )
+        parse = {
+            'arrival': optical_arrival.read_result,
+            'tracking': optical_tracking.read_result,
+        }.get(request.get('probe'), optical_trial.read_result)
 
     def stop(*_):
         raise SystemExit(1)

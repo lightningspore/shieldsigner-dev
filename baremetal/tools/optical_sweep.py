@@ -12,6 +12,7 @@ import sys
 
 import optical_arrival
 import optical_trial
+import optical_tracking
 
 COMPACT = {30: 11, 80: 8, 120: 7, 200: 6}
 
@@ -33,7 +34,19 @@ class ExposureScene(Scene):
     ae_target: int = 0
 
 
+@dataclass(frozen=True)
+class TrackingScene(Scene):
+    swing: int = 0
+
+
 def scenes(profile):
+    if profile == 'tracking':
+        return [
+            TrackingScene(swing=s, gray=g, fps=f, budget_ms=30000)
+            for g in (255, 24)
+            for f in (10, 20)
+            for s in (0, 24, 72)
+        ]
     if profile == 'mixed':
         return [
             Scene(gray=g, fps=f)
@@ -117,6 +130,8 @@ def measure(command, request, expected):
         raise ValueError('Invalid or skipped source writes')
     if request.get('probe') == 'arrival':
         result = optical_arrival.report(reply['result'])
+    elif request.get('probe') == 'tracking':
+        result = optical_tracking.report(reply['result'])
     else:
         if 'ae_target' in request and (
             type(reply['result'].get('ae_target')) is not int
@@ -131,7 +146,7 @@ def measure(command, request, expected):
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure'):
+        if profile in ('arrival', 'exposure', 'tracking'):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -158,8 +173,8 @@ def run(profile, repeats, stream, command, *, ae_target=None):
             row['profile'] = profile
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
-            if profile == 'arrival':
-                request['probe'] = 'arrival'
+            if profile in ('arrival', 'tracking'):
+                request['probe'] = profile
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
                 'verified' if scene.gray else 'no_matches'
@@ -176,7 +191,8 @@ def run(profile, repeats, stream, command, *, ae_target=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        'profile', choices=('smoke', 'density', 'framing', 'arrival', 'exposure', 'mixed')
+        'profile',
+        choices=('smoke', 'density', 'framing', 'arrival', 'exposure', 'mixed', 'tracking'),
     )
     parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--ae-target', type=int, help='Temporary AE setpoint, 0 or 8–200')

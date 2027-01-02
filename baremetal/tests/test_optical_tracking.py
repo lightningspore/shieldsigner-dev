@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+"""Moving public deck checks without needing the monitor or camera."""
+
+import sys
+from dataclasses import asdict
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import bench_session as session
+import optical_tracking as tracking
+import optical_sweep as sweep
+
+
+class TrackingTests(unittest.TestCase):
+    def setUp(self):
+        grids = []
+        for i in range(24):
+            bits = f'{i:041b}'
+            grids.append('\n'.join([bits] * 41))
+        self.request = dict(
+            **asdict(sweep.TrackingScene(swing=72, budget_ms=30000)),
+            probe='tracking',
+            grids=grids,
+            hashes=[f'{i:064x}' for i in range(24)],
+            settle_ms=200,
+        )
+
+    def test_fixed_duration_and_exact_two_slot_motion(self):
+        self.assertEqual(len(sweep.scenes('tracking')), 12)
+        for swing in (0, 24, 72):
+            with patch.object(
+                session.bench_fb, 'sequence', side_effect=lambda grid, s, x, **k: [(grid, x)]
+            ):
+                code, frames = session.prepare(dict(self.request, swing=swing))
+            self.assertIn('COUNT=96\n', code)
+            self.assertEqual([grid for grid, _ in frames], self.request['grids'])
+            self.assertEqual([x for _, x in frames], ([-128 - swing] * 2 + [-128 + swing] * 2) * 6)
+        for change in (
+            dict(swing=True),
+            dict(swing=-1),
+            dict(swing=73),
+            dict(fragment=80),
+            dict(ae_target=16),
+        ):
+            with self.assertRaises(ValueError):
+                session.prepare(dict(self.request, **change))
+
+    def test_per_hit_times_and_misses(self):
+        data = dict(
+            rows=[[i * 33, 0, 0, 0, 0, (24 if i % 2 else 0)] for i in range(96)],
+            readers=[
+                [i + 1, (3 if i % 2 else 0), 0, 0, 0, 0, 100, 300 if i % 2 else 1100]
+                for i in range(96)
+            ],
+            hits=48,
+            first_hit_ms=33,
+            longest_miss_streak=1,
+            tail_fps=30,
+            tail_matches_per_s=15,
+            tail_stage_medians=dict(raw_wait_us=20, isp_us=110, feedback_us=80),
+            blue_hits=48,
+        )
+        summary = tracking.report(data)
+        self.assertEqual(summary['symbol_trace'], '.X' * 48)
+        self.assertEqual(summary['median_hit_other_us'], 200)
+        self.assertEqual(summary['distinct'], 1)
+        data['rows'][0][5] = 25
+        with self.assertRaises(ValueError):
+            tracking.report(data)
+        data['rows'][0][5] = 1
+        with self.assertRaises(ValueError):
+            tracking.report(data)

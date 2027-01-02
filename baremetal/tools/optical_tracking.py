@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: MIT
+"""Sustained public reader timing with reproducible horizontal target jumps."""
+
+from pathlib import Path
+from statistics import median
+
+import bench_fb
+import camera_light
+import optical_trial
+
+COUNT = 96
+
+
+def prepare(request):
+    hashes = request['hashes']
+    optical_trial.validate(request['case'], hashes, request['budget_ms'])
+    swing = request['swing']
+    if (
+        request['case'] != 'ur-psbt'
+        or request['fragment'] != 30
+        or len(hashes) != 24
+        or type(swing) is not int
+        or swing not in (0, 24, 72)
+        or 'ae_target' in request
+    ):
+        raise ValueError('Tracking requires the standard public deck and a supported swing')
+    frames = []
+    for i, grid in enumerate(request['grids']):
+        # Two source slots at each position. The deck wraps after 12 such intervals.
+        offset = request['x'] + (swing if i % 4 >= 2 else -swing)
+        (frame,) = bench_fb.sequence(
+            grid, request['scale'], offset, light=request['gray'], offset_y=request['y']
+        )
+        frames.append(frame)
+    gate = Path(__file__).resolve().parents[1] / 'micropython/camera_light_gate.py'
+    code = (
+        'import machine\nassert machine.last_reset() is None\n'
+        f'TARGET=0\nSEED=122\nCOUNT={COUNT}\nDECODE=True\nMETER=True\nEXPECTED={hashes!r}\n'
+        + gate.read_text()
+    )
+    return code, frames
+
+
+def report(data):
+    """Sum only exact public matches. Keep time per hit separate from sustained rates."""
+    rows = data['rows']
+    readers = data['readers']
+    if (
+        len(rows) != COUNT
+        or not readers
+        or len(readers) != COUNT
+        or not data['tail_stage_medians']
+        or any(not 0 <= r[5] <= 24 for r in rows)
+        or any(a[0] >= b[0] for a, b in zip(rows, rows[1:]))
+    ):
+        raise ValueError('Invalid tracking data')
+    matched = [r for r in readers if r[1]]
+    if len(matched) != data['hits'] or any(bool(a[5]) != bool(b[1]) for a, b in zip(rows, readers)):
+        raise ValueError('Reader and symbol counts disagree')
+    return dict(
+        attempts=COUNT,
+        hits=len(matched),
+        distinct=len({r[5] for r in rows if r[5]}),
+        first_hit_ms=data['first_hit_ms'],
+        longest_miss=data['longest_miss_streak'],
+        tail_fps=data['tail_fps'],
+        tail_matches_s=data['tail_matches_per_s'],
+        median_hit_reader_us=median(r[6] for r in matched) if matched else None,
+        median_hit_other_us=median(r[7] - r[6] for r in matched) if matched else None,
+        **data['tail_stage_medians'],
+        color_matches=data['blue_hits'],
+        symbol_trace=''.join(optical_trial.SYMBOLS[r[5] - 1] if r[5] else '.' for r in rows),
+    )
+
+
+def read_result(serial):
+    return camera_light.summarize(serial)

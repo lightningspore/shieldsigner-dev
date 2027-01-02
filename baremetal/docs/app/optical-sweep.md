@@ -647,3 +647,44 @@ miss still leads to the ordinary search. Keep both filtered retries and
 native crops unchanged. The temporary selector is absent from the
 application. These trials measure one panel, two fixed positions and
 the reader alone. They do not estimate handheld scan success.
+
+## Integrated Full Pico check at 888116b
+
+[38 physical application trials](../../evidence/camera-integrated.csv)
+ran on the regular RAM image with no experimental switch. The stand fit
+21 markers at 2.51 px RMS and 6.20 px maximum residual. At gray 24,
+the 49 fixed-exposure patches had a minimum contrast of 21 camera levels
+and a mean of 36.9 over the black panel. The automatic scans used the
+calibrated target. No source slot was skipped.
+
+* All eight smoke checks passed, including the blank and a fresh address
+  after it. The first address took 496 ms. The dim SeedQR took 803 ms.
+* All six independent three-way mixtures verified in 1263–2716 ms.
+  The source used the same twelve symbols as the earlier 0/6 series.
+* All 24 density trials verified. The table gives application time in
+  milliseconds at each fragment limit. Every cell is a single trial.
+  Each scan ran with a 6500 ms budget.
+
+| Panel gray | Symbols/s | 30 bytes | 80 bytes | 120 bytes | 200 bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 255 | 10 | 1894 | 1005 | 952 | 611 |
+| 255 | 15 | 1648 | 864 | 713 | 823 |
+| 255 | 20 | 1527 | 1014 | 923 | 610 |
+| 24 | 10 | 2007 | 1439 | 1170 | 1294 |
+| 24 | 15 | 1622 | 1011 | 913 | 905 |
+| 24 | 20 | 2207 | 1445 | 3393 | 1792 |
+
+Across all 38 trials the application tried 672 frames, matched 403
+including duplicates and completed 289 LCD transfers. All 34 multipart
+scans returned the expected public transaction and completed on the
+first sufficient attempt in independent replay. The Pico also reproduced
+all 48 earlier [on-board comparisons](../../evidence/camera-assembly-replay.csv)
+exactly. The 512-column boundary and the original 513-part fallback
+both passed with public synthetic data.
+
+Requested panel rate, decoder throughput and display refresh differ.
+At 20 symbols/s the median across the four attempt rates was 21.57/s
+at 255 and 12.50/s at 24. Short scans can have very few intervals.
+The 200-byte bright case at that rate finished after just two attempts.
+Fewer required pieces can offset slower reading. A single sweep cannot
+establish the fastest fragment size or a reliable maximum source rate.

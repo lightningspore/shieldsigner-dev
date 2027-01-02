@@ -41,6 +41,11 @@ class TrackingScene(Scene):
 
 
 @dataclass(frozen=True)
+class MotionScene(TrackingScene):
+    period_ticks: int = 0
+
+
+@dataclass(frozen=True)
 class TimingScene(Scene):
     timing_enabled: bool = True
 
@@ -64,6 +69,22 @@ def scenes(profile):
             )
             for i, (g, f, b) in enumerate(cases)
             for arm in ((True, False) if i % 2 else (False, True))
+        ]
+    if profile == 'motion':
+        return [
+            MotionScene(
+                swing=72 if period else 0,
+                period_ticks=period,
+                gray=g,
+                fps=f,
+                budget_ms=30000,
+                scale=8,
+                x=-145,
+                y=10,
+            )
+            for g in (255, 24)
+            for f in (10, 20)
+            for period in optical_tracking.PERIODS
         ]
     if profile == 'tracking':
         return [
@@ -159,7 +180,7 @@ def measure(command, request, expected):
         raise ValueError('Invalid or skipped source writes')
     if request.get('probe') == 'arrival':
         result = optical_arrival.report(reply['result'])
-    elif request.get('probe') == 'tracking':
+    elif request.get('probe') in ('tracking', 'motion'):
         result = optical_tracking.report(reply['result'])
     else:
         if 'ae_target' in request and (
@@ -177,7 +198,7 @@ def measure(command, request, expected):
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure', 'tracking', 'timing'):
+        if profile in ('arrival', 'exposure', 'tracking', 'motion', 'timing'):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -210,7 +231,7 @@ def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
             )
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
-            if profile in ('arrival', 'tracking'):
+            if profile in ('arrival', 'tracking', 'motion'):
                 request['probe'] = profile
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
@@ -237,6 +258,7 @@ def main():
             'exposure',
             'mixed',
             'tracking',
+            'motion',
             'timing',
         ),
     )

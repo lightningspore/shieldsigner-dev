@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Sustained public reader timing with reproducible horizontal target jumps."""
+"""Sustained public reader timing with horizontal jumps or periodic motion."""
 
+import math
 from pathlib import Path
 from statistics import median
 
@@ -9,6 +10,30 @@ import camera_light
 import optical_trial
 
 COUNT = 96
+MOTION_HZ = 60
+PERIODS = (0, 72, 24, 12)
+
+
+def positions(request):
+    """Yield (symbol, panel x) pairs for one seamless deck loop."""
+    grids, x, swing = request['grids'], request['x'], request['swing']
+    if request['probe'] == 'motion':
+        period, fps = request.get('period_ticks'), request['fps']
+        if (
+            type(period) is not int
+            or period not in PERIODS
+            or swing != (72 if period else 0)
+            or fps not in (10, 20)
+        ):
+            raise ValueError('Invalid motion period, swing or symbol rate')
+        ticks = MOTION_HZ // fps
+        for i in range(len(grids) * ticks):
+            dx = round(swing * math.sin(math.tau * i / period)) if period else 0
+            yield grids[i // ticks], x + dx
+    else:
+        # Two source slots at each position. The deck wraps after 12 such intervals.
+        for i, grid in enumerate(grids):
+            yield grid, x + (swing if i % 4 >= 2 else -swing)
 
 
 def prepare(request):
@@ -25,9 +50,7 @@ def prepare(request):
     ):
         raise ValueError('Tracking requires the standard public deck and a supported swing')
     frames = []
-    for i, grid in enumerate(request['grids']):
-        # Two source slots at each position. The deck wraps after 12 such intervals.
-        offset = request['x'] + (swing if i % 4 >= 2 else -swing)
+    for grid, offset in positions(request):
         (frame,) = bench_fb.sequence(
             grid, request['scale'], offset, light=request['gray'], offset_y=request['y']
         )

@@ -221,6 +221,8 @@ fn preview(base: usize) {
 }
 #[derive(Default)]
 pub(crate) struct CaptureOptions {
+    #[cfg(feature = "isp-test")]
+    pub focus_meter: bool,
     #[cfg(feature = "full-pico-lcd")]
     pub prepared: Option<super::isp_3a::Prepared>,
     #[cfg(feature = "full-pico-lcd")]

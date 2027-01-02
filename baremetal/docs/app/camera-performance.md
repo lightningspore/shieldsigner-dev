@@ -376,6 +376,8 @@ the JSON `meters` list.
 | exposure_us | Integration time from the current calibrated record, rounded to µs |
 | exposure_lines, gain_code | Controls associated with this frame |
 | ae_mean_q8 | Corrected, weighted AE grid mean multiplied by 256 |
+| awb_red_q8, awb_blue_q8 | Red and blue Gain1 multipliers × 256 associated with this frame |
+| focus_v1, focus_v2, focus_h1, focus_h2 | Directional RAWAF window A sums divided by 1024 and truncated, or None when disabled |
 | ae_p05, ae_p50, ae_p95 | Nearest-rank percentiles of the corrected 256-bin AE histogram, or None for an empty histogram |
 | suggested_lines, suggested_gain_code | AE proposal before manual override or QR hold |
 | sensor_submissions | Cumulative successful preview arm operations writing sensor controls, including the initial arm |
@@ -416,6 +418,65 @@ kept 408 lines and gain 152 after the first update. The dim output mean sat at
 renewed the 200 ms hold. On a 255/16 return to bright, the central mean
 stayed around 191 and the 95th percentile saturated at 255. These are useful
 reproductions for testing when the preview should resume automatic control.
+
+## Measuring motion blur on the Full Pico
+
+Use `camera.start_preview(focus_meter=True)` on a public test target,
+call `camera.next_preview()` and read `camera.meter()`. Always call
+`camera.stop_preview()` in a finally block. The flag is a strict boolean.
+The ordinary camera path leaves RAWAF disabled. For a series, the
+light probe's `--focus-meter` option also enables `--meter`. Its
+`focus` rows contain the frame number, red and blue gains and the
+four focus fields in the order above. An incomplete measurement
+fails the session. The [hardware gate](../../micropython/camera_focus_gate.py)
+checks five consecutive previews and rejects invalid arguments.
+
+The [ARM and ISP32 notes](../../../reverse-engineering/rkaiq/FOCUS.md)
+describe the four filters, frame association and validity checks.
+Each total uses the existing statistics buffer. No second pixel pass
+is necessary. The white-balance fields come from the parameters used
+for the completed image. The ISP's current registers can already hold
+the next frame's gains.
+
+### Measuring the noise floor
+
+The [40 chart runs](../../evidence/camera-focus-bars.csv) use diagnostic
+RAM image `51e161b87897086e` and the same 45 register values as the
+opt-in meter. All 3,840 frames signaled completion. On successive
+frames the preceding Gain1 readback matched the associated gains.
+This is one test fixture and one reworked unit.
+
+The chart was a 71×71 grid of eight-pixel squares, centered at panel
+offset (−145, 10). For each cell the dark bit was either constant,
+column parity, row parity or their exclusive OR. Dark was 0 and light
+was 24, including the outer background. The first five cells of the
+top row carried the source slot index, low bit first, outside the
+measurement window. Use the same 60 Hz writes, three ticks per slot
+and stationary or 72-tick sine motion as the
+[shutter sweep](optical-sweep.md#separating-shutter-time-and-gain).
+All 96 frames were checked per case. The CSV uses medians after
+discarding six startup frames. No QR matched these charts.
+
+For each gain and channel, take the mean of the two uniform-field
+medians as an approximate floor. Subtract it from the moving and
+stationary medians before dividing the former by the latter. Panel
+x projects mostly onto camera y in this mount. Use V1 for vertical
+bars and H1 for horizontal bars.
+
+| Exposure | Gain | Vertical bars | Horizontal bars | Checkerboard V1 | Checkerboard H1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 30 ms | 28× | 25.5% | 98.2% | 15.5% | 13.9% |
+| 20 ms | 42× | 33.3% | 98.2% | 32.0% | 31.4% |
+| 15 ms | 56× | 39.5% | 98.6% | 38.1% | 37.6% |
+| 10 ms | 84× | 46.2% | 98.4% | 44.5% | 44.3% |
+| 5 ms | 168× | 50.3% | 99.2% | 52.3% | 52.0% |
+
+The uniform V1 floor rose from about 33,461 at 10 ms to 73,497 at
+5 ms. At that point raw detail alone overstates the benefit of the
+shorter exposure. The comparison includes panel refresh, motion
+steps and rolling shutter. It cannot separate their effects or
+measure optical resolution directly. Use a real scan to assess
+whether more detail actually speeds up message completion.
 
 ## Recovering from a light change during QR hold
 

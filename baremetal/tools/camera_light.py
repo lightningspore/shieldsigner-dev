@@ -13,6 +13,7 @@ from statistics import median
 
 BAYER_ISO = tuple(50 << i for i in range(11))
 COLOR_KEYS = ('brightness', 'contrast', 'saturation', 'hue')
+FOCUS_KEYS = ('awb_red_q8', 'awb_blue_q8', 'focus_v1', 'focus_v2', 'focus_h1', 'focus_h2')
 
 
 def probe(
@@ -26,6 +27,7 @@ def probe(
     gain_code=None,
     bayer_nr_iso=None,
     meter=False,
+    focus_meter=False,
     **color,
 ):
     if not 4 <= count <= 512 or not 1 <= seed <= 1352 or not (target == 0 or 8 <= target <= 200):
@@ -35,6 +37,11 @@ def probe(
         raise ValueError('Expected 1..32 public symbols')
     if any(key not in COLOR_KEYS or not 0 <= value <= 255 for key, value in color.items()):
         raise ValueError('Expected preview color controls in 0..255')
+    if type(focus_meter) is not bool:
+        raise ValueError('Expected a boolean focus_meter')
+    if focus_meter:
+        color['focus_meter'] = True
+        meter = True
     if bayer_nr_iso is not None:
         if bayer_nr_iso not in BAYER_ISO:
             raise ValueError('Expected a calibrated Bayer noise-reduction ISO')
@@ -71,6 +78,21 @@ def summarize(serial):
         for line in lines
         if line.startswith('@@LIGHT_METER ')
     ]
+    focus = [
+        list(map(int, line.split()[1:])) for line in lines if line.startswith('@@LIGHT_FOCUS ')
+    ]
+    if focus and (
+        not meters
+        or len(focus) != len(rows)
+        or any(
+            len(row) != len(FOCUS_KEYS) + 1
+            or row[0] != i
+            or not all(0 < v < 4096 for v in row[1:3])
+            or not all(0 <= v < 225 * (1 << 22) for v in row[3:])
+            for i, row in enumerate(focus, 1)
+        )
+    ):
+        raise ValueError('Invalid or incomplete focus readings')
     readers = [
         [int(item) for item in line.split()[1:]]
         for line in lines
@@ -171,6 +193,7 @@ def summarize(serial):
         tail_stage_medians=stage_medians,
         rows=rows,
         meters=meters,
+        focus=focus,
         readers=readers,
         rejected_micro_candidates=int(rejected[0][0]) if rejected else None,
         blue_attempts=blue_attempts,
@@ -198,6 +221,9 @@ def main():
     parser.add_argument('--gain-code', type=int)
     parser.add_argument('--bayer-nr-iso', type=int, choices=BAYER_ISO)
     parser.add_argument('--meter', action='store_true', help='Include per-frame ISP readings')
+    parser.add_argument(
+        '--focus-meter', action='store_true', help='Enable RAWAF and include per-frame ISP readings'
+    )
     parser.add_argument('--no-decode', action='store_true')
     for key in COLOR_KEYS:
         parser.add_argument('--' + key, type=int, help='Full Pico preview control (0..255)')
@@ -219,6 +245,7 @@ def main():
                 gain_code=args.gain_code,
                 bayer_nr_iso=args.bayer_nr_iso,
                 meter=args.meter,
+                focus_meter=args.focus_meter,
                 **{key: vars(args)[key] for key in COLOR_KEYS if vars(args)[key] is not None},
             ),
             end='',

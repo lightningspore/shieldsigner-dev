@@ -30,6 +30,7 @@ const MEASUREMENT_CONTROLS: [(usize, u32); 9] = [
 const ISP: usize = 0xffa00000;
 const OUTPUT: usize = 0x03800000;
 const STATS: usize = 0x03a00000;
+const RAWAF_CTRL: usize = 0x4d00;
 const Y_BYTES: usize = 640 * 480;
 unsafe fn read(offset: usize) -> u32 {
     read_volatile((ISP + offset) as *const u32)
@@ -134,9 +135,14 @@ pub fn irq() {
         write(0x1504, mi);
     }
 }
-unsafe fn statistics(frame: u32, parameters: u32) {
+unsafe fn statistics(frame: u32, parameters: u32, focus_meter: bool) {
     use shieldsigner_rkaiq::statistics::{Channel, Statistics, BUFFER_BYTES, MEASUREMENT_OFFSET};
-    let mask = COMPLETED_MEASUREMENTS.load(Ordering::Acquire);
+    let mut mask = COMPLETED_MEASUREMENTS.load(Ordering::Acquire);
+    // Both frame and output have completed. Avoid extra MMIO in the IRQ
+    // and leave the disabled block untouched in ordinary previews.
+    if focus_meter && read(RAWAF_CTRL) & 0x8000_0001 == 0x8000_0001 {
+        mask |= shieldsigner_rkaiq::statistics::RAWAF_MASK;
+    }
     for (offset, _) in MEASUREMENT_CONTROLS {
         let control = read(offset);
         let _ = writeln!(
@@ -225,12 +231,18 @@ pub fn stage_gains(
     Ok(())
 }
 #[cfg(feature = "isp-3a-test")]
-pub fn next_frame(raw: usize, frame: u32, parameters: u32) -> Result<usize, &'static str> {
+pub fn next_frame(raw: usize, frame: u32, parameters: u32, focus_meter: bool) -> Result<usize, &'static str> {
     unsafe {
         for offset in [
             0x4500, 0x4600, 0x4700, 0x4400, 0x4900, 0x4a00, 0x4b00, 0x4800, 0x5000,
         ] {
             write(offset, read(offset)); // completed measurement W1C acknowledgement
+        }
+        if focus_meter {
+            write(RAWAF_CTRL, read(RAWAF_CTRL));
+            if read(RAWAF_CTRL) & 0x8000_0000 != 0 {
+                return Err("isp-focus-ack");
+            }
         }
         write(0x5dc, u32::MAX);
         write(0x5c8, u32::MAX);
@@ -293,13 +305,11 @@ pub fn next_frame(raw: usize, frame: u32, parameters: u32) -> Result<usize, &'st
             parameters,
             PARAMETER_UPDATES.load(Ordering::Acquire)
         );
-        statistics(frame, parameters);
+        statistics(frame, parameters, focus_meter);
         Ok(STATS)
     }
 }
 pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
-    #[cfg(not(feature = "full-pico-lcd"))]
-    let _ = options;
     FRAMES.store(0, Ordering::Release);
     OUTPUTS.store(0, Ordering::Release);
     PARAMETER_UPDATES.store(0, Ordering::Release);
@@ -331,6 +341,15 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
             super::isp_replay_data::WRITES
         };
         for &(offset, literal, role) in writes {
+            // Replace only the disabled RAWAF control. The fixed table
+            // leaves AE mode clear and never changes the existing AE grid.
+            #[cfg(feature = "full-pico-lcd")]
+            if options.focus_meter && offset == RAWAF_CTRL {
+                for &(address, value) in super::isp_focus_table::WRITES {
+                    write(address, value);
+                }
+                continue;
+            }
             // Replace the single CPROC bypass in the measured initial sequence
             // only for an explicitly requested preview. The CSM uses full
             // range for Y and C (ISP_CTRL bits 13 and 14). Match all ranges.
@@ -425,7 +444,7 @@ pub fn run(raw: usize, frame_us: u64, options: super::camera::CaptureOptions) {
         // Stop input after bounded polling, regardless of completion.
         write(0x1c00, read(0x1c00) & !1);
         if cfg!(feature = "isp-stats-test") {
-            statistics(0, 0);
+            statistics(0, 0, options.focus_meter);
         }
         fixed_register_audit();
         #[cfg(feature = "isp-3a-test")]

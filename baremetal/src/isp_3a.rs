@@ -81,6 +81,7 @@ pub struct Feedback {
     #[cfg(feature = "full-pico-lcd")]
     meter: Meter,
     fixed_exposure: bool,
+    focus: Option<[u32; 4]>,
     ae: iq::ae_session::Session,
     awb: iq::awb_session::Session,
     current_record: iq::ae_publication::Record,
@@ -217,6 +218,7 @@ impl Feedback {
                 ..Meter::default()
             },
             fixed_exposure: manual.is_some(),
+            focus: options.focus_meter.then_some([0; 4]),
             ae,
             awb,
             current_record,
@@ -258,6 +260,11 @@ impl Feedback {
         let stats = iq::statistics::Statistics::parse(bytes).map_err(|_| "statistics")?;
         if stats.frame_id() != index || stats.parameters_id() != index.saturating_sub(1) {
             return Err("feedback-statistics-association");
+        }
+        if let Some(focus) = &mut self.focus {
+            // Shift only after summing the full grid. Even 225 × u32::MAX
+            // then fits in a positive 30-bit MicroPython small integer.
+            *focus = stats.focus_sums().ok_or("focus-no-measurement")?.map(|sum| (sum >> 10) as u32);
         }
         let measurement = iq::ae_translation::measure_linear(bytes, &self.parameters)
             .map_err(|_| "ae-translation")?
@@ -412,6 +419,13 @@ impl Feedback {
             17 => super::i2c::programmed_hz() as i32,
             18 if m.scan_extended => i32::from(super::camera::SCAN_LINES),
             18 => super::camera::CONTROL_FRAME_LINES as i32,
+            // Use the white balance associated with the image, before
+            // the interrupt's update for the next frame. Gain1 is Gb, Gr, B, R.
+            19 | 20 => {
+                let at = iq::isp32::AWB_GAIN_OFFSET + if field == 19 { 6 } else { 4 };
+                u16::from_le_bytes(self.parameters[at..at + 2].try_into().unwrap()) as i32
+            }
+            21..=24 => self.focus.map_or(-1, |v| v[(field - 21) as usize] as i32),
             _ => -1,
         }
     }
@@ -476,7 +490,7 @@ impl Feedback {
         };
         #[cfg(feature = "full-pico-lcd")]
         let isp_start = super::cpu::counter();
-        self.address = super::isp::next_frame(raw, self.index + 1, self.index)?;
+        self.address = super::isp::next_frame(raw, self.index + 1, self.index, self.focus.is_some())?;
         if self.earliest_end.is_some() { super::camera::check_stream_raw()?; }
         #[cfg(feature = "full-pico-lcd")]
         {

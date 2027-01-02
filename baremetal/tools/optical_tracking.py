@@ -62,6 +62,7 @@ def prepare(request):
         lines, gain = request.get('request_lines'), request.get('request_gain')
         if type(lines) is not int or type(gain) is not int or (lines, gain) not in SHUTTERS:
             raise ValueError('Invalid shutter pair')
+        preview['focus_meter'] = True
         if lines:
             preview.update(exposure_lines=lines, gain_code=gain)
     elif 'request_lines' in request or 'request_gain' in request:
@@ -85,6 +86,9 @@ def prepare(request):
 def shutter_report(data, request):
     """Check the camera actually ran the requested arm before comparing images."""
     rows, meters = data['rows'], data['meters']
+    focus = data.get('focus')
+    if not focus or len(focus) != COUNT:
+        raise ValueError('Shutter comparison requires focus readings from the current runner')
     lines, gain = request['request_lines'], request['request_gain']
     if (
         not meters
@@ -104,6 +108,10 @@ def shutter_report(data, request):
         ae_mean_q8=median(m[3] for m in meters[tail]),
         luma_mean=median(r[7] for r in rows[tail]),
         luma_span=median(r[8] - r[6] for r in rows[tail]),
+        **{
+            key: median(r[i] for r in focus[tail])
+            for i, key in enumerate(camera_light.FOCUS_KEYS, 1)
+        },
     )
 
 

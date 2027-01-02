@@ -14,6 +14,11 @@ class LightTest(unittest.TestCase):
         self.assertNotIn('public symbol', script)
         compile(script, 'probe', 'exec')
         self.assertIn("PREVIEW={}", script)
+        focus = probe(['public'], 4, 122, 0, focus_meter=True)
+        self.assertIn("PREVIEW={'focus_meter': True}", focus)
+        self.assertIn('METER=True', focus)
+        with self.assertRaises(ValueError):
+            probe(['public'], 4, 122, 0, focus_meter=1)
         self.assertIn(
             "'gain_code': 128", probe(['test'], 4, 122, 0, exposure_lines=20, gain_code=128)
         )
@@ -62,6 +67,19 @@ class LightTest(unittest.TestCase):
         meter_lines = [f'@@LIGHT_METER {i} 33333 2990 2220 0 6 54 300 128 1 0' for i in range(1, 5)]
         detailed = '\n'.join(lines[:-2] + meter_lines + lines[-2:])
         self.assertEqual(summarize(detailed)['meters'][3][2], 2990)
+        focus = [f'@@LIGHT_FOCUS {i} 390 439 1 2 3 4' for i in range(1, 5)]
+        chart = '\n'.join(lines[:-2] + meter_lines + focus + lines[-2:])
+        self.assertEqual(summarize(chart)['focus'][-1], [4, 390, 439, 1, 2, 3, 4])
+        for invalid in (
+            '',
+            focus[1],
+            focus[0] + ' 0',
+            focus[0].replace('390', '4096'),
+            focus[0][:-1] + '-1',
+            focus[0][:-1] + str(225 << 22),
+        ):
+            with self.assertRaises(ValueError):
+                summarize(chart.replace(focus[0], invalid))
         self.assertIsNone(summarize(detailed)['tail_stage_medians'])
         with self.assertRaises(ValueError):
             summarize(detailed.replace(meter_lines[2], ''))

@@ -20,6 +20,7 @@ def light_gate():
         blue_attempts = blue_hits = 0
         started = time.ticks_ms()
         preview = globals().get('PREVIEW', {})
+        focus = [] if preview.get('focus_meter') else None
         camera.start_preview(**preview)
         first = camera.timings()
         for number in range(COUNT):
@@ -36,6 +37,18 @@ def light_gate():
                     assert m['bayer_nr_iso'] == preview['bayer_nr_iso']
                 assert m['exposure_lines'] == value['exposure_lines']
                 assert m['gain_code'] == value['gain_code']
+                if focus is not None:
+                    focus.append(
+                        (
+                            m['frame'],
+                            m['awb_red_q8'],
+                            m['awb_blue_q8'],
+                            m['focus_v1'],
+                            m['focus_v2'],
+                            m['focus_h1'],
+                            m['focus_h2'],
+                        )
+                    )
                 meters.append(
                     (
                         m['frame'],
@@ -126,6 +139,9 @@ def light_gate():
     if meters is not None:
         for row in meters:
             print('@@LIGHT_METER', *row)
+    if focus is not None:
+        for row in focus:
+            print('@@LIGHT_FOCUS', *row)
     print('@@LIGHT_END', len(samples))
 
 

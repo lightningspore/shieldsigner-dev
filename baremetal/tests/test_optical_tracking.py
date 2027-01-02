@@ -107,10 +107,12 @@ class TrackingTests(unittest.TestCase):
         request = {**self.request, **asdict(cells[1]), 'probe': 'shutter'}
         with patch.object(session.bench_fb, 'sequence', return_value=[None]):
             code, frames = session.prepare(request)
-            self.assertIn("PREVIEW={'exposure_lines': 1224, 'gain_code': 3584}", code)
+            self.assertIn(
+                "PREVIEW={'focus_meter': True, 'exposure_lines': 1224, 'gain_code': 3584}", code
+            )
             self.assertEqual(len(frames), 72)
             auto, _ = session.prepare({**request, **asdict(cells[0])})
-            self.assertIn('PREVIEW={}', auto)
+            self.assertIn("PREVIEW={'focus_meter': True}", auto)
         for change in (
             dict(request_lines=1224.0),
             dict(request_gain=0),
@@ -129,7 +131,10 @@ class TrackingTests(unittest.TestCase):
         data = dict(
             rows=[[0, 0, 0, 408, 10752, 0, 30, 40 if i < 48 else 90, 150] for i in range(96)],
             meters=[[i + 1, 33333, 10000, 8192] + [0] * 6 + [1] for i in range(96)],
+            focus=[[i + 1, 390, 439, i, i + 1, i + 2, i + 3] for i in range(96)],
         )
+        with self.assertRaises(ValueError):
+            tracking.shutter_report(dict(data, focus=[]), request)
         self.assertEqual(
             tracking.shutter_report(data, request),
             dict(
@@ -139,6 +144,12 @@ class TrackingTests(unittest.TestCase):
                 ae_mean_q8=8192,
                 luma_mean=90,
                 luma_span=120,
+                awb_red_q8=390,
+                awb_blue_q8=439,
+                focus_v1=71.5,
+                focus_v2=72.5,
+                focus_h1=73.5,
+                focus_h2=74.5,
             ),
         )
         data['rows'][0][4] = 128

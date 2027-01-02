@@ -203,6 +203,9 @@ temporary probe, with the earlier fit rounded for sampling.
 | Adjustment in progress | 122 | 12 | 34.4 |
 | Shaded | 73 | 21 | 41.5 |
 | Shaded, fresh fit | 68 | 25 | 41.9 |
+| Shutter sweep, before | 65 | 21 | 37.1 |
+| Shutter sweep, after | 116 | 14 | 37.2 |
+| Shutter sweep, recheck | 65 | 21 | 36.9 |
 
 The largest reflection was along the left side of the original target.
 Shading the panel improved the weakest patch substantially. Physical
@@ -612,6 +615,27 @@ fastest portion. The stationary run also lost detail at the shortest
 exposure. This sweep measures the whole reader, including gain-aware
 preprocessing. Compare stationary controls and check completion on
 the device before changing an exposure policy.
+
+### Checking shutter results against RAWAF and room lighting
+
+The current `shutter` runner also enables the [independent focus
+meter](camera-performance.md#measuring-motion-blur-on-the-full-pico)
+and checks all 96 measurement records. Restage the runner and gate
+together. The focus and AWB columns are second-half medians. The
+other profiles keep the ordinary preview settings.
+
+The [first instrumented repeat](../../evidence/camera-focus-shutter.csv)
+on RAM build `9a2655dd70a30ac2` exercised 3,072 frames. Every trace
+agreed with both host decoders, independent equation rank and board
+replay. Only five traces completed. Do **not** pool the two passes
+for a shutter comparison. Between trials 11 and 12 the median raw
+AE mean jumped from 8,450 to 12,073 in Q8 units despite the matched
+exposure product. Alignment held within about a pixel at the field
+center, but the [uniform fields](#measure-alignment-and-reflections)
+show a local reflection. Mean gray-minus-black Y stayed near 37
+while mean Cb difference fell from 18.1 to 5.7. A later measurement
+returned to 18.1. Check both spatial minima and chroma when a run
+changes abruptly.
 
 ### Check framing before measuring motion
 

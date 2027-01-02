@@ -50,7 +50,7 @@ pub fn encode(op: u32, seq: u32, buf: &mut [u8; MAX_TX]) -> Option<&[u8]> {
         0x300 => (0x6f, 0, 0, &[0, 0xc1, 1, 96, 0xa0]),
         // N(S) alternates across SELECTs. Only use GET STATUS after a
         // successful wallet SELECT, with the next block number.
-        0x301 | 0x302 | 0x310..=0x314 => {
+        0x301 | 0x302 | 0x310..=0x315 => {
             let (pcb, apdu): (u8, &[u8]) = match op {
                 0x301 | 0x314 => (
                     if op == 0x301 { 0 } else { 0x40 },
@@ -58,7 +58,10 @@ pub fn encode(op: u32, seq: u32, buf: &mut [u8; MAX_TX]) -> Option<&[u8]> {
                 ),
                 0x302 => (0, b"\x00\xa4\x04\x00\x07\xf0SSMV\x01\x01\x00"),
                 0x310 => (0, b"\x00\xa4\x04\x00\x0aSeedKeeper"),
-                0x311 => (0x40, b"\x00\xa4\x04\x00\x08SatoChip"),
+                0x311 | 0x315 => (
+                    if op == 0x311 { 0x40 } else { 0 },
+                    b"\x00\xa4\x04\x00\x08SatoChip",
+                ),
                 0x312 => (0x40, b"\xb0\x3c\x00\x00"),
                 0x313 => (0, b"\xb0\x3c\x00\x00"),
                 _ => return None,
@@ -86,6 +89,13 @@ pub fn encode(op: u32, seq: u32, buf: &mut [u8; MAX_TX]) -> Option<&[u8]> {
             ]);
             row[8] = row[..8].iter().fold(0, |a, x| a ^ x);
             (0x6f, 0, 0, &row)
+        }
+        // T=1 S(WTX response). Echo a legal multiplier in the information
+        // byte and in CCID bBWI. This is a control block, never an APDU.
+        0x601..=0x63b => {
+            let m = (op - 0x600) as u8;
+            block[..5].copy_from_slice(&[0, 0xe3, 1, m, 0xe2 ^ m]);
+            (0x6f, 0, m, &block[..5])
         }
         // GET DATA for key descriptors and card recognition. No key material.
         0x1e0 => (
@@ -152,8 +162,20 @@ mod tests {
     fn discovery_and_wallet_status() {
         check(0x310, 0, b"\x00\xa4\x04\x00\x0aSeedKeeper");
         check(0x311, 0x40, b"\x00\xa4\x04\x00\x08SatoChip");
+        check(0x315, 0, b"\x00\xa4\x04\x00\x08SatoChip");
         check(0x312, 0x40, &[0xb0, 0x3c, 0, 0]);
         check(0x313, 0, &[0xb0, 0x3c, 0, 0]);
+    }
+
+    #[test]
+    fn wait_extension_is_a_bounded_supervisory_block() {
+        for m in 1..=59u8 {
+            let mut buf = [0; MAX_TX];
+            let tx = encode(0x600 + u32::from(m), 42, &mut buf).unwrap();
+            assert_eq!(&tx[..12], &[3, 6, 0x6f, 5, 0, 0, 0, 0, 42, m, 0, 0]);
+            assert_eq!(&tx[12..17], &[0, 0xe3, 1, m, 0xe2 ^ m]);
+            assert_eq!(tx.iter().fold(0, |a, b| a ^ b), 0);
+        }
     }
 
     #[test]
@@ -182,7 +204,17 @@ mod tests {
         let power = encode(0x62, 255, &mut out).unwrap();
         assert_eq!(&power[..12], &[3, 6, 0x62, 0, 0, 0, 0, 0, 255, 2, 0, 0]);
         assert!(encode(0x62, 256, &mut out).is_none());
-        for op in [0x6f, 0x303, 0x30f, 0x315, 0x3ff, 0x52c, u32::MAX] {
+        for op in [
+            0x6f,
+            0x303,
+            0x30f,
+            0x316,
+            0x3ff,
+            0x52c,
+            0x600,
+            0x63c,
+            u32::MAX,
+        ] {
             assert!(encode(op, 0, &mut out).is_none());
         }
     }

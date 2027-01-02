@@ -10,6 +10,8 @@ OK = b'\x90\x00'
 MISSING = b'\x6a\x82'
 STATUS, OFF, ON, SET_T1, IFSD = 0x65, 0x63, 0x62, 0x161, 0x300
 GALLERY, CINEMA = 0x301, 0x302
+WALLETS = ('SeedKeeper', 'Satochip')
+MAX_WTX = 8
 # Only these public, complete demo assets may overwrite the LCD.
 MEDIA = {
     CINEMA: (
@@ -100,6 +102,14 @@ class Reader:
 
     def _reply(self, op):
         block = self._block(op)
+        # A waiting-time extension is a T=1 control exchange. Never replay
+        # the request or advance the I-block sequence for the echo.
+        remaining = MAX_WTX
+        while block[1] == 0xC3:
+            if not remaining or block[2] != 1 or not 1 <= block[3] <= 59:
+                raise CardError('Invalid card wait request.')
+            remaining -= 1
+            block = self._block(0x600 + block[3])
         if len(block) < 6 or block[1] != self.pcb:
             raise CardError('Card response out of sequence.')
         self.pcb ^= 0x40
@@ -165,31 +175,45 @@ class Reader:
         return self._session(self._discover)
 
     def _discover(self):
-        # See pysatochip CardConnector.card_select_* and card_get_status.
-        # Stop on the first wallet. Do not expose counters, flags or raw data.
-        selection_failed = False
-        for i, name in enumerate(('SeedKeeper', 'Satochip')):
-            _, sw = self._reply(0x310 + i)
-            if sw == OK:
-                data, sw = self._reply(0x312 + i)
-                version = '%d.%d' % (data[2], data[3]) if sw == OK and len(data) >= 4 else None
-                return {'wallet': name, 'version': version}
-            if i == 0 and sw == b'\x69\x99':
-                # SELECT failed. A second named SELECT can still succeed,
-                # but never report a wallet-free card on this evidence.
-                selection_failed = True
-                continue
-            if selection_failed or sw != MISSING:
-                raise CardError('Wallet check was inconclusive.')
-        _, movie = self._reply(CINEMA)
-        if movie not in (OK, MISSING):
-            raise CardError('Movie check was inconclusive.')
-        _, picture = self._reply(0x314)
-        # A missing AID can be passed through to the selected demo applet,
-        # which rejects the SELECT command class with 6E00.
-        if picture not in (OK, MISSING) and not (movie == OK and picture == b'\x6e\x00'):
-            raise CardError('Picture check was inconclusive.')
-        return {'movie': movie == OK, 'picture': picture == OK}
+        # Four named SELECTs, alternating N(S). A card can host all four.
+        # A failed SELECT (6999) or an unsupported class from the previous
+        # applet (6E00) says nothing about the other names on the card.
+        found = []
+        incomplete = False
+        for op in (0x310, 0x311, CINEMA, 0x314):
+            _, sw = self._reply(op)
+            if sw in (b'\x69\x99', b'\x6e\x00'):
+                incomplete = True
+            elif sw not in (OK, MISSING):
+                raise CardError('Applet check was inconclusive.')
+            found.append(sw == OK)
+        if incomplete and not any(found):
+            raise CardError('Applet check was inconclusive.')
+        return {
+            'wallets': tuple(name for i, name in enumerate(WALLETS) if found[i]),
+            'movie': found[2],
+            'picture': found[3],
+            'incomplete': incomplete,
+        }
+
+    def wallet_info(self, name):
+        if name not in WALLETS:
+            raise CardError('Unknown wallet.')
+        return self._session(self._wallet_info, 0x310 if name == WALLETS[0] else 0x315)
+
+    def _wallet_info(self, select):
+        # The socket bypass hides swaps. Start cold, SELECT this exact AID
+        # and only then send GET STATUS. Never return raw data or counters.
+        if self._reply(select)[1] != OK:
+            raise CardError('Wallet unavailable. Recheck the card.')
+        data, sw = self._reply(0x312)
+        if sw != OK or len(data) < 4:
+            return None
+        return {
+            'protocol': '%d.%d' % (data[0], data[1]),
+            'version': '%d.%d' % (data[2], data[3]),
+            'setup': bool(data[10]) if len(data) >= 11 and data[10] in (0, 1) else None,
+        }
 
     def read_media(self, kind, progress=None):
         count, approved = MEDIA[kind]

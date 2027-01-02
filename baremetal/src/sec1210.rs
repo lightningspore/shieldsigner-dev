@@ -52,7 +52,7 @@ pub unsafe extern "C" fn bm_reader(op: u32, seq: u32, out: *mut u8) -> i32 {
     let Some(tx) = command::encode(op, seq, &mut buf) else {
         return -1;
     };
-    let fast_response = matches!(op, 0x300..=0x302 | 0x310..=0x314 | 0x400..=0x52b);
+    let fast_response = matches!(op, 0x300..=0x302 | 0x310..=0x315 | 0x400..=0x52b | 0x601..=0x63b);
     if !init() {
         return -2;
     }

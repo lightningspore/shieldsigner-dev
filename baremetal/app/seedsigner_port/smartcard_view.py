@@ -79,20 +79,30 @@ class CardView(View):
         finally:
             self.renderer.display_blank_screen()
 
+    def _wallet(self, name):
+        self._busy('Checking %s\nKeep card in place' % name)
+        status = reader.wallet_info(name)
+        msg = 'Version unavailable'
+        if status:
+            msg = 'Protocol %s   Applet %s' % (status['protocol'], status['version'])
+            if status['setup'] is not None:
+                msg += '\nSet up' if status['setup'] else '\nNot set up'
+        self._notice(name, msg + '\nRead only. Slot off.')
+
     def _menu(self, info):
-        if 'wallet' in info:
-            version = info['version']
-            msg = 'Applet v' + version if version else 'Version unavailable'
-            self._notice(info['wallet'], msg + '\nRead only. Slot off.')
-            return False
-        if not info['movie'] and not info['picture']:
-            self._notice('Java Card', 'Card responded. No supported applet found.', True)
-            return False
         options = []
+        for name in info['wallets']:
+            options.append((name, Icon.SEEDS if name == 'SeedKeeper' else Icon.SIGN, name))
         if info['movie']:
             options.append(('Play Movie', Icon.CHEVRON_RIGHT, CINEMA))
         if info['picture']:
             options.append(('View Picture', FA.CAMERA, GALLERY))
+        if not options:
+            self._notice('Java Card', 'Card responded. No supported applet found.', True)
+            return False
+        summary = '%d of 4 applets found.' % len(options)
+        if info['incomplete']:
+            summary = 'Partial scan. %d found.' % len(options)
         options.extend((('Card Info', Icon.INFO, None), ('Check Again', Icon.RESTART, None)))
         while True:
             choice = self.run_screen(
@@ -107,9 +117,10 @@ class CardView(View):
                 return True
             kind = options[choice][2]
             if kind is None:
-                self._notice(
-                    'Card Info', 'JCOP3   T=1   3 V\nNo SeedKeeper or Satochip found.\nSlot off.'
-                )
+                self._notice('Card Info', 'JCOP3   T=1   3 V\n%s\nSlot off.' % summary)
+                continue
+            if kind in info['wallets']:
+                self._wallet(kind)
                 continue
             self.percent = 0
             self.media_label = 'Movie' if kind == CINEMA else 'Picture'

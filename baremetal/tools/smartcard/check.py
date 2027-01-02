@@ -19,7 +19,7 @@ PINS = {
     'SatochipApplet': '3e99a03a84a3ffb83b3245400d62931a2f2d0cce',
 }
 sys.path.insert(0, str(ROOT / 'tests'))
-from test_smartcard import Bridge
+from test_smartcard import Bridge, END, SCAN, START
 
 
 def sources(temp):
@@ -64,21 +64,27 @@ def run(temp):
     result = subprocess.check_output(
         ['java', '-cp', f'{temp}:{JAR}', 'Probe', *commands], text=True
     )
-    for aid, expected, steps in (('SeedKeeper', '0.1', [0, 2]), ('SatoChip', '0.2', [0, 1, 3])):
+    ops = SCAN + [0x315, 0x312]
+    replies = {}
+    for line in result.splitlines():
+        if line.startswith('REPLY '):
+            _, label, index, data = line.split()
+            replies.setdefault(label, {})[ops[int(index)]] = bytes.fromhex(data)
+    for mask, names in enumerate([('SeedKeeper',), ('Satochip',), ('SeedKeeper', 'Satochip')], 1):
         b = Bridge()
-        for line in result.splitlines():
-            if line.startswith('REPLY ' + aid + ' '):
-                _, _, index, data = line.split()
-                b.apps[0x310 + int(index)] = bytes.fromhex(data)
-        name = 'Satochip' if aid == 'SatoChip' else aid
-        if list(b.apps) != [0x310 + i for i in steps] or b.reader.identify() != {
-            'wallet': name,
-            'version': expected,
-        }:
-            raise RuntimeError('Discovery failed for ' + name)
-        if b.ops[4:-2] != list(b.apps) or b.reader.blocked:
-            raise RuntimeError('Unexpected session for ' + name)
-        print('PASS', name, expected, 'in jCardSim')
+        b.apps = replies[f'{mask}-scan']
+        if list(b.apps) != SCAN or b.reader.identify()['wallets'] != names:
+            raise RuntimeError('Discovery failed for ' + str(names))
+        expected = START + SCAN + END
+        for name in names:
+            b.apps = replies[f'{mask}-{name}']
+            select, version = (0x310, '0.1') if name == 'SeedKeeper' else (0x315, '0.2')
+            if b.reader.wallet_info(name)['version'] != version:
+                raise RuntimeError('Wrong status for ' + name)
+            expected += START + [select, 0x312] + END
+        if b.ops != expected or b.reader.blocked:
+            raise RuntimeError('Unexpected session for ' + str(names))
+        print('PASS', ' + '.join(names), 'in jCardSim')
 
 
 if __name__ == '__main__':

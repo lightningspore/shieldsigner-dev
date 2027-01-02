@@ -53,7 +53,8 @@ class Fault:
         self.titles.append(title)
         if title == 'Java Card':
             assert not reader.blocked
-            assert cfg['button_list'][0]['label'] == 'Play Movie'
+            for _ in range([b['label'] for b in cfg['button_list']].index('Play Movie')):
+                pulse(18)
         elif title == 'Power unknown':
             assert reader.blocked and self.shutdown == [OFF, STATUS] * 3
         elif title in ('Slot off', 'Smartcard'):

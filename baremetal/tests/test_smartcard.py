@@ -48,7 +48,7 @@ class Bridge:
             self.pcb = 0
             reply = frame(seq, b'\x00\xe1\x01\x60\x80')
         else:
-            if op in (sc.CINEMA, sc.GALLERY, 0x310, 0x311, 0x314):
+            if op in (sc.CINEMA, sc.GALLERY, 0x310, 0x311, 0x314, 0x315):
                 data = self.apps.get(op, sc.MISSING)
             elif op in (0x312, 0x313):
                 data = self.apps[op]
@@ -63,6 +63,7 @@ class Bridge:
 
 START = [sc.STATUS, sc.ON, sc.SET_T1, sc.IFSD]
 END = [sc.OFF, sc.STATUS]
+SCAN = [0x310, 0x311, sc.CINEMA, 0x314]
 
 
 class ReaderTest(unittest.TestCase):
@@ -71,29 +72,88 @@ class ReaderTest(unittest.TestCase):
         self.reader = self.b.reader
 
     def test_discovery(self):
-        for movie in (False, True):
-            for picture in (False, True):
-                b = Bridge()
-                b.apps = {
-                    sc.CINEMA: sc.OK if movie else sc.MISSING,
-                    0x314: sc.OK if picture else sc.MISSING,
-                }
-                b.mutate = lambda op, seq, r: b'\x50\x00' + r
-                self.assertEqual(b.reader.identify(), {'movie': movie, 'picture': picture})
-                self.assertEqual(b.ops, START + [0x310, 0x311, sc.CINEMA, 0x314] + END)
-                self.assertFalse(b.reader.blocked)
+        for mask in range(16):
+            b = Bridge()
+            b.apps = {op: sc.OK for i, op in enumerate(SCAN) if mask & (1 << i)}
+            b.mutate = lambda op, seq, r: b'\x50\x00' + r
+            self.assertEqual(
+                b.reader.identify(),
+                {
+                    'wallets': tuple(name for i, name in enumerate(sc.WALLETS) if mask & (1 << i)),
+                    'movie': bool(mask & 4),
+                    'picture': bool(mask & 8),
+                    'incomplete': False,
+                },
+            )
+            self.assertEqual(b.ops, START + SCAN + END)
+            self.assertFalse(b.reader.blocked)
 
-    def test_only_status_after_first_wallet_selection(self):
-        for i, name in enumerate(('SeedKeeper', 'Satochip')):
-            for raw, expected in (
-                (bytes([0, 8, 2, 1]) + bytes(12) + sc.OK, '2.1'),
+    def test_fresh_wallet_check_only_exposes_version_and_setup(self):
+        head = bytes([0, 12, 0, 5])
+        for select, name in ((0x310, 'SeedKeeper'), (0x315, 'Satochip')):
+            for raw, setup in (
+                (head + b'abcdef\x01raw' + sc.OK, True),
+                (head + b'abcdef\x00raw' + sc.OK, False),
+                (head + b'abcdef\xffraw' + sc.OK, None),
+                (head + sc.OK, None),
                 (bytes(3) + sc.OK, None),
                 (b'\x69\x85', None),
             ):
                 b = Bridge()
-                b.apps = {0x310 + i: sc.OK, 0x312 + i: raw}
-                self.assertEqual(b.reader.identify(), {'wallet': name, 'version': expected})
-                self.assertEqual(b.ops, START + [0x310, 0x311][: i + 1] + [0x312 + i] + END)
+                b.apps = {select: bytes(13) + sc.OK, 0x312: raw}
+                expected = {'protocol': '0.12', 'version': '0.5', 'setup': setup}
+                self.assertEqual(
+                    b.reader.wallet_info(name), expected if raw.startswith(head) else None
+                )
+                self.assertEqual(b.ops, START + [select, 0x312] + END)
+                self.assertFalse(b.reader.blocked)
+
+    def test_card_swap_stops_before_wallet_status(self):
+        self.b.apps = dict.fromkeys(SCAN, sc.OK)
+        self.assertEqual(self.reader.identify()['wallets'], sc.WALLETS)
+        self.b.apps.clear()
+        for name, select in (('SeedKeeper', 0x310), ('Satochip', 0x315)):
+            with self.assertRaisesRegex(sc.CardError, 'unavailable'):
+                self.reader.wallet_info(name)
+            self.assertEqual(self.b.ops[-7:], START + [select] + END)
+        before = list(self.b.ops)
+        with self.assertRaises(sc.CardError):
+            self.reader.wallet_info('unknown')
+        self.assertEqual(self.b.ops, before)
+
+    def test_wait_extension_preserves_sequence_and_never_replays(self):
+        def exchange(op, seq):
+            self.b.ops.append(op)
+            if op in (0x311, 0x601):
+                m = 1 if op == 0x311 else 59
+                return frame(seq, block(0xC3, bytes([m])))
+            if op == 0x63B:
+                self.b.pcb ^= 0x40
+                return frame(seq, block(0x40, sc.OK))
+            self.b.ops.pop()
+            return self.b.transfer(op, seq)
+
+        self.reader.transfer = exchange
+        self.assertEqual(self.reader.identify()['wallets'], ('Satochip',))
+        self.assertEqual(self.b.ops, START + SCAN[:2] + [0x601, 0x63B] + SCAN[2:] + END)
+        self.assertFalse(self.reader.blocked)
+
+    def test_wait_extension_bounds_and_shutdown(self):
+        for data in (b'', b'\0', b'<', b'\x01\x01', b'\x01'):
+            b = Bridge()
+
+            def exchange(op, seq):
+                if op in (0x310, 0x601):
+                    b.ops.append(op)
+                    return frame(seq, block(0xC3, data))
+                return b.transfer(op, seq)
+
+            b.reader.transfer = exchange
+            with self.assertRaisesRegex(sc.CardError, 'wait request'):
+                b.reader.identify()
+            echoes = sc.MAX_WTX if data == b'\x01' else 0
+            self.assertEqual(b.ops, START + [0x310] + [0x601] * echoes + END)
+            self.assertFalse(b.reader.blocked)
 
     def test_failed_selection_is_not_absence(self):
         self.b.apps[0x310] = b'\x69\x85'
@@ -102,19 +162,19 @@ class ReaderTest(unittest.TestCase):
         self.assertEqual(self.b.ops, START + [0x310] + END)
 
     def test_select_failure_can_still_identify_second_wallet(self):
-        self.b.apps = {
-            0x310: b'\x69\x99',
-            0x311: bytes(18) + sc.OK,
-            0x313: b'\x00\x10\x00\x02' + bytes(14) + sc.OK,
-        }
-        self.assertEqual(self.reader.identify(), {'wallet': 'Satochip', 'version': '0.2'})
-        self.assertEqual(self.b.ops, START + [0x310, 0x311, 0x313] + END)
+        for sw in (b'\x69\x99', b'\x6e\x00'):
+            b = Bridge()
+            b.apps = {0x310: sw, 0x311: bytes(18) + sc.OK, sc.CINEMA: sc.OK}
+            found = b.reader.identify()
+            self.assertEqual(found['wallets'], ('Satochip',))
+            self.assertTrue(found['movie'] and found['incomplete'])
+            self.assertEqual(b.ops, START + SCAN + END)
 
     def test_select_failure_then_missing_is_inconclusive(self):
         self.b.apps[0x310] = b'\x69\x99'
         with self.assertRaisesRegex(sc.CardError, 'inconclusive'):
             self.reader.identify()
-        self.assertEqual(self.b.ops, START + [0x310, 0x311] + END)
+        self.assertEqual(self.b.ops, START + SCAN + END)
 
     def test_mute_or_other_profile_never_receives_apdus(self):
         for atr in (b'', b'other card', sc.ATR[:-1], sc.ATR + b'x', None):

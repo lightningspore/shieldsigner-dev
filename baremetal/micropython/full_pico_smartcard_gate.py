@@ -27,6 +27,8 @@ def choose(cfg, target):
 class Driver:
     def __init__(self):
         self.steps = ['Card Info', 'Play Movie', 'View Picture', 'Check Again', 'Back']
+        self.wallets = None
+        self.seen = []
         self.checks = self.frames = self.rows = self.homes = 0
         self.started = time.ticks_ms()
         self.exit = False
@@ -83,14 +85,27 @@ class Driver:
                 pulse(10)
         elif title == 'Java Card':
             assert not reader.blocked
+            names = [b['label'] for b in cfg['button_list']]
+            wallets = [name for name in ('SeedKeeper', 'Satochip') if name in names]
+            if self.wallets is None:
+                self.wallets = wallets
+                self.steps = wallets + self.steps
+            assert wallets == self.wallets
             action = self.steps.pop(0)
             if action == 'Back':
                 pulse(20)
                 pulse(10)
             else:
                 choose(cfg, action)
+        elif self.wallets and title in self.wallets:
+            assert not reader.blocked and 'Read only. Slot off.' in cfg['text']
+            assert 'Protocol ' in cfg['text'] and 'Applet ' in cfg['text']
+            self.seen.append(title)
+            print('@@TEST wallet', title, cfg['text'].replace('\n', ' '))
+            pulse(10)
         elif title == 'Card Info':
-            assert 'No SeedKeeper or Satochip' in cfg['text']
+            assert not reader.blocked and 'Slot off.' in cfg['text']
+            assert '%d of 4' % (2 + len(self.wallets)) in cfg['text']
             self.checks += 1
             pulse(10)
         else:
@@ -112,5 +127,6 @@ finally:
     Renderer._instance = Controller._instance = None
 assert not reader.blocked and reader._exchange(0x65)[0] in (1, 2)
 assert not driver.steps and driver.homes == 2 and driver.checks == 1
+assert driver.seen == driver.wallets
 assert driver.frames == 144 and driver.rows == 120
 print('@@PASS smartcard-tools', driver.frames, driver.rows, 'slot off')

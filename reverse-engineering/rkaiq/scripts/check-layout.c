@@ -143,6 +143,16 @@ _Static_assert(offsetof(struct isp32_isp_params_cfg,meas.rawhist2)==0x5ca,"histo
 _Static_assert(offsetof(struct isp32_isp_params_cfg,meas.rawhist3)==0x6bc,"histogram3 offset");
 _Static_assert((ISP32_MODULE_RAWAE0|ISP32_MODULE_RAWAE1|ISP32_MODULE_RAWAE2|ISP32_MODULE_RAWAE3|ISP2X_MODULE_YUVAE)==0x3c4000,"native AE mask including inherited bit");
 _Static_assert((ISP32_MODULE_RAWHIST0|ISP32_MODULE_RAWHIST1|ISP32_MODULE_RAWHIST2|ISP32_MODULE_RAWHIST3|ISP2X_MODULE_SIHST)==0x7800008,"native histogram mask including inherited bit");
+_Static_assert(ISP32_STAT_RAWAF==(1U<<6),"RAWAF measurement bit");
+_Static_assert(offsetof(struct isp32_stat,rawaf.ramdata)==0x1c00,"RAWAF window A");
+_Static_assert(offsetof(struct isp32_stat,rawaf.ramdata[224].h2)==0x2a0c,"RAWAF final word");
+_Static_assert(sizeof(struct isp3x_rawaf_ramdata)==16,"RAWAF cell stride");
+_Static_assert(offsetof(struct isp3x_rawaf_ramdata,v1)==0 &&
+               offsetof(struct isp3x_rawaf_ramdata,v2)==4 &&
+               offsetof(struct isp3x_rawaf_ramdata,h1)==8 &&
+               offsetof(struct isp3x_rawaf_ramdata,h2)==12,"RAWAF channel order");
+_Static_assert(sizeof(struct isp32_rawaf_meas_cfg)==0xd8,"RAWAF measurement bytes");
+_Static_assert(offsetof(struct isp32_isp_params_cfg,meas.rawaf)==0x1c,"RAWAF measurement offset");
 _Static_assert(sizeof(struct isp32_rawawb_meas_cfg)==807,"AWB measurement bytes");
 _Static_assert(offsetof(struct isp32_isp_params_cfg,meas.rawawb)==0xf4,"AWB measurement offset");
 _Static_assert(ISP32_MODULE_RAWAWB==(1ULL<<22),"AWB measurement mask");

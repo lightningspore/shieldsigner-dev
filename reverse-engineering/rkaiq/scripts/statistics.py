@@ -18,10 +18,13 @@ class OriginalStatistics(OriginalArm):
    result=0 if 'IsMultiIspMode' in name else HEAP+0x20000
    uc.reg_write(regs.UC_ARM_REG_R0,result);uc.reg_write(regs.UC_ARM_REG_PC,uc.reg_read(regs.UC_ARM_REG_LR));return
   super().hook(uc,address,size,user)
- def run(self,data):
+ def prepare_buffer(self,data):
   context=HEAP;raw=HEAP+0x20000;out=HEAP+0x40000;smart=HEAP+0x50000;proxy=HEAP+0x60000;control=HEAP+0x70000
   self.uc.mem_write(context,bytes(0xc000));self.uc.mem_write(context+0xb660,b'\x04')
   self.uc.mem_write(raw,data);self.uc.mem_write(out,bytes(0x3000));self.uc.mem_write(smart,struct.pack('<II',proxy,0));self.uc.mem_write(proxy,bytes(0x100));self.uc.mem_write(proxy+0x6c,struct.pack('<II',out,control));self.uc.mem_write(control,struct.pack('<II',0,100))
+  return context,raw,out,smart,proxy,control
+ def run(self,data):
+  context,raw,out,smart,proxy,control=self.prepare_buffer(data)
   assert self.invoke('_ZN5RkCam26RkAiqResourceTranslatorV3217translateAwbStatsERKN4XCam8SmartPtrINS1_11VideoBufferEEERNS2_INS_15SharedItemProxyI13RkAiqAwbStatsEEEE',[context,0,smart])==0
   frame=struct.unpack('<I',self.uc.mem_read(out+0x22f4,4))[0];assert self.uc.mem_read(proxy+0x50,4)==struct.pack('<I',frame)
   grid=[]

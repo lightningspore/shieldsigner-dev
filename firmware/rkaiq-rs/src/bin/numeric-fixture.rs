@@ -4273,13 +4273,25 @@ fn main() {
                         .join(",")
                 );
             }
-            "statistics" => {
+            "statistics" | "focus-sums" => {
                 use shieldsigner_rkaiq::statistics::*;
                 let mut state: u32 = a[1].parse().unwrap();
                 let mut bytes = [0u8; BUFFER_BYTES];
                 for b in &mut bytes {
                     state = state.wrapping_mul(1664525).wrapping_add(1013904223);
                     *b = (state >> 24) as u8;
+                }
+                if a[0] == "focus-sums" {
+                    bytes[MEASUREMENT_OFFSET..MEASUREMENT_OFFSET + 4]
+                        .copy_from_slice(&a[2].parse::<u32>().unwrap().to_le_bytes());
+                    let stats = Statistics::parse(&bytes).unwrap();
+                    match stats.focus_sums() {
+                        Some([v1, v2, h1, h2]) => {
+                            println!("{} {v1} {v2} {h1} {h2}", stats.frame_id());
+                        }
+                        None => println!("missing"),
+                    }
+                    continue;
                 }
                 bytes[MEASUREMENT_OFFSET..MEASUREMENT_OFFSET + 4]
                     .copy_from_slice(&0x20u32.to_le_bytes());

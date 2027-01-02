@@ -4,6 +4,7 @@ pub const PAYLOAD_BYTES: usize = 13036;
 pub const BUFFER_BYTES: usize = 13040;
 pub const MEASUREMENT_OFFSET: usize = 0x32e0;
 pub const AWB_OFFSET: usize = 0x2b00;
+pub const RAWAF_MASK: u32 = 1 << 6;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
     Length,
@@ -90,6 +91,21 @@ impl<'a> Statistics<'a> {
     pub fn parameters_id(&self) -> u32 {
         word(self.bytes, MEASUREMENT_OFFSET + 8)
     }
+    /// Sum the 15×15 window A cells in ISP32 DMA order (V1, V2, H1, H2).
+    /// The measurement bit belongs to this frame. Old grid bytes can survive
+    /// when the block is disabled. Even normal charts can exceed u32 in total.
+    pub fn focus_sums(&self) -> Option<[u64; 4]> {
+        if self.measurements() & RAWAF_MASK == 0 {
+            return None;
+        }
+        let mut sums = [0u64; 4];
+        for cell in self.bytes[0x1c00..0x2a10].chunks_exact(16) {
+            for (i, sum) in sums.iter_mut().enumerate() {
+                *sum += u64::from(word(cell, i * 4));
+            }
+        }
+        Some(sums)
+    }
     pub fn ae(&self, channel: Channel) -> Option<impl Iterator<Item = AeSample> + '_> {
         let index = channel.index();
         if self.measurements() & (1 << (7 + index)) == 0 {
@@ -164,6 +180,26 @@ mod tests {
         assert!(stats.ae(Channel::Ae0).is_none());
         assert!(stats.awb().is_none());
         assert!(stats.histogram(Channel::Ae3).is_none());
+    }
+    #[test]
+    fn focus_requires_done_and_uses_all_four_channels_without_overflow() {
+        let mut bytes = [0xff; BUFFER_BYTES];
+        bytes[MEASUREMENT_OFFSET] &= !(RAWAF_MASK as u8);
+        assert_eq!(Statistics::parse(&bytes).unwrap().focus_sums(), None);
+        bytes[MEASUREMENT_OFFSET] |= RAWAF_MASK as u8;
+        for (i, value) in [0u32, 1, 2, 3].into_iter().enumerate() {
+            let start = 0x1c00 + 4 * i;
+            bytes[start..start + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        bytes[0x2a0c..0x2a10].fill(0);
+        let n = u64::from(u32::MAX);
+        for size in [BUFFER_BYTES, PAYLOAD_BYTES] {
+            let stats = Statistics::parse(&bytes[..size]).unwrap();
+            assert_eq!(
+                stats.focus_sums(),
+                Some([224 * n, 224 * n + 1, 224 * n + 2, 223 * n + 3])
+            );
+        }
     }
     #[test]
     fn packed_channels_and_encoded_histogram_preserve_ranges() {

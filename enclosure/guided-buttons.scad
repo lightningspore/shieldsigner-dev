@@ -4,6 +4,7 @@ use <case.scad>
 $fn=96;
 render_part="retainer-right";
 legacy=false;
+self_tap=false;
 button_switch_height=2.5;
 assert(button_switch_height>=2.3 && button_switch_height<=2.7);
 centers=[[-70.02,0],[-59.53,10.494],[-59.53,0],[-59.53,-10.426],
@@ -23,7 +24,7 @@ module guided_retainer(left) {
                 bore(p[0],p[1],guide_end,floor-guide_end+0.1,7.2);
             }
         }
-        if(!legacy) for(p=mounts) bore(p[0],p[1],13.99,2.82,2.8);
+        if(!legacy) for(p=mounts) bore(p[0],p[1],13.99,2.82,self_tap?2.4:2.8);
         for(i=indices) {
             p=centers[i];
             bore(p[0],p[1],guide_end-0.01,12,guide_id);

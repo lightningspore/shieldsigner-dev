@@ -181,6 +181,38 @@ run = [
   "uv run --python 3.11 python enclosure/slice.py --legacy-guides",
 ]
 
+[tasks."enclosure:m2-fine-strip"]
+description = "Render and test-slice 2.10, 2.15 and 2.20 mm pilots for M2 pan-head self-tappers"
+run = [
+  'mkdir -p dist/enclosure-m2-pan && "${OPENSCAD:-openscad}" -D fine=true -o dist/enclosure-m2-pan/m2-fine-strip.stl enclosure/m2-pilot-strip.scad',
+  "uv run --python 3.11 python enclosure/slice.py --m2-pan --pilot-strip --fine",
+]
+
+[tasks."enclosure:m2-pilot-strip"]
+description = "Render and test-slice five pilot sizes for M2 pan-head self-tappers"
+run = [
+  'mkdir -p dist/enclosure-m2-pan && "${OPENSCAD:-openscad}" -o dist/enclosure-m2-pan/m2-pilot-strip.stl enclosure/m2-pilot-strip.scad',
+  "uv run --python 3.11 python enclosure/slice.py --m2-pan --pilot-strip",
+]
+
+[tasks."enclosure:m2-pan"]
+description = "Build the 5 mm deeper Mini enclosure with printed posts and M2 pan-head self-tappers"
+run = [
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/build.py --m2-pan",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/print_plate.py --m2-pan",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/print_plate.py --m2-pan --post-test",
+]
+
+[tasks."enclosure:m2-pan:verify"]
+description = "Verify all 23 M2 self-tappers, button travel and P1S slicing"
+depends = ["enclosure:m2-pan"]
+run = [
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_fasteners.py --m2-pan",
+  "uv run --python 3.11 --with trimesh --with networkx --with manifold3d python enclosure/check_buttons.py --m2-pan",
+  "uv run --python 3.11 python enclosure/slice.py --m2-pan",
+  "uv run --python 3.11 python enclosure/slice.py --m2-pan --post-test",
+]
+
 [tasks."enclosure:one-screw"]
 description = "Build the 5 mm deeper Mini enclosure using only M2.5 x 6 pan head screws"
 run = [

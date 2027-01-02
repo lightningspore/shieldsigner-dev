@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import sys
 
-from case_variant import guided, legacy_guides, one_screw, out
+from case_variant import self_tap, guided, legacy_guides, one_screw, out
 
 root = Path(__file__).resolve().parents[1]
 out.mkdir(parents=True, exist_ok=True)
@@ -29,10 +29,11 @@ def source(part):
     return ["-D", f'render_part="{part}"', str(root / "enclosure/case.scad")]
 
 
-for part in ("base", "bezel", "button", "retainer-left", "retainer-right", "camera-tray", "camera-clamp", "service-cover", "button-fit-coupon"):
-    subprocess.run([scad, "-o", str(out / f"{part}.stl"), *source(part)], check=True)
+extras = ("lcd-post", "test-shim") if self_tap else ()
+for part in ("base", "bezel", "button", "retainer-left", "retainer-right", "camera-tray", "camera-clamp", "service-cover", "button-fit-coupon") + extras:
+    subprocess.run([scad, "-o", str(out / f"{part}.stl"), "-D", f"self_tap={str(self_tap).lower()}", *source(part)], check=True)
 for check in ("check_meshes", "check_assembly", "check_access"):
     subprocess.run([sys.executable, str(root / f"enclosure/{check}.py"), *sys.argv[1:]], check=True)
 preview = "retainer-right" if legacy_guides else "base" if one_screw else "assembly"
 subprocess.run([scad, "-o", str(out / f"{preview}-draft.png"),
-                "--imgsize=1400,900", "--viewall", "--autocenter", *source(preview)], check=True)
+                "--imgsize=1400,900", "--viewall", "--autocenter", "-D", f"self_tap={str(self_tap).lower()}", *source(preview)], check=True)

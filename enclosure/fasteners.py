@@ -1,6 +1,6 @@
 """Nominal screw envelopes and engagement arithmetic (threads are not modeled)."""
 import trimesh
-from case_variant import one_screw
+from case_variant import self_tap, one_screw
 import numpy as np
 
 def cylinder(d,z0,z1,x,y):
@@ -18,7 +18,7 @@ def screw(name,x,y,seat,length,diameter,direction,countersunk=False):
         shaft=cylinder(diameter,min(inner,tip),max(inner,tip),x,y)
     else:
         outer=seat-direction*(2.1 if one_screw else 1.5)
-        head=cylinder(5 if one_screw else diameter*1.9,min(seat,outer),max(seat,outer),x,y)
+        head=cylinder(4.2 if self_tap else 5 if one_screw else diameter*1.9,min(seat,outer),max(seat,outer),x,y)
         shaft=cylinder(diameter,min(seat,tip),max(seat,tip),x,y)
     mesh=trimesh.util.concatenate([head,shaft]);mesh.visual.vertex_colors=[100,105,110,255]
     return name,mesh
@@ -28,11 +28,13 @@ def screw(name,x,y,seat,length,diameter,direction,countersunk=False):
 def common_screws():
     parts, zones = {}, {}
     def add(label,x,y,seat,direction,start):
-        name,mesh = screw(f'{label} M2.5x6',x,y,seat,6,2.5,direction)
-        tip = seat + 6*direction
+        diameter = 2 if self_tap else 2.5
+        length = 8 if self_tap and label.startswith("Base ") else 6
+        name,mesh = screw(f'{label} M{diameter}x{length}',x,y,seat,length,diameter,direction)
+        tip = seat + length*direction
         assert 2.3 < (tip-start)*direction < 4.5
         parts[name] = mesh
-        zones[name] = (min(start,tip),max(start,tip),2.5)
+        zones[name] = (min(start,tip),max(start,tip),diameter)
     for i,(x,y) in enumerate([(-35.25,23.9),(47.25,23.9),(-35.25,-23.9),(47.25,-23.9)]):
         add(f'LCD top {i+1}',x,y,13.6,-1,12)
         add(f'Base {i}' if i else 'Carrier underside',x,y,-3.6 if i else -1.6,1,0)

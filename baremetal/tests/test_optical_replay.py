@@ -14,6 +14,21 @@ import optical_sweep as sweep
 
 
 class PublicReplayTests(unittest.TestCase):
+    def test_frame_rotations_keep_misses_and_check_every_completion(self):
+        equations = [{0}, {1}]
+        args = (['A', 'B'], b'public', equations, 2)
+
+        def complete(_, texts, seq, expected):
+            return next((i for i in range(1, len(seq) + 1) if {1, 2} <= set(seq[:i])), 0)
+
+        with patch.object(replay, 'replay', side_effect=complete) as reader:
+            result = replay.check_orders(*args, [0, 1, 1, 2], None)
+            self.assertEqual(result, (2, 8, 8, 2, 4))
+            self.assertEqual(reader.call_args_list[4].args[2], [2, 1, 1, 0])
+            self.assertEqual(replay.check_orders(*args, [0, 1, 1], None), (1, 6, 0, 0, 0))
+        with patch.object(replay, 'replay', return_value=0), self.assertRaises(ValueError):
+            replay.check_orders(*args, [1, 2], None)
+
     def test_mixed_profile_has_one_deck_and_rotates_phase(self):
         scenes = list(sweep.schedule('mixed', 1))
         self.assertEqual([v[2] for v in scenes], [200, 217, 234, 251, 268, 285])

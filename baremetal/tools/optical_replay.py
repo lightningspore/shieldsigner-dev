@@ -147,6 +147,40 @@ def report(inputs, stream, gate=None):
             out.write(GATE.read_text())
 
 
+def check_orders(texts, expected, equations, count, sequence, scanner):
+    """Try every starting frame in both directions, preserving misses and duplicates."""
+    _, original_rank = rank(equations, sequence, count)
+    positions = []
+    for direction in (sequence, sequence[::-1]):
+        for start in range(len(sequence)):
+            rotated = direction[start:] + direction[:start]
+            first, independent = rank(equations, rotated, count)
+            done = replay(scanner, texts, rotated, expected)
+            if independent != original_rank or first != done:
+                raise ValueError('Receiver disagrees with independent replay')
+            positions.append(done)
+    return (
+        original_rank,
+        len(positions),
+        sum(bool(p) for p in positions),
+        min(positions),
+        max(positions),
+    )
+
+
+def order_report(inputs, stream):
+    writer = csv.writer(stream, lineterminator='\n')
+    writer.writerow(('row', 'attempts', 'required', 'rank', 'orders', 'completed', 'first', 'last'))
+    for index, key, trace, _ in inputs:
+        texts, expected, equations, count = deck(*key)
+        from seedsigner_port.decode_platform import dependency
+
+        scanner = dependency('seedsigner.helpers.ur2.ur_decoder', 'URDecoder')
+        sequence = optical_trial.trace_indexes(trace, len(texts))
+        result = check_orders(texts, expected, equations, count, sequence, scanner)
+        writer.writerow((index, len(sequence), count, *result))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -157,10 +191,21 @@ def main():
     parser.add_argument(
         '--gate', type=Path, help='Create a public USB replay script, without running it'
     )
+    parser.add_argument(
+        '--check-orders',
+        action='store_true',
+        help='Check every cyclic start in both directions for each CSV trace on the host',
+    )
     args = parser.parse_args()
+    if args.check_orders and (not args.csv or args.gate):
+        parser.error('--check-orders requires --csv and runs on the host only')
     if args.csv:
         with args.csv.open(newline='') as src:
-            report(cases(csv.DictReader(src)), sys.stdout, args.gate)
+            inputs = cases(csv.DictReader(src))
+            if args.check_orders:
+                order_report(inputs, sys.stdout)
+            else:
+                report(inputs, sys.stdout, args.gate)
     else:
         report(rotations(), sys.stdout, args.gate)
 

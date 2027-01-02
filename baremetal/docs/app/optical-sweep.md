@@ -688,3 +688,28 @@ at 255 and 12.50/s at 24. Short scans can have very few intervals.
 The 200-byte bright case at that rate finished after just two attempts.
 Fewer required pieces can offset slower reading. A single sweep cannot
 establish the fastest fragment size or a reliable maximum source rate.
+
+### Recheck every starting frame
+
+Use `--check-orders` with a public sweep CSV to replay all cyclic starts
+of each measured trace in both directions on the host. The test keeps
+misses and duplicates and compares the first completion against the
+independent index-set calculation. A completed payload must match the
+original public CBOR. The first and last columns with completion positions
+are zero when the recorded symbols are insufficient.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-integrated.csv --check-orders
+```
+
+| Evidence file in baremetal/evidence | Orders | Complete | Insufficient |
+| --- | ---: | ---: | ---: |
+| camera-integrated.csv | 1314 | 1314 | 0 |
+| camera-scan-timing.csv | 3516 | 2106 | 1410 |
+| camera-late-blanking.csv | 2216 | 1446 | 770 |
+| camera-gain-scan.csv | 8058 | 4432 | 3626 |
+| camera-vts-comparison.csv | 3700 | 2176 | 1524 |
+
+All 18,804 checks agreed on the first sufficient frame or the absence
+of one. These are synthetic orderings of 236 physical traces. Do not
+count them as independent camera trials.

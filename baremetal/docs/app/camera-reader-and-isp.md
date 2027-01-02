@@ -882,3 +882,42 @@ the scan finished too early. This diagnostic finished 8/8 with a
 lines had a 2051 ms median. Success-only medians exclude timeouts.
 The original timing experiment and control comparisons are in
 [the blanking notes](optical-sweep.md#sc3336-vertical-blanking-comparison).
+
+## Combined reader, timing and assembly build
+
+The application and simulator inputs are at `888116b`. The Full Pico
+download used for the [integrated scans](optical-sweep.md#integrated-full-pico-check-at-888116b)
+was `1466e91f6b3234b2685adb4989a9d78223a8a00dc751ca3857a9b39b9529e4db`.
+All 349 recorded build files matched their manifests, including 344
+tracked inputs checked directly against that commit. A separate rebuild
+gave an identical raw firmware image with SHA-256
+`23c7bae49740eabd3cb5e19778531d240a138a43d0b2eb9cf0dff12a72b2db0b`.
+Only bytes 19–20 and the last four bytes differed in the 3,078,592-byte
+RAM package (zero-based offsets).
+
+On this image, 20 camera openings gave a median first ISP output at
+163196 µs, preview ready at 168089.5 µs and first exact bright address
+at 179 ms. The second frame arrived at 263 ms. Both interleaved stills
+passed, and native heap use returned to baseline after every opening
+and still. The on-board controls covered manual exposure, mains timing,
+Bayer, color, persistent preview, live metering and the [delayed frame
+interval](camera-performance.md#delayed-scan-timing). Native ZXing
+fixtures, UR, animated display, decode and scan-loop checks also passed.
+The calibrated target and default 50 Hz setting were retained.
+
+### Simultaneous decoding and LCD transfers
+
+The [DMA soak](../../micropython/scan_dma_soak.py) requested 15 MHz
+and measured a configured SPI clock of 14,228,571 Hz. It sends a
+synthetic progress counter to the preview. These are reader attempts
+and nonempty results, including repeated QR codes. This test leaves
+multipart assembly and its timing callback idle.
+
+| Gray | Source symbols/s | Frames | Elapsed ms | Nonempty results | Attempts/s | LCD transfers | Paints/s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 255 | 20 | 900 | 30045 | 492 | 29.96 | 301 | 10.02 |
+| 24 | 10 | 900 | 33625 | 656 | 26.77 | 333 | 9.90 |
+
+All 634 transfers completed. DMA reported no error, outstanding work
+or pending restore at either teardown. For exact symbol validation
+and full application latency use the integrated optical trials above.

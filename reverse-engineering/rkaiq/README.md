@@ -176,6 +176,8 @@ A recovered Rust service controller also matches **100 original-daemon event tra
 
 The sensor binding selector also matches **1,000 controlled inventories** against the original instructions. It preserves ISP/CIF path precedence, name exceptions and media-probe outcomes. The live media inventory now reads pads/links and reports enabled entity-level sensor paths within each media device; full cross-media inventory construction is not implemented by this selector. See [DISCOVERY.md](DISCOVERY.md).
 
+[Full Pico filter checks](../../baremetal/docs/hardware/isp-paths.md#enabling-all-three-filters) trace seven Rust calibration presets through the pinned ISP32 driver and compare the three filters on identical sensor data. Run `mise run camera:rust:filter-trace` to verify the configuration words offline.
+
 [RAWAF focus measurements](FOCUS.md) cover the two SC3336 filter tables, the independent meter configuration and the four directional sums on 144 original ARM translator cases.
 
 A borrowed full-ISP32 statistics decoder now exposes AE grids/histograms and AWB blocks/light sums/luma histogram. **100 AWB buffer comparisons** match the original translator; AE raw field layout is checked against kernel headers. `capture-statistics` reads the existing metadata queue with bounded MMAP capture and strict format checks. Real queue operation still needs hardware validation; this does not implement the exposure or white-balance algorithms. See [STATISTICS.md](STATISTICS.md).

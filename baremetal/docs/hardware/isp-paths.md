@@ -3,8 +3,9 @@
 The first test for an ISP tuning change is whether the same RAW input
 produces a different image. On this unit, gamma, color correction,
 Bayer denoising, the color space matrix and color processing all
-changed the 640×480 preview. The tested sharpening and Y-channel noise
-reduction settings left both image planes **byte-identical**.
+changed the 640×480 preview. Sharpening and Y-channel noise reduction
+also changed the image [when chroma noise reduction was enabled](#enabling-all-three-filters).
+With chroma filtering off, the same presets produced identical previews.
 
 All controls here are experiments on the measured SC3336 mode. The
 temporary images use `4fec566` as their base. The comparison harness
@@ -94,10 +95,114 @@ All 192 SHARP or YNR test passes matched their reference on both
 planes, including combined and repeated settings. The 48 brightness
 controls in these two series changed Y every time with UV unchanged.
 This rules out a stale output explaining the entire comparison. The
-reason these two blocks had no effect on this path remains open. The
 captured 2304×1296 mode uses the kernel's large-image setting. Its
 single-device threshold is 1536 wide or 1536×896 pixels. No test
 forced the smaller mode at full input size.
+
+### Enabling all three filters
+
+**Chroma noise reduction (CNR) made the difference on this unit.**
+The [324-pass comparison](../../evidence/camera-isp-chain.csv) repeated
+the frozen test with YNR, CNR and SHARP enabled together. Each of the
+three scenes used one sensor capture, 27 settings and four ISP passes
+per setting. The RAM download prefix was `1d7c2c5ad80a6cad`. The runner
+kept all three blocks enabled while comparing bypass settings. It
+tested the same ISO 1600 settings again after changing the other
+presets. The previous two-block result also repeated at step 23.
+
+The table uses the dim 30 ms image. Changed sample counts and sums
+refer to the 10,528 luma samples above. The last column measures all
+adjacent pairs at those sample locations, including sensor noise.
+
+| Step | Filters contributing to Y | Preset | Changed | Largest difference | One-pixel gradient sum |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | Reference | | 0 | 0 | 85,087 |
+| 1 | YNR and SHARP | 1600 | 8,400 | 9 | 66,419 |
+| 2 | SHARP | 1600 | 3,894 | 2 | 82,342 |
+| 5 | YNR | 1600 | 8,178 | 8 | 68,750 |
+| 6 | Both bypassed | 1600 | 0 | 0 | 85,087 |
+| 15 | SHARP | 50 | 7,267 | 8 | 95,705 |
+| 17 | YNR and SHARP | 12800 | 9,692 | 26 | 48,336 |
+| 23 | CNR off, YNR and SHARP enabled | 1600 | 0 | 0 | 85,087 |
+
+Steps 1–6 used the same CNR profile. Bypass SHARP with bit 1 of
+0x2900. Bypass the five YNR filters with bits 1–5 of 0x2700. Keep bit
+0 set for both blocks. On all three captures, bypassing both restored
+the exact reference Y digest while UV still differed. Zeroing just
+the CNR global alpha at 0x2824 bits 20–30 in steps 7–10 gave the
+same four Y groups and a different UV group. At step 23, after
+switching off CNR, both planes returned to their reference digests
+on the second pass with YNR and SHARP still enabled. This identifies a
+dependency in this configuration. It does not establish the internal
+wiring or which combinations work across all ISP32 modes.
+
+The `equal_y` and `equal_uv` columns compare full plane digests on each
+pass. The fourth pass also records sample measurements and groups
+images within that scene using 48-bit prefixes of the plane digests.
+Group 1 is the opening reference. The ISO number selects a calibration
+table. It does not indicate the physical exposure. `sharp_ratio` is
+the whole word at 0x2904. In steps 11–12 the top byte was set to 64.
+Disabled control fields can retain values from preceding settings.
+
+#### A register read can report the previous bypass
+
+When changing a running YNR block, keep the desired control word
+locally. In steps 2–5 of each scene, bits 1–5 read immediately after
+each write still showed the old bypass on **12 of 12 switches**.
+After the first frame they showed the requested bits on all 12.
+The corresponding output can take another pass to change. Step 6
+matched the original luma on passes 2–4. The first pass still differed.
+
+An earlier diagnostic wrote the calibrated word, read it back and
+then used that value as the basis of a second write. Once it had set
+the bypass bits, it unintentionally carried them into subsequent
+comparisons. Discard those scores. The measured sequence above writes
+the desired flags directly, then checks active state on later frames.
+Several other exploratory transitions, including a switch from YNR
+alone to CNR alone, returned preview I/O errors. Those tests were
+excluded. Keep experimental switching out of the normal camera.
+
+#### Reproduce the register values
+
+Run `mise run camera:rust:filter-trace` with a little-endian host, a C11
+compiler, the pinned SDK in `baremetal/.tools/kernel-reference` and the
+SC3336 calibration in `baremetal/.tools/sc3336-iq.json`. The
+[host check](../../../reverse-engineering/rkaiq/scripts/filter-trace.py)
+uses the Rust calibration and parameter converters for all three
+blocks. It reads the kernel's configuration functions from Git object
+`0b5c1f30ca6333b7ec5af70d26511da9ef8d39af` into a temporary host
+executable. No vendor implementation is linked into the firmware.
+Use `-- --output /tmp/filter-words.json` to save checked numeric pairs
+in a new file.
+
+The seven presets are 50, 200, 800, 1600, 3200, 6400 and 12800.
+The check compares all 616 configuration words in write order against
+the digest of the tables used on the bench. This covers 38 YNR, 17
+CNR and 33 SHARP words per preset. For CNR, use the enabled branch of
+`isp_cnr_config` with the external GAIN module disabled. That selects
+global gain compensation. For YNR and SHARP, the tables precede the
+separate enable writes described above. The first-frame bits in
+0x404 are 23, 26 and 19 for YNR, CNR and SHARP respectively. The check
+is independent of the live shadow registers.
+
+#### Reading the YNR brightness map
+
+The driver's luma path in `capture.c` and `capture_v32.c` uses one
+8-bit value per 32×32 input region in large-image mode. Round width up
+to a multiple of four, giving 72×41 here. After frame completion,
+check the active YNR bit at 0x2700 bit 31. Write 1 to 0x690, poll bit
+31 up to eight times and read 738 little-endian words from 0x694
+only if ready. All 66 fourth passes with the three modules active
+returned ready on the first poll. Reading and summarizing 2,952 bytes
+took a median of 186 µs, included in `isp_us`.
+
+A successful read alone does not prove alignment with the preview.
+On the same held input, bypassing the YNR filters changed the map
+summary across repeats. The diagnostic stores only sums, minima,
+maxima and horizontal differences. The center is columns 26–45 and
+rows 14–25. The corner is columns 0–11 and rows 0–7. A zero poll count
+indicates no read. Keep this separate from both exposure metering and
+the frame-associated RAWAF statistics.
 
 ### Positive controls and update timing
 

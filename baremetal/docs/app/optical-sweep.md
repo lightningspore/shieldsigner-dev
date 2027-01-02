@@ -304,3 +304,29 @@ median from 982 to 1282.5 ms. The result favors target 16 for stress
 testing this dim animation. It does not establish a general speedup.
 These two density sweeps were sequential, with the exposure trials in
 between. Use the paired trials above for a more controlled comparison.
+
+### Closing light check and missed symbols
+
+After the density tests another field map still fitted 21 markers with
+2.51 px RMS error. The weakest gray 24 minus black contrast had fallen
+from 26 to 21 and the mean from 41.8 to 37.0. In [two closing pairs and
+four rate checks](../../evidence/camera-optical-ae-closing.csv) the
+20-symbol/s result reversed. Calibration finished in 3205 and 5312 ms.
+Both target-16 runs expired at 99% despite 59 and 60 matching reads.
+Counting the original two, the four follow-ups and these two closing
+pairs gives **6/8 for target 16 and 2/8 for calibration**. This comparison
+excludes the separate density profile.
+
+The 59-read run saw exactly the even-numbered symbols in the 24-entry
+deck (`seen_mask = 0xaaaaaa`). Replaying those 12 distinct symbols in
+deck order left source parts 5 and 7 unresolved. Any one of symbols
+5, 7, 13, 15 or 19 completed that replay. The 60-read run saw 16
+different symbols and left parts 4, 6 and 8 unresolved in deck order.
+The bitmask cannot reconstruct receipt order. A phase interaction is
+plausible. The data do not identify its cause.
+
+At 19 symbols/s only target 16 completed. At 18 both settings did.
+These are individual checks. Keep the default camera calibration and
+start with 10 symbols/s when the source rate is adjustable. Recheck
+across different displays and illumination before tuning a camera
+default around one monitor.

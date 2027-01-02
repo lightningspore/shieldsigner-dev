@@ -1,0 +1,9 @@
+series,run,case,fragment,scale,gray,fps,x,y,budget_ms,ae_target,settle_ms,source_writes,skipped_slots,outcome,app_ms,first_hit_ms,attempts,hits,distinct,seen_mask,progress,lcd_paints,span_ms,attempts_s,exposure_lines,gain_code,ae_mean_q8
+closing-ae,1,ur-psbt,30,11,24,20,-128,0,6500,0,302,90,0,verified,3205,584,38,15,13,12469310,100,20,2651,13.96,1224,3815,7484
+closing-ae,2,ur-psbt,30,11,24,20,-128,0,6500,16,302,159,0,partial,6603,671,136,59,12,11184810,99,60,6157,21.93,1224,1895,3825
+closing-ae,3,ur-psbt,30,11,24,20,-128,0,6500,16,319,159,0,partial,6629,813,121,60,16,6152021,99,57,6185,19.4,816,1478,2007
+closing-ae,4,ur-psbt,30,11,24,20,-128,0,6500,0,319,133,0,verified,5312,421,88,56,22,16777205,100,43,4792,18.16,1224,4034,8182
+closing-rate,1,ur-psbt,30,11,24,19,-128,0,6500,0,302,151,0,partial,6676,461,97,2,2,6,9,41,6219,15.44,1224,3800,7777
+closing-rate,2,ur-psbt,30,11,24,19,-128,0,6500,16,302,84,0,verified,3110,524,49,27,16,8236905,100,23,2584,18.58,1224,1905,3881
+closing-rate,3,ur-psbt,30,11,24,18,-128,0,6500,16,319,60,0,verified,2042,671,28,16,16,14413266,100,13,1518,17.79,1224,1886,3918
+closing-rate,4,ur-psbt,30,11,24,18,-128,0,6500,0,319,118,0,verified,5258,822,74,28,19,16504287,100,35,4685,15.58,1224,3935,8040

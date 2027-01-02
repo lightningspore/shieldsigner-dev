@@ -51,12 +51,16 @@ from one resolution never index the other. The full-resolution
 fallback and LCD retain the original 640×480 luma. An inverted native
 window is corrected only in private scratch memory.
 
-Between 6× and 24× gain (upper bound excluded), a full reduced miss
+Between 6× and 48× gain (upper bound excluded), a full reduced miss
 can immediately try a second contrast source. A blue-lit display under a warm
 reflection can retain more contrast in Cb than in Y. The native binding
 offers the full NV12 allocation only for a verified live camera pointer
 and frame ID. Generic callers supply exactly their packed luma plane.
-On a private 2×2 average, compute `clamp(Y + 4 × (Cb − 140), 0, 255)`.
+On a private 2×2 average, compute `clamp(Y + k × (Cb − 140), 0, 255)`.
+Use k = 4 below 24× gain and k = 2 from 24× to below 48×. In
+[paired camera tests](../docs/app/camera-reader-and-isp.md#chroma-at-high-gain)
+the smaller weight recovered more high-gain symbols. Re-evaluate the
+weight on the current gain even when following a previously found QR.
 Each Cb sample is the first byte of the corresponding interleaved UV
 cell. The offset leaves headroom for the extra contrast. The formula
 is an empirical reader setting for the lab, separate from LCD color
@@ -70,8 +74,9 @@ failed pair still reaches full-resolution luma. Neither the ISP buffer
 nor the displayed preview is changed. This fallback cannot reconstruct
 an obscured or saturated symbol.
 
-At 24× gain and above a reduced miss can try two locally thresholded
-images. Both must return identical standard QR bytes on the same frame.
+When no chroma plane is available, a reduced miss from 24× gain can
+still try two locally thresholded luma images. From 48×, luma is always
+used. Both must return identical standard QR bytes on the same frame.
 The first pair uses smoothed 15×15 and 17×17 windows, or the previously
 tested unsmoothed 19×19 and 21×21 pair from 48×. A full search still
 tries native resolution if either pass fails.

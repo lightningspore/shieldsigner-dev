@@ -375,11 +375,11 @@ impl Stats {
         };
         let size = area.reduced_len().unwrap();
         let data = scratch.bytes(size + if live { ROWS } else { 0 });
-        let blue = !uv.is_empty() && (BLUE_MIN_GAIN..LOW_LIGHT).contains(&gain);
+        let blue = !uv.is_empty() && (BLUE_MIN_GAIN..HIGH_GAIN).contains(&gain);
         let noisy = live && gain >= LOW_LIGHT;
         let retry = if quick {
             state.quick_pair().filter(|pair| match pair {
-                Pair::Blue => !uv.is_empty() && (BLUE_MIN_GAIN..HIGH_GAIN).contains(&gain),
+                Pair::Blue => blue,
                 _ => noisy,
             })
         } else {
@@ -432,7 +432,7 @@ impl Stats {
                     luma::reduce(image, data, true, true, area);
                 }
                 let (plane, row) = data.split_at_mut(size);
-                luma::blue_contrast(uv, plane, row, area);
+                luma::blue_contrast(uv, plane, row, area, noisy);
             }
             let (input, rest) = data.split_at_mut(size);
             let (smoothed, rest) = rest.split_at_mut(extra);

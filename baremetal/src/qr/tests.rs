@@ -480,14 +480,16 @@ fn blue_contrast_uses_the_matching_cb_cell_and_clamps_without_touching_cr() {
         },
     ] {
         let len = area.reduced_len().unwrap();
-        let mut plane: Vec<_> = (0..len).map(|n| n as u8).collect();
-        let mut scratch = [0; WIDTH];
-        luma::blue_contrast(&uv, &mut plane, &mut scratch, area);
-        for (n, &p) in plane.iter().enumerate() {
-            let x = area.x as usize + n % area.width as usize;
-            let y = area.y as usize + n / area.width as usize;
-            let delta = 4 * (i32::from(uv[y * WIDTH + x * 2]) - 128) - 48;
-            assert_eq!(p, (n as u8 as i32 + delta).clamp(0, 255) as u8);
+        for (high_gain, scale) in [(false, 4), (true, 2)] {
+            let mut plane: Vec<_> = (0..len).map(|n| n as u8).collect();
+            let mut scratch = [0; WIDTH];
+            luma::blue_contrast(&uv, &mut plane, &mut scratch, area, high_gain);
+            for (n, &p) in plane.iter().enumerate() {
+                let x = area.x as usize + n % area.width as usize;
+                let y = area.y as usize + n / area.width as usize;
+                let delta = scale * (i32::from(uv[y * WIDTH + x * 2]) - 140);
+                assert_eq!(p, (n as u8 as i32 + delta).clamp(0, 255) as u8);
+            }
         }
     }
     assert_eq!(original, uv);
@@ -557,7 +559,11 @@ fn blue_fallback_preserves_fast_hits_and_requires_a_matching_second_read() {
         (1, BLUE_MIN_GAIN, true, true, false),
         (1, BLUE_MIN_GAIN, true, false, true),
         (1, LOW_LIGHT - 1, true, false, true),
-        (1, LOW_LIGHT, true, false, false),
+        (1, LOW_LIGHT, true, false, true),
+        (1, LOW_LIGHT, false, false, false),
+        (1, LOW_LIGHT, true, true, false),
+        (1, HIGH_GAIN - 1, true, false, true),
+        (1, HIGH_GAIN, true, false, false),
     ] {
         let mut state = State::default();
         let mut stats = Stats {
@@ -594,7 +600,7 @@ fn blue_fallback_preserves_fast_hits_and_requires_a_matching_second_read() {
         assert_eq!(stats.blue, u32::from(expect_blue));
         assert_eq!(
             binary,
-            if expect_blue || gain == LOW_LIGHT {
+            if expect_blue || (!fast && gain >= LOW_LIGHT) {
                 2
             } else {
                 0
@@ -666,7 +672,7 @@ fn changes_in_search_band_force_an_exhaustive_retry() {
 }
 
 #[test]
-fn dim_color_search_uses_one_slot_and_tracks_only_after_confirmation() {
+fn dim_color_search_retries_once_and_tracks_only_after_confirmation() {
     let pixels = vec![128; FULL + 2 * HALF];
     let mut state = State::default();
     let mut out = [0; LIMIT];
@@ -692,7 +698,7 @@ fn dim_color_search_uses_one_slot_and_tracks_only_after_confirmation() {
             },
         );
         state.finish(frame, LOW_LIGHT, &result);
-        assert_eq!(stats.blue, u32::from(frame >= 3));
+        assert_eq!(stats.blue, u32::from(frame == 1 || frame >= 3));
         if frame >= 3 {
             assert_eq!(stats.calls, 2);
             assert_eq!(state.local, Some(Pair::Blue));

@@ -157,7 +157,16 @@ pub(super) fn reduce(image: &[u8], dst: &mut [u8], bin: bool, buffered: bool, ar
 
 // Lift blue contrast in private, binned luma. Each NV12 Cb sample belongs
 // to exactly the same 2x2 cell. Copy only the selected interleaved UV rows.
-pub(super) fn blue_contrast(uv: &[u8], plane: &mut [u8], scratch: &mut [u8], area: Window) {
+pub(super) fn blue_contrast(
+    uv: &[u8],
+    plane: &mut [u8],
+    scratch: &mut [u8],
+    area: Window,
+    high_gain: bool,
+) {
+    // The same projection needs less chroma weight at high sensor gain.
+    // Keep the neutral point and reduce both contrast and amplified noise.
+    let scale = if high_gain { 2 } else { 4 };
     assert_eq!(uv.len(), 2 * HALF);
     assert_eq!(area.reduced_len(), Some(plane.len()));
     let w = area.width as usize;
@@ -166,7 +175,7 @@ pub(super) fn blue_contrast(uv: &[u8], plane: &mut [u8], scratch: &mut [u8], are
         let offset = (area.y as usize + n) * WIDTH + 2 * area.x as usize;
         copy_row(&uv[offset..offset + row.len()], row);
         for (p, pair) in dest.iter_mut().zip(row.chunks_exact(2)) {
-            *p = (i16::from(*p) + 4 * (i16::from(pair[0]) - 140)).clamp(0, 255) as u8;
+            *p = (i16::from(*p) + scale * (i16::from(pair[0]) - 140)).clamp(0, 255) as u8;
         }
     }
 }

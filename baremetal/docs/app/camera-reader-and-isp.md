@@ -797,3 +797,88 @@ metering, manual exposure, 50/60 Hz timing, Bayer noise reduction and
 color controls also passed. Rechecking the session after the paired
 trials found the normal AE setting, no active preview, no retained
 reader statistics and no reset record.
+
+## Chroma at high gain
+
+The normal SC3336 mode uses 1360 total lines. At a measured period near
+33.33 ms, 1224 integration lines expose for about 30 ms. The local kernel
+reference (`drivers/media/i2c/sc3336.c`) and the bare-metal driver use
+Q7 gain codes and the same coarse stage progression through 48.64×.
+The reader's 24× and 48× thresholds are empirical. They are not exact
+sensor register boundaries. No shutter override, new ISP table or
+ZXing edit is needed for the following change.
+
+### Comparing the same completed ISP frame
+
+Two RAM diagnostics compared preprocessing paths against identical
+NV12 samples. After 14 preview frames the probe ran every method on
+each new image before requesting the next one. Every nonempty result
+had to match the SHA-256 of a generated public symbol. Two threshold
+results counted as a pair only when both matched the same symbol.
+These slow multi-method probes measure recoverability. Their frame
+counts should not be used to estimate live scan speed.
+
+[All 434 frames](../../evidence/camera-gain-pairs.csv) are grouped
+by series and method. In each series the character positions refer to
+the same sensor frame across rows. A period marks a failed pair. A–X
+index the public deck. The 164 exploratory frames used 16 methods.
+The 270 repeat frames used four, reversing the order of calls in the
+second pass. The first series used RAM download `544f39b2955c033d`.
+The repeat used `06656022a8fbb1e8`. These temporary probe functions
+are excluded from normal builds.
+
+To reproduce the transforms, start with a 2×2 average of Y. Add
+`cb × (Cb − 140) + cr × (Cr − 121)` using the matching UV sample and
+clamp to 0–255. Smooth when indicated. Compare against the clipped
+square with the listed radius and bias, then repeat with radius and
+bias both increased by one. Methods 0, 2 and 4 differ only in Cb
+weight. The two manual controls used 1224 lines with gains 3840 and
+1800. The remaining exposures were automatic.
+
+| Gray 24 animation, repeat | Frames | Luma pair | Cb weight 4 | Cb weight 2 |
+| --- | ---: | ---: | ---: | ---: |
+| 10 symbols/s | 90 | 0 | 65 | 66 |
+| 15 symbols/s | 90 | 0 | 26 | 41 |
+| 20 symbols/s | 90 | 0 | 33 | 37 |
+
+Across all 410 frames in the 24× to below 48× band, the lighter weight
+gave 232 confirmed matches and the stronger one gave 189. They shared
+185. Weight 2 alone recovered 47, and weight 4 alone recovered four.
+This includes static targets and the exploratory samples. Frames within
+a run are correlated. At lower gain the earlier glare tests remain the
+basis for weight 4. Keep luma available for other spectra and for dense
+symbols, especially when the native resolution is needed.
+
+### Changing the live fallback order
+
+The [interleaved ScanView trials](../../evidence/camera-gain-scan.csv)
+used the second RAM diagnostic with a fixed 30 Hz mode unless the
+`late_lines` column is nonzero. All runs used the calibrated AE curve.
+The public PSBT had to route correctly with the exact expected digest.
+Every source slot was served. Reader and camera trial details are in
+the CSV. The 96 application trials can also be replayed offline.
+
+| Reader | First seven scenes | Gray 24, 20 symbols/s, eight starts | Density and light checks |
+| --- | ---: | ---: | ---: |
+| Previous | 5/7 | 2/8 | 10/12 |
+| Strong | 4/7 | — | — |
+| Reduced | 6/7 | 6/8 | 12/12 |
+| Frequent | 6/7 | 3/8 | 12/12 |
+
+The previous search used the Cb pair on the second quick retry at
+24× to below 48× gain. Strong also tried it first after an exhaustive
+reduced miss at that gain. Reduced kept that earlier attempt and halved
+the Cb weight. Frequent additionally switched to Cb, wide, Cb, ordinary
+for the four quick retries. Retain the **reduced** policy. It keeps
+the wide and fine luma alternatives in the retry cycle. The regular
+2×2 pass, native search, same-frame agreement requirement and rejection
+of unconfirmed Micro QR candidates are unchanged.
+
+The separate eight-start variant marked `late_lines = 48` requested
+extra blanking at the first attempt starting at least two seconds into
+the scan. `change_after` is the number of that attempt, or zero when
+the scan finished too early. This diagnostic finished 8/8 with a
+2759 ms median. The six successful reduced scans without the extra
+lines had a 2051 ms median. Success-only medians exclude timeouts.
+The original timing experiment and control comparisons are in
+[the blanking notes](optical-sweep.md#sc3336-vertical-blanking-comparison).

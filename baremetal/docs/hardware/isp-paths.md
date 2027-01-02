@@ -131,3 +131,63 @@ about motion blur.
 mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-sharp.csv
 mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-app.csv
 ```
+
+## Which settings recover the same blurred symbols?
+
+The [paired QR results](../../evidence/camera-isp-paired.csv) compare 15
+settings on the **same 168 captured RAW images**. Each setting gets one
+independent read of every capture. The source was the gray-24 public UR
+animation at 20 symbols/s. Each column below contains 42 captures. The
+still column has stationary placement while the symbols keep changing.
+The other columns use the 72-tick horizontal sweep. Shutter × requested
+gain was equal across the three moving cases.
+
+| Setting | Still 30 ms | Moving 30 ms | Moving 20 ms | Moving 10 ms | Overall | Added | Lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 30 | 15 | 13 | 18 | 76 | 0 | 0 |
+| Blue mix | 31 | 19 | 17 | 18 | 85 | 10 | 1 |
+| CCM off | 31 | 17 | 17 | 19 | 84 | 9 | 1 |
+| BAYNR ISO 3200 | 30 | 16 | 14 | 17 | 77 | 2 | 1 |
+| BAYNR off | 30 | 15 | 13 | 18 | 76 | 0 | 0 |
+| Blue only | 30 | 14 | 15 | 14 | 73 | 4 | 7 |
+| Gamma off | 25 | 11 | 11 | 12 | 59 | 0 | 17 |
+
+Added and lost count opposite differences against the normal result
+for that exact image. Settings share a RAW image within each column.
+The columns use different captures. The three batches of 14 at 20 ms
+had 1, 8 and 4 normal matches. Variation between captures is large.
+
+The blue mix has a simple interpretation. Adding the signed Cb
+weights (−22, −42, 64) to the normal Y weights (38, 75, 15) gives
+(16, 33, 79) before division by 128. The hardware computes the new Y
+from RGB before output rounding. It leaves the UV coefficients alone.
+This changes the brightness of colored objects. The monochrome version
+also zeroed saturation and produced the same hit pattern. Both versions
+gained five matches in each test order. Decisions based only on this
+monitor risk making other spectra harder to read.
+
+### Capture and verification
+
+Use the color diagnostic described above. Open a new preview for
+each independent capture. The three line/gain pairs were 1224/3584,
+816/5376 and 408/10752. Keep Gain1 at its initial values (red 390,
+blue 439 in Q8). For each capture, start with the normal path, try all
+14 alternatives and repeat the normal path. Reverse the alternatives
+on every other capture. Process three ISP passes per setting and
+decode the last. That gives 2,520 comparisons and 168 closing checks
+from 8,064 ISP passes. Each read uses `qr.decode_preview` on the 640×480
+view and checks any returned bytes against the known public hashes.
+
+The gap of three in `frame` forces the reader's
+[ordinary reset on discontinuity](../../src/qr/mod.rs) before each
+attempt. The opening and closing NV12 digests agreed on every capture.
+So did the reader result, path, attempted readers and call count.
+Whenever two settings decoded a capture they agreed on its symbol.
+No source slots were skipped. The four-frame pilot used to test the
+runner is excluded.
+
+In the CSV, align the `read_trace` positions within each group, period
+and exposure pair. A dot is a miss. A through X index the public deck.
+The captures are deliberately spaced apart by the comparison work.
+The median reader times describe isolated attempts without tracker
+history. Use live application trials for throughput and message recovery.

@@ -14,6 +14,10 @@ def dependency(module, attribute=None):
     if module == 'seedsigner.helpers.ur2' or module.startswith('seedsigner.helpers.ur2.'):
         module = 'seedsigner_port.ur2' + module[len('seedsigner.helpers.ur2') :]
     special = {
+        ('seedsigner_port.ur2.ur_decoder', 'URDecoder'): (
+            'seedsigner_port.ur_assembly',
+            'URDecoder',
+        ),
         ('seedsigner.helpers', 'embit_utils'): ('seedsigner_port.embit_utils', None),
         ('binascii', 'a2b_base64'): ('seedsigner_port.binary_codecs', 'a2b_base64'),
         ('seedsigner.helpers', 'kef'): ('seedsigner_port.kef', None),

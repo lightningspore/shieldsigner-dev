@@ -53,6 +53,7 @@ if os.environ.get("BM_NATIVE_UI") == "1":
         'seedsigner_port/ur2/random_sampler.py',
         'seedsigner_port/ur2/ur.py',
         'seedsigner_port/ur2/ur_decoder.py',
+        'seedsigner_port/ur_assembly.py',
         'seedsigner_port/ur2/ur_encoder.py',
         'seedsigner_port/ur2/utils.py',
         'seedsigner_port/ur2/xoshiro256.py',

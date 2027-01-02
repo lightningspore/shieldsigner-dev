@@ -637,6 +637,46 @@ while mean Cb difference fell from 18.1 to 5.7. A later measurement
 returned to 18.1. Check both spatial minima and chroma when a run
 changes abruptly.
 
+### Shorter exposures during a partial scan
+
+The [24 application scans](../../evidence/camera-shutter-app.csv) used
+a RAM-only experiment based on `4fec566` (download `b66dcaa3725984c3`).
+The usual scanner, preview LCD, message assembly and 6,500 ms cooperative
+budget ran together. The screen showed the public gray-24 deck at 20
+symbols/s with the 72-tick sweep above. Rotate the deck by 0, 3, 6 and
+9 positions relative to the motion on four successive passes, start at
+200 ms plus 17 ms per pass after the first and reverse the order of
+the six settings on alternate passes. Assembly always uses the original
+symbol numbering. Every source slot was written.
+
+All 24 scans triggered the normal delayed switch to 1,408 lines per
+frame. With a nonzero cap the test firmware limited subsequent long
+exposures for that session, including a held exposure. It scaled Q7 gain
+by the old-to-new line ratio, rounded to nearest, to keep the requested
+brightness approximately constant. The table counts attempts after the
+request, including the settling period. A scan ends on completion, so
+the denominator varies.
+
+| Limit | Matches after request | Final independent pieces by rotation | Verified scans |
+| --- | ---: | --- | ---: |
+| Normal, 30 ms here | 85/377 | 9, 10, 11, 6 | 0/4 |
+| 816 lines, 20 ms | 103/263 | 11, 11, 12, 12 | 2/4 |
+| 612 lines, 15 ms | 82/288 | 8, 12, 11, 12 | 2/4 |
+| 408 lines, 10 ms | 80/295 | 11, 9, 12, 10 | 1/4 |
+| 340 lines, 8.3 ms | 47/234 | 9, 9, 12, 10 | 1/4 |
+| 204 lines, 5 ms | 58/305 | 5, 7, 9, 12 | 1/4 |
+
+The Pico and host replayed all seven completions at the same attempt
+and left the other 17 incomplete. The starting rank at the timing
+request ranged from 1 to 11. White balance also varied. At 20 ms one
+success already had 11 pieces before the switch. Four starts per
+setting are too few to choose an automatic cap. These results leave
+the scanner's shutter policy unchanged.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-shutter-app.csv
+```
+
 ### Check framing before measuring motion
 
 Supply a recent alignment measurement to estimate clearance for any

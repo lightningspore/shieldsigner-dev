@@ -232,3 +232,74 @@ The host and Pico agreed on all 18 results. Host replay also checked
 ```sh
 mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-moving.csv --check-orders
 ```
+
+### Change settings only after a long scan
+
+The next diagnostic (RAM prefix `2170caed5c7ff991`) kept normal color
+and exposure until ScanPreview requested its existing timing change.
+It accepts a partial scan after two seconds at 24× to below 48× gain.
+Every accepted request raised the frame length to 1,408 lines. In the
+20 ms arms it also capped the next and subsequent submissions at 816
+integration lines, even during a hold. For longer requests it rounded
+lines × gain / 816 to the nearest code if within range. The blue arms
+changed only the three Y coefficients. The diagnostic checked the
+matrix before and after the change and reported the final cap.
+
+The [24 synchronized trials](../../evidence/camera-isp-combined.csv)
+used the same deck offsets and delays as the 18 trials above. The
+order of the four settings varied across runs. The pre/post Y and Cb
+differences were 36.7/36.9 and 18.6/18.0 with a peak black level of
+65. The color response changed between series, so compare each setting
+with its own series control.
+
+| After request | Hits / attempts after request | Pieces at stop | Verified | Completion (ms) |
+| --- | ---: | --- | ---: | --- |
+| Normal | 108 / 534 | 9, 9, 10, 9, 6, 10 | 0/6 | |
+| 20 ms | 144 / 460 | 10, 8, 10, 12, 11, 12 | 2/6 | 3895, 6098 |
+| Blue mix | 170 / 549 | 10, 9, 12, 12, 8, 12 | 3/6 | 5757, 6684, 6062 |
+| Both | 131 / 390 | 12, 11, 12, 11, 11, 12 | 3/6 | 3434, 3824, 5493 |
+
+All 24 reached the request. The columns count attempts following the
+request, including any previously buffered input. The two capped arms
+finished at about 43× gain, compared with about 28× in the other two.
+The three incomplete combined trials recovered 11 of 12 pieces each.
+Ranks varied before the intervention too. The combined arm had 4–7
+pieces at the request and the ordinary arm had 3–7.
+
+### When motion drifts relative to the deck
+
+For a [second set of 24 trials](../../evidence/camera-isp-drift.csv)
+set the period to 64 ticks and the swing to ±64 pixels. The maximum
+sine speed is the same, about 377 panel pixels/s, but each symbol
+moves on by 8 of 64 ticks every loop. The complete sequence now takes
+576 ticks to repeat. Use odd rotations 1–11, with launch delays of
+300 to 395 ms in 19 ms increments. The same four settings ran in the
+reverse order of blocks from the 72-tick experiment. The measured Y
+and Cb differences were 36.9/36.7 and 17.9/18.1 before and after.
+
+| Assigned setting | Requests accepted | Verified | Completion (ms) |
+| --- | ---: | ---: | --- |
+| Normal | 5/6 | 5/6 | 2238, 2703, 4947, 4891, 4719 |
+| 20 ms | 6/6 | 5/6 | 5393, 4883, 3841, 3748, 4652 |
+| Blue mix | 5/6 | 6/6 | 4930, 4344, 2611, 4331, 2072, 3702 |
+| Both | 6/6 | 5/6 | 3854, 3186, 4410, 4809, 3064 |
+
+Two scans completed without making a request, one assigned to the
+blue mix. Every failure had 11 pieces. There is little separation
+here. The change from 8/24 to 21/24 across the experiments is larger
+than any difference between settings within a single experiment.
+The period, excursion and starting conditions all changed between
+experiments. This is a reason to test motion separately before
+committing to a new shutter limit or changing the color of a scan.
+
+Both sets had zero skipped source slots. Live results and independent
+host and Pico replay agreed on all 48 traces. The host also checked
+5,164 and 3,326 cyclic starts respectively, including both orders.
+`rank_at_request` and `post_hits` are zero when there was no request.
+The final `yr`, `yg` and `yb` columns are the Y coefficients before
+division by 128.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-combined.csv --check-orders
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-drift.csv --check-orders
+```

@@ -11,6 +11,7 @@ import subprocess
 import sys
 
 import optical_arrival
+import optical_map
 import optical_trial
 import optical_tracking
 
@@ -66,7 +67,8 @@ def scenes(profile):
         ]
     if profile == 'tracking':
         return [
-            TrackingScene(swing=s, gray=g, fps=f, budget_ms=30000)
+            TrackingScene(swing=s, gray=g, fps=f, budget_ms=30000, scale=scale, x=x, y=y)
+            for scale, x, y in ((11, -128, 0), (8, -145, 10))
             for g in (255, 24)
             for f in (10, 20)
             for s in (0, 24, 72)
@@ -180,7 +182,7 @@ def validate_override(profile, ae_target):
         optical_trial.validate_target(ae_target)
 
 
-def run(profile, repeats, stream, command, *, ae_target=None):
+def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
     validate_override(profile, ae_target)
     writer = None
     failures = 0
@@ -200,6 +202,12 @@ def run(profile, repeats, stream, command, *, ae_target=None):
         )
         if profile == 'mixed':
             row['profile'] = profile
+        if matrix is not None:
+            row.update(
+                optical_map.clearance(
+                    matrix, size, scene.scale, scene.x, scene.y, settings.get('swing', 0)
+                )
+            )
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
             if profile in ('arrival', 'tracking'):
@@ -234,6 +242,9 @@ def main():
     )
     parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--ae-target', type=int, help='Temporary AE setpoint, 0 or 8–200')
+    parser.add_argument(
+        '--field-map', type=Path, help='Estimate framing from a recent camera:map JSON'
+    )
     parser.add_argument('--output', type=Path, help='Create a new CSV, defaults to stdout')
     parser.add_argument('--runner', nargs=argparse.REMAINDER, help='Command plus args, put last')
     args = parser.parse_args()
@@ -241,17 +252,20 @@ def main():
         parser.error('Specify the bench_session.py command after --runner')
     try:
         validate_override(args.profile, args.ae_target)
-    except ValueError as error:
+        matrix = None
+        if args.field_map:
+            matrix = json.loads(args.field_map.read_text())['model']['matrix']
+            if len(matrix) != 3 or any(len(row) != 3 for row in matrix):
+                raise ValueError('Expected a 3×3 field map')
+            optical_map.clearance(matrix, 41, 11, -128, 0)
+    except (ValueError, KeyError, TypeError, OSError) as error:
         parser.error(str(error))
+    options = dict(ae_target=args.ae_target, matrix=matrix)
     if args.output:
         with args.output.open('x', newline='') as stream:
-            failures = run(
-                args.profile, args.repeats, stream, args.runner, ae_target=args.ae_target
-            )
+            failures = run(args.profile, args.repeats, stream, args.runner, **options)
     else:
-        failures = run(
-            args.profile, args.repeats, sys.stdout, args.runner, ae_target=args.ae_target
-        )
+        failures = run(args.profile, args.repeats, sys.stdout, args.runner, **options)
     if failures:
         raise SystemExit(f'{failures} {args.profile} trials failed')
 

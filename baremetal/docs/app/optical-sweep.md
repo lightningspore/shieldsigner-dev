@@ -35,13 +35,14 @@ is unused and fps is 1.
 | framing | 26 | Original large target, 20 px left shift and compact control at both levels, plus two vertical challenges |
 | exposure | 16 | Four AE settings for bright and dim 30-byte transactions at 10 or 20 symbols/s |
 | mixed | 6 | Independent three-way UR mixtures through the app |
-| tracking | 12 | Stationary, 48 px jumps and 144 px jumps at two light levels and two rates |
+| tracking | 24 | Stationary, 48 px jumps and 144 px jumps at two sizes, two light levels and two rates |
 | timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
 Smoke requires a verified route in seven trials and zero reads on the
-blank. Mixed requires all six routes. The other profiles measure the boundary. A clean scan expiry
-is a measurement for those profiles. A USB, display, integrity or
+blank. Mixed requires all six routes. The other profiles measure the
+boundary. A clean scan expiry is a measurement for those profiles.
+A USB, display, integrity or
 verification failure stops every profile. Repeated passes reverse order
 and change the pre-scan delay in 17 ms steps. These change the starting
 conditions without synchronizing the sensor to the panel.
@@ -551,6 +552,32 @@ Per-hit reader and non-reader scan times use all successful frames. Sensor
 wait, ISP and feedback medians use the second half. These reader-only
 measurements omit the GUI, LCD updates and UR assembly. Check actual
 application completion separately with smoke, mixed and density.
+
+### Check framing before measuring motion
+
+Supply a recent alignment measurement to estimate clearance for any
+profile. The planning step below only reads the local map. Take a new
+measurement if the camera or monitor moves.
+
+```sh
+mise run baremetal:camera:sweep -- tracking --field-map /path/to/map.json
+```
+
+The sweep projects each corner at both horizontal extremes, using the
+same integer placement as the framebuffer. `active_clearance_px` is the
+smallest signed distance to an edge of the 640×480 sensor image.
+`quiet_clearance_px` also includes the four light modules around the QR.
+A negative result predicts clipping. Small positive values near the
+alignment residual are uncertain. These estimates do not model lens
+distortion, focus or illumination. A negative value is useful evidence
+for a boundary test, so the runner still executes the requested scene.
+
+The first twelve scenes use the original 11 panel pixels per module
+centered at offsets (−128, 0). The next twelve use 8 at (−145, 10).
+Both sets include stationary readings at the same size and placement.
+The smaller group tests whether the reader can recover from the same
+displacement with both endpoints in view. Compare margins within a
+geometry since a change in size or position also changes the image.
 
 ### How far can the tracked crop shrink?
 

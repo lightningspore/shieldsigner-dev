@@ -123,6 +123,33 @@ def project(matrix, x, y):
     return a / d, b / d
 
 
+def clearance(matrix, modules, scale, x, y, swing=0):
+    """Minimum distance in camera pixels to any edge at either panel position."""
+    size = modules * scale
+    left, top = (1024 - size) // 2 + x, (600 - size) // 2 + y
+    if (
+        modules <= 8
+        or scale < 1
+        or swing < 0
+        or not swing <= left <= 1024 - size - swing
+        or not 0 <= top <= 600 - size
+    ):
+        raise ValueError('Target outside panel')
+
+    def margin(border):
+        # Match bench_fb.render's integer placement, including odd-sized grids.
+        endpoints = (border, size - 1 - border)
+        gaps = []
+        for shift, dx, dy in product((-swing, swing), endpoints, endpoints):
+            u, v = project(matrix, left + shift + dx, top + dy)
+            if not math.isfinite(u) or not math.isfinite(v):
+                raise ValueError('Non-finite projection')
+            gaps.append(min(u, v, 639 - u, 479 - v))
+        return round(min(gaps), 2)
+
+    return dict(active_clearance_px=margin(4 * scale), quiet_clearance_px=margin(0))
+
+
 def fit(dots):
     import numpy as np
 

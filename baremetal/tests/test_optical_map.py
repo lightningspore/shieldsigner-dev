@@ -46,6 +46,24 @@ class MapTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             om.project([*matrix[:2], [1, 0, 1]], 264, 300)
 
+    def test_sensor_clearance_includes_motion_rotation_and_quiet_zone(self):
+        # Panel x increases down the sensor. 451 pixels gives an asymmetric
+        # integer center. The wider jump loses part of the active QR.
+        matrix = [[0, -120, 320], [120, 0, 240], [0, 0, 1]]
+        self.assertEqual(
+            om.clearance(matrix, 41, 11, -128, 0),
+            dict(active_clearance_px=58, quiet_clearance_px=14),
+        )
+        self.assertEqual(
+            om.clearance(matrix, 41, 11, -128, 0, 72),
+            dict(active_clearance_px=-14, quiet_clearance_px=-58),
+        )
+        for scale, swing in [(0, 0), (15, 0), (11, 160), (11, -1)]:
+            with self.assertRaises(ValueError):
+                om.clearance(matrix, 41, scale, -128, 0, swing)
+        with self.assertRaises(ValueError):
+            om.clearance([[0, 0, math.nan], *matrix[1:]], 41, 11, -128, 0)
+
     def test_uniform_has_no_pattern_and_enforces_patch_bounds(self):
         request = dict(pattern='uniform', gray=24, locations=[[6, 473]] * 49)
         code, frames = om.prepare(request)

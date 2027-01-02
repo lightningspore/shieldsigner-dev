@@ -28,7 +28,9 @@ class TrackingTests(unittest.TestCase):
         )
 
     def test_fixed_duration_and_exact_two_slot_motion(self):
-        self.assertEqual(len(sweep.scenes('tracking')), 12)
+        scenes = sweep.scenes('tracking')
+        self.assertEqual(len(scenes), 24)
+        self.assertEqual({(s.scale, s.x, s.y) for s in scenes}, {(11, -128, 0), (8, -145, 10)})
         for swing in (0, 24, 72):
             with patch.object(
                 session.bench_fb, 'sequence', side_effect=lambda grid, s, x, **k: [(grid, x)]

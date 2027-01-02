@@ -204,6 +204,63 @@ rows 14–25. The corner is columns 0–11 and rows 0–7. A zero poll count
 indicates no read. Keep this separate from both exposure metering and
 the frame-associated RAWAF statistics.
 
+### Which frame does the brightness map represent?
+
+The [alignment trials](../../evidence/camera-isp-map.csv) used six
+independent captures of a public address at four positions and two
+panel levels, using 13 pixels per module. The preview stayed
+byte-identical with YNR active alone
+and CNR off. Bit 24 at 0x2700 (`ISP3X_YNR_THUMB_MIX_CUR_EN`) changed
+the brightness map. With this bit set, all 18 comparisons had their
+best match at zero offset. The correlations were 0.9872–0.9943.
+With it clear and YNR filters active, the median correlation was
+−0.1353.
+
+For each setting take six passes on a held input, check the last
+two maps agree, and compare the sixth with a reference made on the
+device. For column `x`, average pixels between the two rounded
+boundaries `x × 640 / 72` and `(x + 1) × 640 / 72`, excluding the
+right boundary. For row `y` use the corresponding boundaries
+`y × 32 × 480 / 1296` clipped to 480, sampling every second row.
+Round each average to the nearest integer. Compare all 2,952 cells
+by mean absolute difference and Pearson correlation. The optional
+offset check searches cyclic shifts of the flattened map using the
+reference deviation at every 29th cell starting at index 37 and
+stopping 37 cells before the end. The CSV records both the direct
+comparison and the full comparison at this candidate offset.
+
+A held image can hide a stale map. The [576 live checks](../../evidence/camera-isp-map-live.csv)
+used the public UR deck at 20 symbols/s, 11-pixel modules and automatic
+exposure. Leave CNR and SHARP off and use the ISO 1600 YNR preset.
+After ten preview frames, set the YNR mode and allow five more frames.
+Then take 98 consecutive previews, comparing each of the middle 96
+maps with its preceding, current and following preview. Reverse the
+order of settings on the dim run.
+
+| Panel | Current mix | YNR bypass | Previous error | Current error | Following error |
+| ---: | --- | --- | ---: | ---: | ---: |
+| 255 | Off | No | 82.28 | 82.26 | 82.24 |
+| 255 | On | No | 29.97 | 8.84 | 29.71 |
+| 255 | On | Yes | 41.22 | 41.22 | 41.21 |
+| 24 | Off | No | 62.21 | 62.19 | 62.19 |
+| 24 | On | No | 14.13 | 4.78 | 13.94 |
+| 24 | On | Yes | 41.74 | 41.74 | 41.76 |
+
+The table gives mean absolute differences on a 0–255 scale. Each CSV
+row contains sums over 144 cells. Use columns 21–43 and rows 10–32 in
+steps of two. At each corresponding center, average six neighboring
+luma samples horizontally on the center row and three rows above
+and below. The two delta columns compare neighboring preview samples
+with each other. `next_sample_ms` measures elapsed time when the next
+preview was sampled.
+
+With current mixing on and filter bypass clear, the current view was
+closer than **both** neighbors in all 192 comparisons. The two control
+settings achieved 49/192 and 54/192. All three reported the hardware
+ready flag. Reading and summarizing the map took a median of 181 µs
+in the successful setting. It is a promising diagnostic input for
+spatial exposure tests. It is still separate from production AE.
+
 ### Positive controls and update timing
 
 * CPROC brightness +16 changed Y on the first pass in all three
@@ -408,3 +465,67 @@ division by 128.
 mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-combined.csv --check-orders
 mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-drift.csv --check-orders
 ```
+
+## Do the three filters help the reader?
+
+A [second 168-capture comparison](../../evidence/camera-isp-chain-reads.csv)
+used the same four scenes, order reversal and per-capture controls as
+the first paired experiment. This time the diagnostic checked the active
+YNR bypass bits after settling. The starting and ending NV12 digests,
+decode results and call counts agreed for all 168 captures. The 15
+profiles and a closing repeat again took 8,064 ISP passes. There
+were no skipped source writes. The field maps gave mean differences
+of 39.0/38.9 in Y and 12.9/12.8 in Cb before/after the test.
+
+| Profile | Still 30 ms | Moving 30 ms | Moving 20 ms | Moving 10 ms | Total | Added | Lost |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Normal | 37 | 19 | 25 | 30 | 111 | 0 | 0 |
+| Blue mix | 37 | 24 | 29 | 33 | 123 | 13 | 1 |
+| Blue mix with all three, ISO 1600 | 36 | 25 | 30 | 33 | 124 | 15 | 2 |
+| All three, ISO 1600 | 37 | 21 | 26 | 33 | 117 | 6 | 0 |
+| YNR, ISO 1600 | 37 | 20 | 25 | 33 | 115 | 4 | 0 |
+| SHARP, ISO 1600 | 37 | 19 | 25 | 29 | 110 | 0 | 1 |
+| Both bypassed, ISO 1600 | 37 | 19 | 25 | 30 | 111 | 0 | 0 |
+| All three, ISO 50 | 37 | 20 | 25 | 32 | 114 | 3 | 0 |
+| SHARP, ISO 50 | 37 | 19 | 25 | 28 | 109 | 2 | 4 |
+| All three, ISO 12800 | 35 | 16 | 25 | 32 | 108 | 5 | 8 |
+
+YNR and SHARP labels indicate which filter contributes to Y. CNR
+remains active for both. The `x64` suffix sets the top byte of 0x2904
+to 64. It gave the same number of reads as the corresponding ISO 1600
+preset in each of the three comparisons. The fully bypassed luma
+control matched every normal symbol and miss. The blue mix plus all
+three filters gained two reads and lost one **relative to blue mix
+alone**. The extra controls and state transitions give little benefit
+here.
+
+In this set, the normal path matched 111 symbols. In the earlier set
+it matched 76. The two sets used separate sensor captures at different
+times. Compare the paired differences within each, and check complete
+scans before choosing settings. These results leave the regular ISP
+and decoder defaults unchanged.
+
+## Starting the filters without losing the next frame
+
+The [transition test](../../evidence/camera-isp-transitions.csv) kept
+a bright, fixed address at 244 lines and unity gain. Start a new
+manual session per row, hold the same RAW input and run five passes
+at each setting. A target success requires all five passes followed
+by another five with the blocks disabled. In the first series, six
+starts with all three off followed by all three on succeeded. Switching
+from all off to CNR alone, or CNR with YNR only, timed out on the second
+pass. Three more transitions with YNR previously active also stalled.
+
+The second series tested the transition to **all three enabled** with
+zero, one, two or four complete passes with all three disabled in
+between. Direct transitions from YNR, YNR plus SHARP, and YNR with
+current-frame mixing all timed out. The direct transition from SHARP
+alone succeeded. All 12 trials with one or more intervening off passes
+succeeded. The recorded fault was `isp-feedback-timeout`, the
+one-second wait for frame and output completion. Each session closed
+and the next preview opened without resetting the board.
+
+This is a small diagnostic matrix. For further experiments, enable
+the three from a known off state and check the actual output. A single
+successful transition on this unit gives no guarantee for other
+configurations.

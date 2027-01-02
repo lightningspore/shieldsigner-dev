@@ -283,6 +283,16 @@ The full-size app uses a dedicated MicroPython build directory to keep the
 panel width and board bindings separate from Mini builds. The full-size build now selects the native LVGL 320×240 layout with a
 640-byte RGB565 stride. The original full-size trials below used a centered
 240×240 canvas. The Mini and headless builds retain the square layout.
+
+The [Smartcard Tools bench record](app/smartcard.md) covers the reworked
+SC1 slot, read-only wallet detection, the two demo files and recovery
+after dropped replies. On 2027-01-02 the board ran source `cdca520`
+with download SHA-256
+`0500ce7edeb3eb2acf0733c4641fb04aeb9e900de8ba5f77ffc1e7482ad22435`.
+The rebuilt raw image matched the loaded firmware byte for byte at
+`7c656ecadcd99bc3d49464c3a5f748a94ec229948be9ec8acaa6cc66635b7cfa`.
+The download package changes on repacking. The Pico returned to the
+foreground app with slot power confirmed off. No persistent install was made.
 Run micropython/app_boot_flow_gate.py for scripted splash, warning and Home.
 Run micropython/full_pico_input_gate.py with a 195 second USB timeout to
 collect eight distinct physical controls via HardwareButtons. Press one at

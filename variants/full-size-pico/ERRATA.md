@@ -4,7 +4,7 @@ This log covers the ten factory-assembled **full-size Luckfox Pico** prototypes,
 The [ordered PCB](kicad/SeedSigner-Plus-smartcard-pico.kicad_pcb) has SHA-256
 `63e3f328641556eaf5764374b12a20466f621becbb02965a3414836f66003d2b`.
 
-## Bench status as of 2026-12-31
+## Bench status as of 2027-01-02
 
 Use this log for the existing ten boards. Record the physical board ID before
 rework, keep each original observation and append dated retests. Earlier
@@ -17,7 +17,7 @@ and the reworked demo unit may overlap. Do not infer a third affected board.
 | PCB-002 | Soldered-in Pico blocks rear access to J701 | Consequence of PCB-001 rework, LCD working | Leave the Pico off during J701 work |
 | PCB-003 | Insertion never registers | Open on two carriers | Compare the switch contacts with the test points on an unmodified board |
 | PCB-004 | Automatic voltage selection fails | Explicit 3 V verified on one unit | Keep the tested setting for these cards |
-| PCB-005 | Viewer exits after interrupted read | Recovery tested in simulation, physical cause open | Wait for slot shutdown before swapping |
+| PCB-005 | Viewer exits after interrupted read | Recovery verified with dropped replies on the Pico, physical cause open | Wait for slot shutdown before swapping |
 
 For QR and software tests, record the stand position, camera distance,
 lighting, QR source and firmware commit when relevant. No stand-related
@@ -143,6 +143,8 @@ the bypass state and separate empty, seated and removed results.
 |---|---|---|---|---|---|---|
 | 2026-12-21 | PCB-003 | Unknown | Bypass removed, SC1 status only | 2 → 1 → 2 | 360 samples at 2 during repeated insertions, log IDs above | Open, isolate switch paths |
 | 2026-12-21 | PCB-005 | Unknown | Simulated transfer interruption on Pico | No reactivation until inactive | USB log 20261222T063109.366102Z, recovery passed | Software check passed, physical retest pending |
+| 2027-01-02 | PCB-004 | Unknown | Reworked Pico, 1 kΩ bypass, 3 V, cdca520 | Read both public files and shut down | Ocean 24,000 bytes and Moon 9,680 bytes matched. SC1 inactive after each | Verified on this unit only |
+| 2027-01-02 | PCB-005 | Unknown | Same setup, card seated, software dropped a block reply and up to three pairs of shutdown replies | No new activation while power is unknown | [Smartcard Tools](../../baremetal/docs/app/smartcard.md) offered shutdown only. Retry confirmed SC1 inactive | Recovery passed. A physical pull remains untested |
 
 ## Entry template
 

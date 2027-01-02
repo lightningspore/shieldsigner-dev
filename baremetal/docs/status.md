@@ -1,6 +1,8 @@
 # Status
 
-Last updated 2026-11-15. This page is the current capability summary. The
+The Mini results below date from 2026-11-15. For the full-size Pico, see
+the [app bench](proxmox-lab.md#full-size-native-application-on-the-stand)
+and [Smartcard Tools](app/smartcard.md) checks from 2027-01-02. The
 [journal](journal/) holds the detailed chronological record.
 
 **This is a development build. Do not use it with real funds.** It has had no
@@ -48,7 +50,7 @@ host-computed oracles.
 
 | Feature | Reason |
 | --- | --- |
-| Smartcards (Satochip, Seedkeeper, Keycard, SmartPGP) | Out of scope for this port. The PCB connector is kept. |
+| Smartcard wallet operations | The Mini has no card support. The Full Pico supports read-only discovery and public demo playback. |
 | SLIP39 seed creation | Share generation needs random bytes and there is no RNG driver. Importing SLIP39 shares is unaffected. |
 | "System RNG" password source | Shows the original "System RNG monitor unavailable" warning. |
 | Settings persistence, file-based backups | No filesystem service. Settings are kept in RAM only. |

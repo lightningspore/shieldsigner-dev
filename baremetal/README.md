@@ -42,10 +42,14 @@ After a power cycle the RAM image needs to be loaded again. Its build command is
 
 ## Full-size Pico smart card demos
 
-The same RAM build includes the SEC1210 reader for the full-size carrier.
-See [prototype errata](../variants/full-size-pico/ERRATA.md) for the presence
-bypass and explicit 3 V activation used on the bench. The firmware exposes
-fixed diagnostics and read commands. It does not install or provision applets.
+On the full-size development build, open **Tools → Smartcard Tools**.
+The SEC1210 reader can check wallet applet versions and play the public
+demo cards. Keep the card seated until playback starts or shutdown is
+confirmed. See [controls, checks and recovery](docs/app/smartcard.md)
+and the [prototype errata](../variants/full-size-pico/ERRATA.md) for
+the presence bypass and explicit 3 V activation. Wallet discovery has
+been tested with simulated applets. This build does not provision a
+card, access card secrets or sign with it.
 
 - [Pocket Dungeon](micropython/pocket_dungeon.py) runs in RAM. Its [checkpoint applet](pocket-dungeon-card/README.md) was tested separately.
 - [Gallery](image-card/README.md) stores a complete pixel picture on a card.
@@ -70,7 +74,7 @@ host-computed oracles:
 - **Tools**: Text QR Code (encode/decode) and Password Generator (dice and
   BIP85 sources).
 
-Not included: smartcards (by decision), SLIP39 seed *creation* (needs an RNG),
+The Mini build omits smartcards, SLIP39 seed *creation* (needs an RNG),
 settings persistence and file-based backups (no filesystem service), and
 anything needing a wall clock. The full matrix is in [docs/status.md](docs/status.md).
 

@@ -37,6 +37,7 @@ native boundaries and the gates that check it.
 | Seeds | [seed](app/seed.md), [mnemonic](app/mnemonic.md), [mnemonic-entry](app/mnemonic-entry.md), [camera-seed-generation](app/camera-seed-generation.md), [backup-words](app/backup-words.md), [passphrase](app/passphrase.md), [passphrase-ui](app/passphrase-ui.md), [review-pages](app/review-pages.md) |
 | QR | [scan](app/scan.md), [scan-overlay](app/scan-overlay.md), [qr-export](app/qr-export.md), [qr-confirmation](app/qr-confirmation.md), [animated-qr](app/animated-qr.md) |
 | Bitcoin | [xpub-export](app/xpub-export.md), [psbt-framing](app/psbt-framing.md), [psbt-review](app/psbt-review.md) |
+| Full-size Pico | [Smartcard Tools, demo playback and shutdown recovery](app/smartcard.md) |
 
 Component notes live next to their code: [app/README.md](../app/README.md),
 [ui/README.md](../ui/README.md), [qr/README.md](../qr/README.md),

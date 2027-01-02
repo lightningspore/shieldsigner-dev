@@ -97,4 +97,6 @@ Commit [577f565](https://github.com/lightningspore/shieldsigner-dev/commit/577f5
 
 The full-size Pico ran RAM image `dd1997218fbe46ff57131225d3685f562e1c1b6672d3779f556f9ab582168240`. All 174 bare-metal host tests passed. On the Pico, startup, screensaver recovery and nine desktop comparisons passed. The [Version test](../baremetal/micropython/settings_version_gate.py) selected the menu entry, matched the desktop framebuffer and returned to Settings with Back. The app was restarted. The transaction results above belong to the earlier image.
 
-**Remaining work** includes persistent settings migration, Linux image and locale builds, Linux device tests and physical SeedKeeper operations. The RAM build has smart-card interfaces disabled. These checks cover public fixtures only.
+**Remaining work** includes persistent settings migration, Linux image and locale builds, Linux device tests and physical SeedKeeper operations. That RAM build had smart-card interfaces disabled. These checks cover public fixtures only.
+
+The full-size Pico gained [read-only Smartcard Tools](../baremetal/docs/app/smartcard.md) on 2027-01-02. When pulling upstream changes, preserve the conditional reader entry in Tools and run `mise run baremetal:smartcard:check` and `mise run baremetal:smartcard:sim`. The browser uses its own virtual reader.

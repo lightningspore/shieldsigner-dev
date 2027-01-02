@@ -40,9 +40,12 @@ A separate, experimental **Linux-free** path lives in
 [`baremetal/`](../baremetal/README.md). It runs the same pinned application and
 LVGL screen library on MicroPython over a Rust `no_std` runtime, reusing this
 image's Rust 3A code and ZXing-C++ decoder, and boots from a ~4 MiB microSD
-image. It omits smartcards and anything needing an RNG, wall clock or
-filesystem; its [status page](../baremetal/docs/status.md) lists what is
-verified on the same 240×240 bench board.
+image. Its [status page](../baremetal/docs/status.md) covers the 240×240
+Mini bench board. The Mini omits smartcards and anything needing an RNG,
+wall clock or filesystem. The **full-size Pico RAM build** adds
+[read-only Smartcard Tools](../baremetal/docs/app/smartcard.md) for
+applet discovery and playback of the public movie and picture cards.
+Physical wallet operations remain unverified.
 Pillow remains for still-image/entropy work and other retained consumers; moving
 screen drawing to LVGL does not remove all Python image dependencies.
 

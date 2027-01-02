@@ -126,8 +126,35 @@ if timing is not None:
         return saved_timing()
 
 
+shutter = globals().pop('OPTICAL_SHUTTER', None)
+if shutter is not None:
+    assert check and CASE == 'ur-psbt' and timing is None and target_override is None
+    lines, gain = shutter
+    saved_backend = c.camera.backend
+
+    # Use the same pass-through for the auto and manual arms. Only the
+    # preview startup arguments differ. Leave native scan timing connected.
+    class MeasurementCamera:
+        def init(self):
+            camera.init()
+
+        def start_preview(self):
+            if lines:
+                camera.start_preview(exposure_lines=lines, gain_code=gain)
+            else:
+                camera.start_preview()
+
+        def next_preview(self):
+            return camera.next_preview()
+
+        def stop_preview(self):
+            camera.stop_preview()
+
+
 t = time.ticks_ms()
 try:
+    if shutter is not None:
+        c.camera.backend = MeasurementCamera()
     if timing is not None:
         c.camera.adjust_scan_timing = observe_timing if timing else None
     if target_override is not None:
@@ -145,6 +172,8 @@ finally:
         DecodeQR.extract_qr_data = staticmethod(extract)
     if sync:
         ScanPreview.begin = original_begin
+    if shutter is not None:
+        c.camera.backend = saved_backend
     view.decoder.add_image = original_add
     try:
         c.camera.stop_video_stream_mode()
@@ -171,6 +200,12 @@ info = {
     'qr_type': str(dec.qr_type),
 }
 if check:
+    if shutter is not None:
+        assert final_meter['manual'] == bool(lines)
+        if lines:
+            assert final_meter['frame_lines'] == 1360
+            assert (final_meter['exposure_lines'], final_meter['gain_code']) == shutter
+        info['manual'] = final_meter['manual']
     if target_override is not None:
         info['ae_target'] = target_override
     if timing is not None:

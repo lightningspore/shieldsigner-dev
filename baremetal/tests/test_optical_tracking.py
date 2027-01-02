@@ -195,6 +195,62 @@ class TrackingTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 session.prepare(dict(request, **change))
 
+    def test_panel_app_balances_controls_and_holds_dense_deck_still(self):
+        plan = list(sweep.schedule('panel-app', 4))
+        self.assertEqual(len(plan), 48)
+        for period in (72, 0, 76):
+            group = [(n, c, d) for n, c, d in plan if c.period_ticks == period]
+            self.assertEqual(len(group), 16)
+            for i in range(4):
+                self.assertEqual({c.request_lines for _, c, _ in group[i::4]}, {0, 1224, 680, 408})
+            for n, c, d in group:
+                self.assertEqual((c.rotation, d), (3 * (n - 1), 200 + 17 * (n - 1)))
+                expected = 4386816 if period else 4773600
+                self.assertEqual(
+                    c.request_gain, round(expected / c.request_lines) if c.request_lines else 0
+                )
+            n, cell, delay = group[-1]
+            count = 24 if period else 15
+            request = dict(self.request, **asdict(cell))
+            request.update(
+                probe='panel-app',
+                settle_ms=delay,
+                grids=request['grids'][:count],
+                hashes=request['hashes'][:count],
+            )
+            code, frames = session.prepare(request)
+            self.assertTrue(
+                code.startswith(f'OPTICAL_SHUTTER=({cell.request_lines}, {cell.request_gain})\n')
+            )
+            self.assertIn('c.camera.backend = saved_backend', code)
+            self.assertNotIn('COUNT=96', code)
+            self.assertEqual(len(frames), {0: 45, 72: 72, 76: 1368}[period])
+            if not period:
+                for t in (0, 2, 3, 17, 18, 44):
+                    grid = request['grids'][(9 + t // 3) % 15]
+                    (expected,) = session.bench_fb.sequence(grid, 7, -128, light=24)
+                    self.assertEqual(frames[t], expected)
+            del frames
+        with self.assertRaises(ValueError):
+            sweep.validate_override('panel-app', 16)
+        for change in (
+            dict(request_gain=True),
+            dict(request_gain=1234),
+            dict(request_lines=408.0),
+            dict(request_lines=816, request_gain=5376),
+            dict(budget_ms=6000),
+            dict(fragment=120),
+            dict(period_ticks=0),
+            dict(timing_enabled=False),
+            dict(rotation=1),
+            dict(hashes=request['hashes'][:-1]),
+            dict(ae_target=16),
+        ):
+            with patch.object(session.bench_fb, 'sequence', return_value=[None] * 24), self.subTest(
+                change=change
+            ), self.assertRaises(ValueError):
+                session.prepare(dict(request, **change))
+
     def test_shutter_pairs_cover_moving_and_stationary_controls(self):
         cells = sweep.scenes('shutter')
         self.assertEqual(len(cells), 16)

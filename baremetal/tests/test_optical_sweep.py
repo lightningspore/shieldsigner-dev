@@ -145,6 +145,40 @@ class SweepTest(unittest.TestCase):
             run.return_value.stdout = json.dumps(dict(result=info, writes=1, skipped=0))
             self.assertEqual(sweep.measure(['bench'], request, None)['frame_lines'], 1360)
 
+    def test_panel_app_requires_confirmation_of_the_requested_exposure(self):
+        request = dict(self.request, probe='panel-app', request_lines=680, request_gain=6451)
+        snapshot = dict(exposure_lines=680, gain_code=6451, frame_lines=1360)
+        with (
+            patch.object(sweep.subprocess, 'run') as run,
+            patch.object(sweep.optical_trial, 'verify') as verify,
+        ):
+            for manual, change in (
+                (None, {}),
+                (False, {}),
+                (1, {}),
+                (True, dict(frame_lines=1408)),
+                (True, dict(exposure_lines=681)),
+                (True, dict(gain_code=6450)),
+            ):
+                verify.return_value = dict(snapshot, **change)
+                run.return_value.stdout = json.dumps(
+                    dict(result=dict(manual=manual), writes=1, skipped=0)
+                )
+                with self.subTest(manual=manual, change=change), self.assertRaisesRegex(
+                    ValueError, 'panel exposure'
+                ):
+                    sweep.measure(['bench'], request, None)
+            verify.return_value = snapshot
+            self.assertEqual(sweep.measure(['bench'], request, None)['exposure_lines'], 680)
+            request.update(request_lines=0, request_gain=0)
+            with self.assertRaisesRegex(ValueError, 'panel exposure'):
+                sweep.measure(['bench'], request, None)
+            run.return_value.stdout = json.dumps(
+                dict(result=dict(manual=False), writes=1, skipped=0)
+            )
+            verify.return_value = dict(snapshot, frame_lines=1408)
+            self.assertEqual(sweep.measure(['bench'], request, None)['frame_lines'], 1408)
+
     def test_schedule_and_no_implicit_execution(self):
         density = list(sweep.schedule('density', 2))
         self.assertEqual(len(density), 48)

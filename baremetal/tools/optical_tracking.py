@@ -18,6 +18,7 @@ PHASE_PERIODS = (68, 72, 76)
 PANEL_PERIODS = (72, 0, 76)
 # Include both a half-cycle and a full cycle of the 60 Hz bench display.
 PANEL_SHUTTERS = tuple((n, round(4386816 / n)) for n in (1224, 680, 340, 816, 408, 612))
+APP_LINES = (0, 1224, 680, 408)
 METER_PROBES = ('shutter', 'panel')
 READER_PROBES = ('tracking', 'motion', *METER_PROBES)
 # The paired shutter sweep holds the requested line × Q7 gain product
@@ -27,18 +28,46 @@ SHUTTERS = ((0, 0),) + tuple(
 )
 
 
+def panel_gain(lines, period):
+    # The dense, stationary deck has a different reference brightness.
+    product = 4386816 if period else 1224 * 3900
+    return round(product / lines) if lines else 0
+
+
+def panel_application(request, frames):
+    """Apply one bounded shutter setting for the lifetime of one ScanView."""
+    period = request.get('period_ticks')
+    lines, gain = request.get('request_lines'), request.get('request_gain')
+    if (
+        type(lines) is not int
+        or lines not in APP_LINES
+        or type(gain) is not int
+        or gain != panel_gain(lines, period)
+        or request['gray'] != 24
+        or request['budget_ms'] != 6500
+        or len(request['hashes']) != len(frames)
+        or (request['scale'], request['x'], request['y'])
+        != ((8, -145, 10) if period else (7, -128, 0))
+    ):
+        raise ValueError('Invalid panel application control')
+    frames = PhaseFrames(request, frames)
+    gate = optical_trial.script(request['case'], request['hashes'], request['budget_ms'])
+    return f'OPTICAL_SHUTTER=({lines}, {gain})\n' + gate, frames
+
+
 class PhaseFrames:
-    """Slide the same 24 panel rasters through a continuous sine wave."""
+    """Move or hold a deck with three panel updates per symbol."""
 
     def __init__(self, request, frames):
-        panel = request.get('probe') == 'panel'
+        panel = request.get('probe') in ('panel', 'panel-app')
         self.period = request.get('period_ticks')
+        dense = request.get('probe') == 'panel-app' and self.period == 0
         self.rotation = request.get('rotation')
         self.swing = request.get('swing')
         if (
             request['case'] != 'ur-psbt'
-            or request.get('fragment') != 30
-            or len(frames) != 24
+            or request.get('fragment') != (120 if dense else 30)
+            or len(frames) != (15 if dense else 24)
             or type(self.rotation) is not int
             or not 0 <= self.rotation < len(frames)
             or type(self.period) is not int

@@ -51,6 +51,8 @@ def prepare(request):
         raise ValueError('Invalid grid separator')
     if request.get('probe') == 'arrival':
         return optical_arrival.prepare(request, frames)
+    if request.get('probe') == 'panel-app':
+        return optical_tracking.panel_application(request, frames)
     if request.get('probe') == 'phase':
         frames = optical_tracking.PhaseFrames(request, frames)
     elif 'probe' in request:
@@ -154,7 +156,7 @@ def main():
     else:
         code, frames = prepare(request)
         fps, delay = request['fps'], request['settle_ms']
-        if request.get('probe') in ('motion', 'phase', *optical_tracking.METER_PROBES):
+        if request.get('probe') in ('motion', 'phase', 'panel-app', *optical_tracking.METER_PROBES):
             fps = request['position_hz']
         budget = request['budget_ms']
         parse = {

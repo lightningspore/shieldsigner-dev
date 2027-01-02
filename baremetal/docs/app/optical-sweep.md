@@ -682,6 +682,57 @@ the interrupted trial and checked every saved row with the corrected
 comparison. Three separate 680-line runs checked the packaged profile
 on the board and are excluded from the table.
 
+### What finished in the application
+
+The [48 ScanView trials](../../evidence/camera-isp-panel-app.csv)
+used the same rotations, launch delays and moving scenes. For a more
+demanding stationary control we showed 120-byte fragments at 7 pixels
+per module, centered at (−128, 0). The 15-symbol deck still updates at
+20 symbols/s. Match the manual exposures to 1,224 lines at Q7 gain
+3,900 for that deck and 3,584 for motion. Each setting occupied each
+position in its group once. The clock includes preview startup,
+the normal application and LCD, and teardown. The 6,500 ms budget
+is checked at frame boundaries.
+
+| Setting | Dense stationary | Median stationary time | 72 ticks | 76 ticks | Moving attempts/s, median |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Automatic | 4/4 | 1,658 ms | 0/4 | 1/4 | 18.91 |
+| 30 ms | 4/4 | 3,703 ms | 0/4 | 3/4 | 21.24 |
+| 16.67 ms | 4/4 | 2,343.5 ms | 1/4 | 4/4 | 23.13 |
+| 10 ms | 4/4 | 3,574.5 ms | 3/4 | 3/4 | 21.29 |
+
+The 10 ms setting finished six of eight moving scans. The 16.67 ms
+setting finished five, all in under 2.8 seconds. With the locked sweep,
+one 16.67 ms trial saw 61 valid symbols but only 11 independent parts.
+Changing the exposure helped the moving target, at the cost of higher
+gain and slower median completion on the dense stationary target.
+The automatic arm also ran the normal sensor timing change. All eight
+moving auto trials ended at 1,224 exposure lines, gain codes 3,539–3,746
+and 1,408 frame lines. Manual exposure held the frame length at 1,360.
+Compare the manual arms directly when judging shutter and gain. The
+auto comparison includes startup, settling and frame timing effects.
+Keep the usual auto exposure for now.
+
+The board and host agreed on all 48 traces and the host checked 7,514
+cyclic starts. The field means changed from 36.9/18.1 to 36.8/18.0
+Y/Cb above black. All 16,722 monitor writes ran on schedule. The
+application preview painted 1,501 frames across 3,757 attempts.
+The `panel-app` profile changes preview startup arguments for one
+trial and restores the original backend even on timeout. It checks
+the final exposure mode and each manual setting. Install the matching
+bench scripts and `micropython/optical_scan_gate.py` together.
+
+Four further scans exercised the packaged runner outside the balanced
+comparison. The dense 10 ms check expired at two of three parts, while
+dense auto completed. The 30 ms locked scan expired at seven of twelve
+parts and the 16.67 ms drifting scan completed. Treat the stationary
+4/4 counts as small samples.
+
+```sh
+mise run baremetal:camera:sweep -- panel-app --repeats 4
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-panel-app.csv --check-orders
+```
+
 ### Separating shutter time and gain
 
 Use the `shutter` profile with the same field map and runner as `motion`.

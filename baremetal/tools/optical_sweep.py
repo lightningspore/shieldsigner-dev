@@ -69,13 +69,16 @@ class TimingScene(Scene):
     timing_enabled: bool = True
 
 
+def panel_periods(index):
+    periods = optical_tracking.PANEL_PERIODS
+    return periods[index:] + periods[:index] if index < 3 else periods[::-1]
+
+
 def panel_scenes(index):
     # Four passes change the starting symbol, period order and shutter order.
-    periods = optical_tracking.PANEL_PERIODS
     pairs = optical_tracking.PANEL_SHUTTERS
-    order = periods[index:] + periods[:index] if index < 3 else periods[::-1]
-    for period in order:
-        shift = (3 * (index // 2) + 2 * periods.index(period)) % len(pairs)
+    for period in panel_periods(index):
+        shift = (3 * (index // 2) + 2 * optical_tracking.PANEL_PERIODS.index(period)) % len(pairs)
         controls = pairs[shift:] + pairs[:shift]
         for lines, gain in controls[::-1] if index % 2 else controls:
             yield PanelScene(
@@ -93,7 +96,31 @@ def panel_scenes(index):
             )
 
 
+def panel_app_scenes(index):
+    # Each arm occupies each position once per scene over four passes.
+    order = ((0, 1, 3, 2), (1, 2, 0, 3), (2, 3, 1, 0), (3, 0, 2, 1))[index]
+    for period in panel_periods(index):
+        shift = optical_tracking.PANEL_PERIODS.index(period)
+        for arm in order[shift:] + order[:shift]:
+            lines = optical_tracking.APP_LINES[arm]
+            yield PanelScene(
+                fragment=30 if period else 120,
+                scale=8 if period else 7,
+                gray=24,
+                fps=20,
+                x=-145 if period else -128,
+                y=10 if period else 0,
+                swing=72 if period else 0,
+                period_ticks=period,
+                request_lines=lines,
+                request_gain=optical_tracking.panel_gain(lines, period),
+                rotation=index * 3,
+            )
+
+
 def scenes(profile, pass_index=0):
+    if profile == 'panel-app':
+        return list(panel_app_scenes(pass_index % 4))
     if profile == 'panel':
         return list(panel_scenes(pass_index % 4))
     if profile == 'phase':
@@ -238,7 +265,7 @@ def deck(case, fragment, *, mixed=False):
 def schedule(profile, repeats):
     for n in range(repeats):
         cells = scenes(profile, n)
-        if profile == 'panel':
+        if profile in ('panel', 'panel-app'):
             for scene in cells:
                 yield n + 1, scene, 200 + 17 * (n % 4)
             continue
@@ -282,6 +309,14 @@ def measure(command, request, expected):
         result = optical_trial.verify(
             reply['result'], request['case'], len(request['grids']), request['budget_ms'], expected
         )
+        if request.get('probe') == 'panel-app':
+            manual = bool(request['request_lines'])
+            if reply['result'].get('manual') is not manual or (
+                manual
+                and (result['exposure_lines'], result['gain_code'], result['frame_lines'])
+                != (request['request_lines'], request['request_gain'], 1360)
+            ):
+                raise ValueError('Bench did not confirm the panel exposure')
         if 'timing_enabled' in request:
             result.update(optical_trial.verify_timing(reply['result'], request['timing_enabled']))
     return dict(source_writes=writes, skipped_slots=skipped, **result)
@@ -289,7 +324,14 @@ def measure(command, request, expected):
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure', *optical_tracking.READER_PROBES, 'phase', 'timing'):
+        if profile in (
+            'arrival',
+            'exposure',
+            *optical_tracking.READER_PROBES,
+            'phase',
+            'timing',
+            'panel-app',
+        ):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -322,7 +364,7 @@ def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
             )
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
-            if profile in ('arrival', *optical_tracking.READER_PROBES, 'phase'):
+            if profile in ('arrival', *optical_tracking.READER_PROBES, 'phase', 'panel-app'):
                 request['probe'] = profile
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
@@ -352,6 +394,7 @@ def main():
             'motion',
             'shutter',
             'panel',
+            'panel-app',
             'phase',
             'timing',
         ),

@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Independent rectangular ramps and saved optical bench traces."""
 
+import csv
+import io
 import math
 import sys
 from pathlib import Path
@@ -8,6 +10,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 import optical_response as response
+import optical_rows
 
 
 def ramps(ticks, row_us):
@@ -27,6 +30,36 @@ def ramps(ticks, row_us):
 
 
 class ResponseTests(unittest.TestCase):
+    def test_paths_predict_different_rates_on_the_same_frame(self):
+        output = io.StringIO()
+        optical_rows.geometry(csv.writer(output), response.EVIDENCE / 'camera-sc3336-paths.csv.gz')
+        output.seek(0)
+        records = list(csv.DictReader(output))
+        self.assertEqual(len(records), 30)
+        self.assertEqual({row['path'] for row in records}, {'0', '1', '2'})
+        for row in records:
+            if row['gray'] == '0' or row['lines'] == '680':
+                self.assertEqual(row['apparent_hz'], '')
+            else:
+                self.assertAlmostEqual(
+                    float(row['expected_hz']), float(row['apparent_hz']), delta=1
+                )
+
+    def test_full_height_bands(self):
+        seen = set()
+        for key, axis, times, readings in optical_rows.series(
+            response.EVIDENCE / 'camera-sc3336-bands.csv.gz'
+        ):
+            self.assertEqual(axis, 0)
+            self.assertEqual(len(readings), len(times))
+            self.assertEqual(len(readings[0]), 81)
+            seen.add(key[:2])
+        self.assertEqual(
+            seen,
+            {(g, l) for g in (24, 48) for l in (51, 204, 340, 408, 612, 680, 816, 1224)}
+            | {(0, 204), (0, 680)},
+        )
+
     def test_row_phase_separates_a_slow_beat_from_its_alias(self):
         times = [34.5098 * i for i in range(256)]
         beat = 60.04 - 2000 / 34.5098

@@ -10,6 +10,8 @@ from pathlib import Path
 from statistics import correlation, fmean, linear_regression
 import sys
 
+import optical_rows
+
 EVIDENCE = Path(__file__).resolve().parents[1] / 'evidence'
 ROWS = (326, 499, 675, 854, 1037)
 VTS = 1408
@@ -160,11 +162,17 @@ def main():
     parser.add_argument('path', nargs='?', type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--fixed', action='store_true', help='Analyze the static display control')
+    mode.add_argument(
+        '--paths', action='store_true', help='Check simultaneous row paths against panel alignment'
+    )
     mode.add_argument('--bin-ms', type=int, choices=range(2, 7), default=3)
     args = parser.parse_args()
     name = 'fixed' if args.fixed else 'edges'
     path = args.path or EVIDENCE / f'camera-sc3336-{name}.csv.gz'
     writer = csv.writer(sys.stdout, lineterminator='\n')
+    if args.paths:
+        optical_rows.geometry(writer, args.path or EVIDENCE / 'camera-sc3336-paths.csv.gz')
+        return
     metrics = (
         'beat_hz signed_row_hz amp_60_04 dark_amp_60_04 temporal_sd'
         if args.fixed

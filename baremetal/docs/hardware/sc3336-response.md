@@ -346,3 +346,65 @@ At 680 lines most of it disappears, while a moving edge still
 blurs and independent noise remains. This makes 680 lines worth
 testing against actual QR reads. A low standard deviation on a
 fixed patch alone cannot select a scanner default.
+
+## Why the same panel can look like 60, 71 or 81 Hz
+
+A rolling sensor sees rows at different times. A panel can also update
+its own rows at different times. With the tilted panel on this stand, a
+straight line down the sensor crosses many panel rows. Measuring flicker
+from that line alone can give the wrong shutter recommendation.
+
+Three paths sampled **the same frames**. The predictions below use
+the independent [panel marker maps](../../evidence/camera-sc3336-paths.json)
+and assume one scan of the 600 panel rows per optical cycle.
+The measured ranges cover the six combinations of gray 24 or 48 and
+204, 340 or 408 shutter lines.
+
+| Sampling path | Panel rows per sensor row | Predicted apparent Hz | Measured apparent Hz |
+| --- | ---: | ---: | ---: |
+| Along a panel row | 0.00068 | 59.99 | 60.0–60.7 |
+| Along a sensor column | −0.15477 | 70.56 | 70.1–70.8 |
+| Opposite tilt | −0.30983 | 81.11 | 80.3–80.8 |
+
+The [ten trials](../../evidence/camera-sc3336-geometry.csv) also
+include black at 204 and 680 lines and both grays at 680 lines.
+The largest coherent amplitude among those controls was 0.351
+RAW counts. The smallest across the other trials was 7.025 counts.
+A blank frequency in the CSV means the amplitude was below two counts.
+The spatial result supports a scanout explanation. It does not
+measure a physical refresh interrupt, blanking interval or crystal.
+
+To repeat, use a solid screen at the listed gray and gain. Use the
+same capture sequence as the fixed experiment, with 64 frames
+and RAM image prefix `2ef2e3cfe546ecdb`. The [region sums](../../evidence/camera-sc3336-paths.csv.gz)
+contain three records per frame. For band centers `y = 8, 24, …, 1288`
+and path index `k = 0, 1, 2`, use the following 16 × 4 rectangle.
+The two unpackers above must agree on all 155,520 sums.
+
+```text
+x = 1035 + trunc((1 - k) × (675 - y) × 0.353)
+left = 16 × floor(x / 16)
+top = y - 2
+```
+
+[The replay](../../tools/optical_rows.py) subtracts each region's
+temporal mean and projects the time series onto 60.04 Hz. It then
+finds the phase slope that gives the largest coherent sum across
+the 81 regions, searching 0–160 Hz and refining to 0.1 Hz. For the
+prediction, convert the RAW centers to the 640 × 480 field geometry,
+invert both endpoint maps and average the two panel-row slopes.
+Subtract this slope times the sensor line rate divided by 600
+from 60.04 Hz.
+
+```sh
+mise run baremetal:camera:response -- --paths > /tmp/sc3336-geometry.csv
+cmp /tmp/sc3336-geometry.csv baremetal/evidence/camera-sc3336-geometry.csv
+```
+
+A separate [18-trial set](../../evidence/camera-sc3336-bands.csv.gz)
+uses a fixed sensor column with larger regions for the vendor
+flicker detector experiment. The RAM download prefix was
+`6edbcc8cd9b5d806`. Take all 16 rows of each band and columns
+1,024–1,039, summing 256 values. Keep the same static screen, timing
+and validity checks. These are scalar band sums, so they cannot
+reproduce texture or variation across a full thumbnail.

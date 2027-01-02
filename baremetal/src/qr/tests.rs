@@ -239,7 +239,7 @@ fn reduced_luma_expands_after_one_miss_before_full_search() {
     for (n, (w, h, first, x, y)) in [
         (320, 240, 0, 80, 55),
         (176, 168, 31, 40, 31),
-        (176, 168, 38, 0, 0),
+        (192, 168, 38, 0, 0),
         (320, 240, 0, 0, 0),
         (320, 240, 0, 80, 55),
     ]
@@ -272,7 +272,63 @@ fn reduced_luma_expands_after_one_miss_before_full_search() {
         assert_eq!(stats.calls, 1);
         assert_eq!(stats.path, REDUCED);
         state.finish(frame, 128, &result);
+        assert_eq!(state.center.is_some(), x != 0);
     }
+}
+
+#[test]
+fn motion_follows_absolute_hits_without_moving_the_trailing_edge() {
+    let mut last = None;
+    let mut area = REDUCED_FRAME;
+    // A 64 px square. The third hit falls outside the ordinary 24 px
+    // margin on both axes. Stop, turn around, then jitter in place.
+    for (x, y, next) in [
+        (64, 112, (40, 88, 112, 112)),
+        (80, 96, (56, 56, 128, 128)),
+        (112, 64, (88, 16, 136, 136)),
+        (112, 64, (88, 40, 112, 112)),
+        (96, 80, (56, 56, 128, 128)),
+        (96, 81, (72, 57, 112, 112)),
+    ] {
+        let (dx, dy) = (x - area.x as i32, y - area.y as i32);
+        assert!(dx >= 0 && dy >= 0);
+        assert!(dx + 64 <= area.width as i32 && dy + 64 <= area.height as i32);
+        let hit = Detection {
+            xy: [dx, dy, dx + 64, dy, dx + 64, dy + 64, dx, dy + 64],
+            ..Detection::default()
+        };
+        area = hit.window(area, true, &mut last);
+        assert_eq!((area.x, area.y, area.width, area.height), next);
+        assert!(area.reduced_len().is_some());
+    }
+}
+
+#[test]
+fn motion_clips_at_the_frame_and_resets_on_reacquisition() {
+    let hit = Detection {
+        xy: [208, 32, 272, 32, 272, 96, 208, 96],
+        ..Detection::default()
+    };
+    let plain = hit.window(REDUCED_FRAME, true, &mut None);
+    let mut state = State {
+        previous: 7,
+        budget: FAST_RETRIES,
+        center: Some((216, 88, true)),
+        ..State::default()
+    };
+    let moving = hit.window(REDUCED_FRAME, true, &mut state.center);
+    assert_eq!(
+        (moving.x, moving.y, moving.width, moving.height),
+        (184, 0, 136, 120)
+    );
+    assert!(moving.reduced_len().is_some());
+    state.finish(8, 128, &Ok(None));
+    assert_eq!(state.center, None);
+    assert_eq!(hit.window(REDUCED_FRAME, true, &mut state.center), plain);
+    state.begin(10, 128);
+    assert_eq!(state.center, None);
+    state.center = Some((216, 88, false));
+    assert_eq!(hit.window(REDUCED_FRAME, true, &mut state.center), plain);
 }
 
 #[test]
@@ -338,7 +394,7 @@ fn last_fast_retry_reanchors_luma_but_keeps_filtered_work_local() {
 fn reduced_edges_are_clipped_and_stale_windows_are_discarded() {
     let mut detection = Detection::default();
     detection.xy = [238, 140, 400, 140, 400, 300, 238, 300];
-    let area = detection.window(REDUCED_FRAME, true);
+    let area = detection.window(REDUCED_FRAME, true, &mut None);
     assert_eq!(
         area,
         Window {

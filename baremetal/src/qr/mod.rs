@@ -77,8 +77,11 @@ struct Detection {
 
 const _: () = assert!(core::mem::size_of::<Detection>() == 40);
 
+// Absolute center in the native or reduced plane, before margin and alignment.
+type Center = (u32, u32, bool);
+
 impl Detection {
-    fn window(self, area: Window, reduced: bool) -> Window {
+    fn window(self, area: Window, reduced: bool, last: &mut Option<Center>) -> Window {
         // ZXing returns corners relative to the supplied crop. Keep all
         // four inside the sensor plane and align the next DMA reads.
         let (mut left, mut top, mut right, mut bottom) = (WIDTH as u32, HEIGHT as u32, 0, 0);
@@ -96,13 +99,29 @@ impl Detection {
         } else {
             (WIDTH as u32, HEIGHT as u32)
         };
-        let x = left.saturating_sub(margin) & !7;
-        let y = top.saturating_sub(margin);
+        // Cover the last position and one more step in the direction of travel.
+        // Ignore small jitter and never add more than one margin per axis.
+        let center = ((left + right) / 2, (top + bottom) / 2, reduced);
+        let (cx, cy, _) = center;
+        let (px, py, _) = last
+            .replace(center)
+            .filter(|&(_, _, was_reduced)| was_reduced == reduced)
+            .unwrap_or(center);
+        let pad = |from: u32, to: u32| {
+            let step = to.saturating_sub(from).min(margin);
+            if step < margin / 2 {
+                margin
+            } else {
+                margin + step
+            }
+        };
+        let x = left.saturating_sub(pad(cx, px)) & !7;
+        let y = top.saturating_sub(pad(cy, py));
         Window {
             x,
             y,
-            width: ((right + margin + 7).min(w) & !7) - x,
-            height: (bottom + margin).min(h) - y,
+            width: ((right + pad(px, cx) + 7).min(w) & !7) - x,
+            height: (bottom + pad(py, cy)).min(h) - y,
             inverted: area.inverted,
         }
     }
@@ -195,6 +214,7 @@ struct State {
     budget: u8,
     searching: Option<Search>,
     local: Option<Pair>,
+    center: Option<Center>,
     window: Window,
     reduced: Window,
 }
@@ -246,6 +266,7 @@ impl State {
             self.searching = None;
             self.edges = 0;
         } else if self.budget > 0 {
+            self.center = None;
             self.budget -= 1;
             if self.budget == 0 {
                 *self = Self::default();
@@ -362,7 +383,7 @@ impl Stats {
             if luma::crop(image, data, window) {
                 let hit = read(TRACKED, data, window.width as usize, Mode::Fast, out)?;
                 if let Some(h) = hit {
-                    state.window = h.detection.window(window, false);
+                    state.window = h.detection.window(window, false, &mut state.center);
                     self.inverted = window.inverted;
                 }
                 return Ok(hit);
@@ -399,7 +420,7 @@ impl Stats {
             let hit = read(REDUCED, &data[..size], w, Mode::Fast, out)?;
             if live {
                 if let Some(h) = hit {
-                    state.reduced = h.detection.window(area, true);
+                    state.reduced = h.detection.window(area, true, &mut state.center);
                     state.local = None;
                 }
             }
@@ -453,7 +474,7 @@ impl Stats {
                 if let Some(b) = read(LOCAL, &binary[..size], w, Mode::Binary, second)? {
                     if a.len == b.len && out[..a.len] == second[..b.len] {
                         state.local = Some(pair);
-                        state.reduced = a.detection.window(area, true);
+                        state.reduced = a.detection.window(area, true, &mut state.center);
                         return Ok(Some(a));
                     }
                 }
@@ -481,6 +502,7 @@ impl Stats {
                         ..all
                     },
                     false,
+                    &mut state.center,
                 );
             }
         }

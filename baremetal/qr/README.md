@@ -45,6 +45,18 @@ The 320×240 fast path uses the even column of each even row. At 16×
 gain, the live path starts averaging each 2×2 cell. After a hit it
 reduces only the region around the four corners, with at least a
 24-pixel margin in the reduced plane unless clipped to an edge.
+
+Two consecutive accepted detections in the same resolution supply a
+direction. Measure the center of each bounding box in absolute image
+coordinates before padding or alignment. On each axis, movement of at
+least half the margin adds one step of space in that direction, capped
+at one margin. For example, a 16-pixel step to the right with a 24-pixel
+margin leaves 24 pixels on the left and 40 on the right before clipping
+and alignment. This also works across changing animated QR payloads.
+A stop returns to the usual crop. A miss clears the saved center, so the
+next hit starts a fresh estimate. No extra reader call or previous image
+is required.
+
 Below 6× gain, after one miss on the ordinary luma crop the second
 fast attempt covers all 320×240 pixels. A hit there establishes fresh absolute
 coordinates. At higher gain and on native and filtered paths, keep the smaller

@@ -911,3 +911,38 @@ With `--check-orders`, the 248 traces produced 33,792 cyclic starts in
 both directions. All agreed with the independent check of first possible
 completion or insufficient input. This replays message assembly. Testing
 the crop itself requires image input.
+
+### End-to-end checks at 84ed439
+
+The [application trials](../../evidence/camera-motion-app.csv) ran the
+regular RAM image with LCD updates and message assembly. All eight smoke
+checks, six mixed scans and 24 density scans passed. The smoke group
+includes a blank screen that must produce zero reads. Across the density
+group the median completion time was 1,159 ms.
+
+For the last 24 trials, a temporary host runner fed the motion profile's
+frames to the ordinary ScanView gate with a 6,500 ms budget. It used the
+stationary, 72-tick and six-step conditions, both symbol rates and both
+light levels. The second pass reversed trial order and delayed launch by
+another 17 ms. Each cell below contains two trials at 10 symbols/s and two
+at 20 symbols/s.
+
+| Position | Bright complete | Gray 24 complete |
+| --- | ---: | ---: |
+| Stationary | 4/4 | 4/4 |
+| Six-step arc | 4/4 | 4/4 |
+| 1.2 s sweep | 4/4 | 1/4 |
+
+The three incomplete sweeps saw 12 or 13 distinct symbols but only
+9, 9 and 11 independent pieces of the required 12. The dim sweep at
+10 symbols/s completed once in 4,446 ms. Both attempts at 20 symbols/s
+timed out. Holding the screen still is the most useful first adjustment.
+
+The Pico replayed all 58 animated application traces. It recovered the
+same 55 complete messages at the same attempt as the live app and left
+the same three incomplete. It also matched the host on all 248 fixed-length
+reader traces above. Two further 900-frame runs at a reported SPI clock
+of 14.23 MHz sustained 29.85 scan attempts/s with 9.98 LCD updates/s
+on bright input at 20 symbols/s and 25.69 attempts/s with 9.45 updates/s
+on gray 24 at 10 symbols/s. Both ended with every DMA submission complete
+and no display error. These results are from one reworked Full Pico.

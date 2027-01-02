@@ -2,8 +2,8 @@
   "date": "2027-01-02",
   "status": "full_size_pico_assembled_development_bringup",
   "objective": "Continue on the ten assembled prototypes. Use public fixtures for full-size Pico smartcard and QR testing. Track physical findings by board in variants/full-size-pico/ERRATA.md.",
-  "checkpointCommit": "0abe7ac40efe94bedb4726b08d9b55385e47c77a",
-  "validatedSourceCommit": "cdca5206a8e5d03443ca5b0e760c75e207cd102c",
+  "checkpointCommit": "e4b10c6c39e18e5b633f9c38ba2ca96828cea1c3",
+  "validatedSourceCommit": "e4b10c6c39e18e5b633f9c38ba2ca96828cea1c3",
   "boardSha256": "cffc937c4ef9a99235d404857bc63240f49aa6c78caabf841b0965e0e3b028ef",
   "currentExcursion": {
     "status": "ten_assembled_prototypes_received",
@@ -92,11 +92,11 @@
     "version": "0.8.8-dev+3e877100",
     "upstreamApplication": "3e87710066b7aa65ef4e46965605ede9e7202c00",
     "upstreamScreens": "33ddc0763c31b5ae0b6380147ba624a7fc0c9273",
-    "ramImageSha256": "0500ce7edeb3eb2acf0733c4641fb04aeb9e900de8ba5f77ffc1e7482ad22435",
-    "rawFirmwareSha256": "7c656ecadcd99bc3d49464c3a5f748a94ec229948be9ec8acaa6cc66635b7cfa",
+    "ramImageSha256": "6508b80c09a3e0c2030a230ef4d3e65dd2121d7754266d144537608dd78eac33",
+    "rawFirmwareSha256": "1e3f6530180aab8f2d5d7dce6246acd3195c26f33606403d8f4abf2248981507",
     "persistentInstall": false,
     "smartCardInterfacesEnabled": true,
-    "smartCardMode": "Read-only SC1 on Full Pico. Manual 3 V checks with the JCOP3 bench profile. No provisioning, PINs, secret access or wallet signing.",
+    "smartCardMode": "Full Pico manual SC1 read-only operation at 3 V with the JCOP3 bench profile. Discover four applets, show wallet status or play verified media. No installer, PINs, secret access or wallet signing in this build.",
     "smartCardGuide": "baremetal/docs/app/smartcard.md",
     "smartCardAutomaticDetection": false,
     "smartCardPhysicalWalletVerified": false,
@@ -112,8 +112,8 @@
     "shadedBench": "baremetal/evidence/camera-optical-shaded.csv",
     "exposureTrials": "baremetal/evidence/camera-optical-exposure.csv",
     "arrivalTrials": "baremetal/evidence/camera-optical-arrival.csv",
-    "loadedSourceCommit": "cdca5206a8e5d03443ca5b0e760c75e207cd102c",
-    "rebuiltRamImageSha256": "f10e35e07d971405942e6c930a25e5322fa55d2909dc9f9ab9bb5a4306731aa3",
+    "loadedSourceCommit": "e4b10c6c39e18e5b633f9c38ba2ca96828cea1c3",
+    "rebuiltRamImageSha256": "7f8b347e518dc212f897dec502915af7fa31149ad36a7c9ad41a0c75d50173cc",
     "temporaryExposureSweep": "baremetal/evidence/camera-optical-target16.csv",
     "closingExposureTrials": "baremetal/evidence/camera-optical-ae-closing.csv",
     "orderedOpticalTrials": "baremetal/evidence/camera-ordered-baseline.csv",
@@ -148,7 +148,22 @@
     "panelShutter": "baremetal/evidence/camera-isp-panel.csv",
     "panelShutterApp": "baremetal/evidence/camera-isp-panel-app.csv",
     "panelDisplacement": "baremetal/evidence/camera-isp-step.csv",
-    "focusAlignment": "baremetal/evidence/camera-isp-focus.csv.gz"
+    "focusAlignment": "baremetal/evidence/camera-isp-focus.csv.gz",
+    "smartCardPhysicalDiscoveryVerified": true,
+    "smartCardInstalledDemoApplets": {
+      "SeedKeeper": {
+        "protocol": "0.2",
+        "applet": "0.1",
+        "setup": false
+      },
+      "Satochip": {
+        "protocol": "0.12",
+        "applet": "0.5",
+        "setup": false
+      },
+      "Cinema": "Ocean",
+      "Gallery": "Moon"
+    }
   },
   "completed": [
     "Received ten full-size carriers with 46 factory placements per board. Retained the ordered fabrication files.",
@@ -193,12 +208,12 @@
     "The 24 paired displacement trials held shutter, gain, deck and write rate fixed. Moving on every refresh produced 2/12 complete traces. Moving between symbols produced 12/12. Reproduce the three profiles with mise run baremetal:camera:sweep -- panel --repeats 4, substituting panel-app or panel-step. See firmware.opticalSweep for physical setup and limits.",
     "On 2,592 archived attempts, all four focus planes separated exact reads from misses best on the same frame. In stationary 20 symbol/s playback, using the previous V1 score to mask the lowest quarter of attempts retrospectively erased 206 reads in 207 masked slots. Eight completions moved later and one failed. The scanner still tries each frame. Recheck with mise run baremetal:camera:focus.",
     "Confirmed the regular 4fec566 payload still rebuilds byte for byte after the diagnostics and bench changes. The download wrapper hash changes on repacking. Before restart the camera was idle, the default AE and 50 Hz flicker settings were restored, and all 3,574 LCD transfers were complete. No reset was recorded. The meter check passed and the Pico app and touch menu were running when the temporary stage was removed. RAM only.",
-    "On the reworked Full Pico with forced presence, the native Smartcard Tools screen read the 24,000-byte Ocean movie and 9,680-byte Moon picture. Both matched the public fixtures. SeedKeeper and Satochip each returned 6A82. The card was left unchanged.",
-    "The cdca520 RAM app played all 144 movie frames and displayed all 120 doubled picture rows, rechecked the card and returned to Home. Both dropped-reply tests on the live Pico confirmed slot shutdown. The card stayed seated. The USB development app was restarted.",
-    "The 256 bare-metal host tests, Rust packet checks, browser and website tests passed. Pinned SeedKeeper and Satochip applets in jCardSim returned applet versions 0.1 and 0.2. A separate rebuild produced identical raw firmware."
+    "Installed the pinned SeedKeeper and Satochip CAPs on the public Ocean/Moon Java Card in a separate bench session. Both reported setup incomplete after power cycling. The original 24,000-byte movie and 9,680-byte picture still matched in full.",
+    "The e4b10c6 RAM app displayed both wallet statuses, played all 144 movie frames, displayed all 120 doubled picture rows, rechecked the card and returned Home. Both dropped-reply tests on the live Pico confirmed slot shutdown. The card stayed seated. The USB development app was restarted.",
+    "The 259 bare-metal host tests, Rust packet checks and desktop/mobile browser simulator passed. jCardSim passed with both single and paired configurations. Simulated source builds and installed CAPs report different Satochip versions. A separate rebuild produced identical raw firmware."
   ],
   "remaining": [
-    "Use a dedicated public test wallet card to check its activation profile and read-only discovery. Neither wallet selected on the Ocean demo card. Do not assume another card has the tested ATR.",
+    "Keep both wallet applets uninitialized on the public Ocean/Moon demo card. Physical wallet operations and retail card compatibility remain unverified. Do not assume a different card matches this ATR or supports the same applets.",
     "PCB-005 remains open for physical removal. Software dropped replies while the card stayed seated. On the bypassed unit, keep the card seated until playback or confirmed shutdown.",
     "Repeat the paired timing sweep on a second monitor and in more lighting. Check decision-time gain, final rank and full application completion. Bright 20 symbols/s and variable-light 10 symbols/s are starting points. A full 24-case pass on one stand does not establish reliability.",
     "Check dim moving codes on a second display and a physically moving phone. Compare normal exposure with a delayed 10 or 16.67 ms limit at matched frame timing. Include dense stationary codes and different light spectra. A monitor redrawing the QR on every refresh can overstate the benefit. Retest off-axis glare, paper and a second camera. The earlier Micro QR misread remains unexplained.",

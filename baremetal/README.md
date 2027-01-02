@@ -47,9 +47,10 @@ The SEC1210 reader can check wallet applet versions and play the public
 demo cards. Keep the card seated until playback starts or shutdown is
 confirmed. See [controls, checks and recovery](docs/app/smartcard.md)
 and the [prototype errata](../variants/full-size-pico/ERRATA.md) for
-the presence bypass and explicit 3 V activation. Wallet discovery has
-been tested with simulated applets. This build does not provision a
-card, access card secrets or sign with it.
+the presence bypass and explicit 3 V activation. One physical Java Card
+reported both SeedKeeper and Satochip alongside Cinema and Gallery.
+Both wallets were left uninitialized. This build does not provision
+a card, access card secrets or sign with it.
 
 - [Pocket Dungeon](micropython/pocket_dungeon.py) runs in RAM. Its [checkpoint applet](pocket-dungeon-card/README.md) was tested separately.
 - [Gallery](image-card/README.md) stores a complete pixel picture on a card.

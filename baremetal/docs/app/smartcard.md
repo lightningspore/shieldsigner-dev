@@ -7,14 +7,17 @@ starts a fresh check at 3 V. **Keep the card seated during a read.**
 
 | Java Card menu | Shutdown warning |
 | --- | --- |
-| ![Play Movie, View Picture, Card Info and Check Again on the native LCD](../images/smartcard-menu.png) | ![Power unknown with Retry Power Off as the only action](../images/smartcard-shutdown.png) |
+| ![Both wallet applets, Play Movie, View Picture and Card Info on the native LCD](../images/smartcard-menu.png) | ![Power unknown with Retry Power Off as the only action](../images/smartcard-shutdown.png) |
 
 These are 320×240 framebuffer captures. The shutdown warning was deliberately
 rendered for inspection.
 
+- **SeedKeeper** and **Satochip** each start a fresh read. The status
+  screen shows the protocol and applet versions and, when reported,
+  whether setup is complete. No PIN is required.
 - **Play Movie** reads the clip once. OK or Left exits. KEY1 pauses and resumes.
 - **View Picture** reads the still. OK or Left exits.
-- **Card Info** reports the transport and the result of the wallet check.
+- **Card Info** reports the transport and how many of the four names replied.
 - **Check Again** probes the current card after a swap. Each playback also
   activates the card again and reselects the requested applet.
 
@@ -33,18 +36,21 @@ JCOP3 answer to reset before setting T=1 parameters and negotiating a
 96-byte receive limit. A different profile stops before any applet command.
 A matching profile or application name does not authenticate a card.
 
-The first two selections use the names from
-[pysatochip](https://github.com/Toporin/pysatochip/blob/0b95382ec388ae3778968681da096997b7055cf3/pysatochip/CardConnector.py#L188-L194).
-The first successful wallet selection leads only to
-[GET STATUS](https://github.com/Toporin/pysatochip/blob/0b95382ec388ae3778968681da096997b7055cf3/pysatochip/CardConnector.py#L520-L538).
-The screen shows the applet version when supplied. There is no PIN entry,
+The check selects SeedKeeper, Satochip, Cinema and Gallery in order
+using alternating T=1 block numbers. It never enumerates unrelated applets.
+See the wallet [application names](https://github.com/Toporin/pysatochip/blob/0b95382ec388ae3778968681da096997b7055cf3/pysatochip/CardConnector.py#L188-L194).
+Choosing a wallet powers up again and selects only the requested name.
+A successful selection permits one [GET STATUS](https://github.com/Toporin/pysatochip/blob/0b95382ec388ae3778968681da096997b7055cf3/pysatochip/CardConnector.py#L520-L558).
+Bytes 0–1 identify the protocol, 2–3 the applet and 10 the setup flag
+when supplied. The app discards the other fields. There is no PIN entry,
 provisioning, secret access or wallet signing path. Browser card actions
 remain separate fixtures. The USB development console is enabled. Keep
 real seeds and funds off this build.
 
-Two `6A82` replies allow the reader to check Card Cinema and Gallery.
-A `6999` from the first SELECT permits trying Satochip, but cannot establish
-that the first applet is missing. See the
+A `6A82` response indicates a missing name. A failed selection (`6999`) or
+unsupported class (`6E00`) can leave detection incomplete. The reader keeps
+confirmed matches, flags a partial scan in Card Info and reports an error if
+no match could be confirmed in an incomplete scan. See the
 [Java Card status definitions](https://docs.oracle.com/en/java/javacard/3.1/jc_api_srvc/api_classic/javacard/framework/ISO7816.html#SW_APPLET_SELECT_FAILED).
 The [viewer](../../app/seedsigner_port/smartcard_view.py) accepts only
 SHA-256 matches for the known [movie](../../movie-card/README.md) and
@@ -54,7 +60,7 @@ file never reaches the display.
 ## Bench record · 2027-01-02
 
 One full-size carrier, board number unrecorded, with forced presence on SC1.
-The public Ocean/Moon card stayed seated. Firmware source `cdca520`, profile
+The public Ocean/Moon card stayed seated. **Before installation**, source `cdca520`, profile
 `full-pico-autostart`, RAM download only.
 
 | Check | Result |
@@ -68,8 +74,43 @@ The public Ocean/Moon card stayed seated. Firmware source `cdca520`, profile
 
 Physical removal during a transfer and automatic detection remain open in
 [PCB-003 and PCB-005](../../../variants/full-size-pico/ERRATA.md).
-The wallet checks below use simulated cards. Neither result qualifies a
-physical SeedKeeper or Satochip card.
+
+### Both wallet applets on the same card
+
+We verified all nine entries in the pinned [CAP checksum list](https://github.com/3rdIteration/seedsigner/blob/3e87710066b7aa65ef4e46965605ede9e7202c00/javacard-cap/javacard-cap.sha256).
+A separate, temporary bench build installed the standard SeedKeeper
+package without NDEF (8 KB storage option), then Satochip. Both installs
+returned `9000`. The applets survived slot power cycles. We left their
+setup incomplete, with no PIN or seed entered. We did not change card
+management keys or remove existing applets. Keep this shared card for
+public demos only.
+
+| Package | LOAD blocks | Wait extensions | Protocol | Applet | Setup |
+| --- | ---: | ---: | --- | --- | --- |
+| `SeedKeeper-0.2-official.cap` | 203 | 17 | 0.2 | 0.1 | Incomplete |
+| `SatoChip-0.12-official.cap` | 186 | 23 | 0.12 | 0.5 | Incomplete |
+
+The first load exposed a wait request. After checking the registry, we
+handled T=1 S(WTX) in the bench transport. Echo the one-byte multiplier
+in the response and CCID bBWI without repeating the APDU or changing
+the I-block sequence. See the [CCID implementation](https://github.com/LudovicRousseau/CCID/blob/master/src/openct/proto-t1.c#L472-L492).
+The normal build accepts multipliers 1–59 and up to eight extensions
+per command. The table counts extensions across each install.
+The memory query still returned 32,767 bytes, its reporting ceiling.
+We did not measure the exact space remaining.
+
+We replaced the temporary build with the read-only `e4b10c6` RAM app.
+The Pico found all four names, read both wallet statuses and verified
+the complete original Ocean and Moon files in 9.217 s and 4.084 s,
+respectively. Scripted keys exercised both status screens, Card Info,
+144 movie frames, 120 doubled picture rows, Check Again and a return
+to Home in 40.592 s. Both dropped-reply checks passed again. SC1 was
+inactive after each session. This tests one DIY card with one reader.
+Retail cards and wallet operations remain untested.
+
+| SeedKeeper | Satochip |
+| --- | --- |
+| ![SeedKeeper protocol 0.2 and applet 0.1, setup incomplete, slot off](../images/smartcard-seedkeeper.png) | ![Satochip protocol 0.12 and applet 0.5, setup incomplete, slot off](../images/smartcard-satochip.png) |
 
 ## Repeat the checks
 
@@ -87,7 +128,8 @@ and checks the jCardSim 3.0.5.11 jar digest on first use. It feeds the Rust
 encoder's SELECT and GET STATUS commands to fresh, in-memory applets. The
 Python reader then sees the replies through a simulated transport with
 non-version fields cleared. Expected applet versions are 0.1 and 0.2,
-respectively.
+respectively. These are source builds independent of the two physical CAP
+versions. Both single-applet cases and the pair run in jCardSim.
 
 For the device checks, load the [Full Pico RAM build](../proxmox-lab.md#full-size-native-application-on-the-stand)
 on the dedicated USB development bench with the public movie and picture

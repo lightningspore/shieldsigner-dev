@@ -50,7 +50,7 @@ host-computed oracles.
 
 | Feature | Reason |
 | --- | --- |
-| Smartcard wallet operations | The Mini has no card support. The Full Pico supports read-only discovery and public demo playback. |
+| Smartcard wallet operations | The Mini has no card support. The Full Pico reads both wallet applets’ versions and setup state on the Ocean/Moon test card. Only the public demos support playback. PINs, secret access and on-card signing remain out of scope. |
 | SLIP39 seed creation | Share generation needs random bytes and there is no RNG driver. Importing SLIP39 shares is unaffected. |
 | "System RNG" password source | Shows the original "System RNG monitor unavailable" warning. |
 | Settings persistence, file-based backups | No filesystem service. Settings are kept in RAM only. |

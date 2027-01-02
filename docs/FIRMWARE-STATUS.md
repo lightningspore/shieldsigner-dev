@@ -45,6 +45,9 @@ Mini bench board. The Mini omits smartcards and anything needing an RNG,
 wall clock or filesystem. The **full-size Pico RAM build** adds
 [read-only Smartcard Tools](../baremetal/docs/app/smartcard.md) for
 applet discovery and playback of the public movie and picture cards.
+We read SeedKeeper and Satochip version and setup fields from the same
+physical Java Card. Both are uninitialized. The Pico app has no installer
+or wallet write or signing commands.
 Physical wallet operations remain unverified.
 Pillow remains for still-image/entropy work and other retained consumers; moving
 screen drawing to LVGL does not remove all Python image dependencies.

@@ -145,6 +145,7 @@ the bypass state and separate empty, seated and removed results.
 | 2026-12-21 | PCB-005 | Unknown | Simulated transfer interruption on Pico | No reactivation until inactive | USB log 20261222T063109.366102Z, recovery passed | Software check passed, physical retest pending |
 | 2027-01-02 | PCB-004 | Unknown | Reworked Pico, 1 kΩ bypass, 3 V, cdca520 | Read both public files and shut down | Ocean 24,000 bytes and Moon 9,680 bytes matched. SC1 inactive after each | Verified on this unit only |
 | 2027-01-02 | PCB-005 | Unknown | Same setup, card seated, software dropped a block reply and up to three pairs of shutdown replies | No new activation while power is unknown | [Smartcard Tools](../../baremetal/docs/app/smartcard.md) offered shutdown only. Retry confirmed SC1 inactive | Recovery passed. A physical pull remains untested |
+| 2027-01-02 | PCB-004 | Unknown | Reworked Pico, same bypass, 3 V, e4b10c6 | Discover four applets after a power cycle | Both wallet apps reported setup incomplete. Cinema and Gallery still matched. [Reader evidence](../../baremetal/docs/app/smartcard.md#both-wallet-applets-on-the-same-card) | Read-only discovery passed on one DIY card. PCB-003 and physical removal still open |
 
 ## Entry template
 

@@ -1835,7 +1835,12 @@ run = [
   "mkdir -p baremetal/build",
   "mise exec rust@1.93.1 -- rustc --edition 2021 --test baremetal/src/sec1210/command.rs -o baremetal/build/smartcard-commands",
   "baremetal/build/smartcard-commands",
+  "uv run --python 3.13 python -m unittest baremetal/tests/test_smartcard.py",
 ]
+
+[tasks."baremetal:smartcard:sim"]
+description = "Exercise Full Pico SELECT and GET STATUS against pinned Java applets in memory"
+run = "mise exec rust@1.93.1 java@zulu-8 -- uv run --python 3.13 python baremetal/tools/smartcard/check.py"
 
 [tasks."hardware:downloads"]
 description = "Pin the matching local PCB review bundle for the website and next hardware release"

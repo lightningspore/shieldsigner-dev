@@ -5,6 +5,7 @@ BOARD_BINDINGS ?= 0
 NATIVE_UI ?= 0
 FULL_PICO_LCD ?= 0
 export BM_NATIVE_UI := $(NATIVE_UI)
+export BM_FULL_PICO_LCD := $(FULL_PICO_LCD)
 ifeq ($(NATIVE_UI)$(FULL_PICO_LCD),11)
 BUILD ?= $(abspath ../build/micropython-full-ui)
 else ifeq ($(NATIVE_UI),1)

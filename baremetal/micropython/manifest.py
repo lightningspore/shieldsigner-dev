@@ -13,6 +13,11 @@ modules = (
 # The schema contains original floating-point constants and belongs to the
 # native app build, which provides double precision and full libm.
 if os.environ.get("BM_NATIVE_UI") == "1":
+    if os.environ.get("BM_FULL_PICO_LCD") == "1":
+        modules += (
+            'seedsigner_port/smartcard.py',
+            'seedsigner_port/smartcard_view.py',
+        )
     modules += (
         'seedsigner_port/view_psbt.py',
         'seedsigner_port/psbt_formatting.py',

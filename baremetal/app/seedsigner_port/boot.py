@@ -16,6 +16,16 @@ def run():
 
     controller = Controller.get_instance()
     renderer = Renderer.get_instance()
+    # The browser supplies its own reader. Only the Full Pico has SC1.
+    if not getattr(controller, 'card_reader', None):
+        try:
+            import machine
+        except ImportError:
+            machine = None
+        if hasattr(machine, 'reader'):
+            from seedsigner_port.smartcard_view import reader
+
+            controller.card_reader = reader
     running = True
     starts += 1
     last_exit = 'running'

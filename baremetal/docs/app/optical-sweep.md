@@ -268,3 +268,26 @@ transactions. Shutter alone cannot explain the difference. Use the
 same public fixture and bracket settings before attributing a change
 to the reader. This small sample is insufficient to select a new
 general-purpose camera default.
+
+### Follow-up at gray 24
+
+[Four more passes](../../evidence/camera-optical-ae-repeat.csv) compared
+the calibrated curve with target 16. The 30-byte UR deck, scale 11,
+offset (−128, 0) and budget stayed fixed. Use `ExposureScene` and
+`measure` from [the sweep tool](../../tools/optical_sweep.py). Start
+at 20 symbols/s with calibration, then 16, and repeat at 15 symbols/s.
+Reverse those four trials on even passes. Pre-scan delays were 234,
+251, 268 and 285 ms. No playback slots were skipped.
+
+| Symbols/s | AE setting | Verified | Median attempts/s | Verified app times in ms |
+| ---: | --- | ---: | ---: | --- |
+| 20 | Calibration | 0/4 | 16.31 | All partial |
+| 20 | 16 | 4/4 | 19.49 | 5987, 4362, 2128, 1912 |
+| 15 | Calibration | 4/4 | 17.68 | 1741, 1652, 3463, 5750 |
+| 15 | 16 | 4/4 | 19.56 | 4211, 1613, 1655, 3190 |
+
+Including the first two passes, the 20-symbol/s case at gray 24 went
+from 0/6 to 6/6. The fastest result with the lower target was more than
+three times as fast as its slowest. At 15 symbols/s both settings worked.
+These tests used the same panel in one lighting condition. A different
+spectrum, camera angle or printed QR still needs separate testing.

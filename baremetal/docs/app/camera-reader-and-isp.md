@@ -761,3 +761,39 @@ verified at both levels. There were no skipped source slots. Use
 10 symbols/s for this shaded bench when illumination is uncertain.
 See the [reader-only and application timing definitions](optical-sweep.md#interpret-the-csv)
 before comparing attempt rates with panel updates or verified payloads.
+
+### Sustained preview and reproducibility
+
+The [DMA stress gate](../../micropython/scan_dma_soak.py) ran twice with
+900 frames, a requested SPI limit of 15 MHz and a measured configuration
+of 14,228,571 Hz. It counts nonempty QR results including repeats. It
+does not reconstruct the transaction or verify its digest. The optical
+application tests above perform those checks. The camera used the
+calibrated exposure curve for both runs.
+
+| Panel gray | Symbols/s | Elapsed ms | Nonempty reads | Attempts/s | LCD transfers | LCD updates/s |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 255 | 20 | 30036 | 596 | 29.96 | 300 | 9.99 |
+| 24 | 10 | 33857 | 609 | 26.58 | 323 | 9.54 |
+
+Both runs drained all submitted transfers with no DMA errors or pending
+restore. On 20 preview openings the median first ISP output was 162952 µs,
+ready time 167815.5 µs and first verified address 179 ms. The second
+frame was available at 263 ms. Both interleaved stills passed and native
+heap use returned to the warmed baseline after each check.
+
+Firmware inputs from `72e3d6f` produced the tested RAM download
+`912f398b01666ae0964883c80e131690d01599d13fec518326912783cfc8ce56`.
+A new build at `361ed98` after the bench changes had the same raw
+firmware SHA-256,
+`6af0b05b1e038dae7d3ec34d35a278ac4abc50d332f1469f0a9283977d8efe7e`.
+Only the packaging timestamp and final four bytes differed in the RAM
+download. Compare raw firmware for reproducibility. The temporary
+diagnostic entry point was absent. See the [AE trial results](optical-sweep.md#follow-up-at-gray-24)
+for the fast, dim use case.
+
+The real-board gates for native ZXing fixtures, persistent preview,
+metering, manual exposure, 50/60 Hz timing, Bayer noise reduction and
+color controls also passed. Rechecking the session after the paired
+trials found the normal AE setting, no active preview, no retained
+reader statistics and no reset record.

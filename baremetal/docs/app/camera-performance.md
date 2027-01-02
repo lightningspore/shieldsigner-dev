@@ -17,7 +17,10 @@ current behavior.
 
 | Question | Where to look |
 | --- | --- |
-| What is running on the bench? | [Current firmware and tests](camera-reader-and-isp.md#shared-isp-copies-and-feedback) |
+| What is running on the bench? | [Current firmware and tests](camera-reader-and-isp.md#faster-search-while-aiming) |
+| How do I reproduce the scan tests? | [Bench profiles and verified outputs](optical-sweep.md) |
+| Does room lighting matter? | [Measuring glare](camera-glare.md) and [checking AE targets](optical-sweep.md#choosing-a-scan-exposure-for-the-bench) |
+| What happens when a small code enters view? | [First read after a blank panel](optical-sweep.md#first-read-after-a-blank-panel) |
 | How quickly can the camera start? | [Sensor wakeup](camera-reader-and-isp.md#overlapping-white-balance-setup) and [repeated openings](camera-reader-and-isp.md#shared-isp-copies-and-feedback) |
 | What does the actual app achieve? | [Animated QR density and speed](camera-reader-and-isp.md#animated-qr-density-and-speed) and [earlier results](#animated-source-rate) |
 | Is the sensor, ISP or decoder taking the time? | [Meter fields](#live-metering), [reader timing](camera-reader-and-isp.md#moving-the-reader-into-rust) and [display timing](camera-reader-and-isp.md#faster-conversion-of-the-live-isp-output) |

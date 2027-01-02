@@ -14,6 +14,56 @@ import optical_sweep as sweep
 
 
 class PublicReplayTests(unittest.TestCase):
+    def test_reader_only_motion_replays_without_claiming_live_completion(self):
+        row = {
+            'position_hz': 60,
+            'skipped_slots': 0,
+            'attempts': 4,
+            'hits': 3,
+            'distinct': 2,
+            'symbol_trace': 'A.AB',
+        }
+        with patch.object(replay, 'deck', return_value=(['A', 'B'], b'', [{0}, {1}], 2)):
+            self.assertEqual(list(replay.cases([row])), [(1, (30, False), 'A.AB', None)])
+            for change in (
+                {'replay_done': 3},
+                {'distinct': 3},
+                {'skipped_slots': 1},
+                {'fragment': 80},
+            ):
+                with self.assertRaises(ValueError):
+                    list(replay.cases([dict(row, **change)]))
+
+    def test_motion_pair_requires_matching_symbols_and_verified_counts(self):
+        pair = {
+            'skipped_slots': 0,
+            'attempts': 3,
+            'both': 1,
+            'base_only': 0,
+            'lead_only': 1,
+            'base_hits': 1,
+            'base_distinct': 1,
+            'base_trace': 'A..',
+            'base_replay_done': 0,
+            'lead_hits': 2,
+            'lead_distinct': 2,
+            'lead_trace': 'A.B',
+            'lead_replay_done': 3,
+        }
+        with patch.object(replay, 'deck', return_value=(['A', 'B'], b'', [{0}, {1}], 2)):
+            results = list(replay.cases([pair, pair]))
+            self.assertEqual([r[0] for r in results], [1, 2, 3, 4])
+            self.assertEqual([r[2] for r in results], ['A..', 'A.B'] * 2)
+            self.assertTrue(all(r[3] is None for r in results))
+            for change in (
+                {'lead_trace': 'B.A'},
+                {'base_only': 1},
+                {'both': 2},
+                {'lead_replay_done': 2},
+            ):
+                with self.assertRaises(ValueError):
+                    list(replay.cases([dict(pair, **change)]))
+
     def test_frame_rotations_keep_misses_and_check_every_completion(self):
         equations = [{0}, {1}]
         args = (['A', 'B'], b'public', equations, 2)

@@ -74,8 +74,46 @@ def replay(receiver, texts, sequence, expected):
     return 0
 
 
+def motion_cases(index, row):
+    """Reader-only runs continue after a complete message. They have no live_done."""
+    key = (30, False)
+    texts, _, equations, count = deck(*key)
+    paired = 'base_trace' in row
+    if (
+        row.get('case', 'ur-psbt') != 'ur-psbt'
+        or int(row.get('fragment', 30)) != 30
+        or int(row.get('symbols', len(texts))) != len(texts)
+        or int(row['skipped_slots'])
+    ):
+        raise ValueError(f'Invalid motion deck or skipped slots on row {index}')
+    if paired:
+        a, b = row['base_trace'], row['lead_trace']
+        both = sum(x != '.' and y != '.' for x, y in zip(a, b))
+        if (
+            any(x != y and '.' not in (x, y) for x, y in zip(a, b))
+            or both != int(row['both'])
+            or any(int(row[p + 'hits']) != both + int(row[p + 'only']) for p in ('base_', 'lead_'))
+        ):
+            raise ValueError(f'Inconsistent paired reads on row {index}')
+    for offset, prefix in enumerate(('base_', 'lead_') if paired else ('',)):
+        trace = row[prefix + 'trace' if paired else 'symbol_trace']
+        seq = optical_trial.trace_indexes(trace, len(texts))
+        done = row.get(prefix + 'replay_done')
+        if (
+            len(seq) != int(row['attempts'])
+            or len(seq) - seq.count(0) != int(row[prefix + 'hits'])
+            or len(set(seq) - {0}) != int(row[prefix + 'distinct'])
+            or (done is not None and int(done) != rank(equations, seq, count)[0])
+        ):
+            raise ValueError(f'Inconsistent motion trace on row {index}')
+        yield (2 * index - 1 + offset if paired else index), key, trace, None
+
+
 def cases(rows):
     for index, row in enumerate(rows, 1):
+        if 'base_trace' in row or ('position_hz' in row and 'outcome' not in row):
+            yield from motion_cases(index, row)
+            continue
         if row['case'] != 'ur-psbt':
             continue
         key = int(row['fragment']), row.get('profile') == 'mixed'

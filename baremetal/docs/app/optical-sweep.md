@@ -803,3 +803,111 @@ same traces. Neither completed the seven insufficient traces. Every
 completed message matched the expected public CBOR digest. Successful
 live traces stop when the app succeeds, so the original receiver might
 have finished given additional frames.
+
+## Predicting one step of QR motion
+
+The [reader](../../qr/README.md#reader-boundaries) at `84ed439` expands
+the leading edge of the next crop after two consecutive detections.
+It keeps the previous margin on the other side. Only the last absolute
+center and its resolution survive for prediction. The decoder, exposure
+settings, retry counts and application are unchanged. The raw Full Pico
+image grew by 456 bytes against `888116b`.
+
+The practical gain on this stand was small. On identical camera inputs
+the new crop recovered seven reads in 3,264 frames. Both policies completed
+the same 21 of 34 public messages in replay on exactly the same attempts.
+Keep the screen steady when possible. A tracker needs two initial reads,
+and extra room cannot fix a blurred or split symbol.
+
+### Comparing the same camera frames
+
+The [paired panel trials](../../evidence/camera-motion-paired.csv) used a
+temporary RAM build. Two independent reader states consumed each completed
+NV12 frame before the next capture. Clearing the saved center before each
+baseline read reproduces the old margins. The first reader alternated
+on successive frames. Each payload had to match one of 24 public digests,
+and simultaneous matches had to agree on the symbol. Counting both reads
+slows capture. Use these trials to compare decisions on identical input.
+
+| Panel motion | Frames | Previous hits | Predicted hits |
+| --- | ---: | ---: | ---: |
+| Stationary | 384 | 225 | 225 |
+| 1.2 s sweep | 384 | 129 | 129 |
+| 0.4 s sweep | 384 | 20 | 20 |
+| 0.2 s sweep | 384 | 0 | 0 |
+| Jump between endpoints | 384 | 193 | 193 |
+| Six-step arcs | 1,344 | 613 | 620 |
+
+The first 24 trials used eight panel pixels per module and 20 symbols/s.
+The next ten used seven pixels per module and a wider arc of ±96 pixels
+at 10, 12, 15, 18 or 20 symbols/s. All seven additional reads came from
+two wider arcs. The [field map](../../evidence/camera-motion-map.json)
+estimated at least 9.19 camera pixels of border clearance on the original
+paths and 12.31 on the wider arcs. No source slot was skipped. Each
+policy made 3,830 ZXing calls. The median of four stationary trial medians
+was 8.57 ms per attempt for each policy.
+
+### Isolating the crop boundary
+
+A second [paired experiment](../../evidence/camera-motion-translated.csv)
+kept the panel position fixed. A temporary build translated a private copy
+of each live image before either reader ran. The camera continued capturing
+the actual changing display, including exposure, noise and partial updates.
+Translation added no blur. Both planes moved together by even pixel counts.
+The exposed border used luma 232 and neutral chroma. Both states restarted
+at each 24-frame boundary.
+
+The four blocks held still, moved vertically, moved horizontally, then
+jumped vertically between ±64 native pixels every two frames. The two
+moving blocks followed +64, +32, −32, −64, −32, +32. In the reduced
+plane that gives a 16-pixel step followed by a 32-pixel step. The latter
+crosses the usual 24-pixel margin.
+
+| Symbol rate | Horizontal and vertical frames | Previous hits | Predicted hits |
+| --- | ---: | ---: | ---: |
+| 1/s | 192 | 98 | 187 |
+| 10/s | 192 | 90 | 106 |
+| 20/s | 192 | 80 | 82 |
+
+The moving blocks gained 109 individual hits and lost two for a net
+gain of 107. Stationary and jumping controls matched exactly at 212/288
+and 134/288 respectively. The main benefit appears when a sharp symbol
+accelerates across the edge of the crop. These controlled translations
+cannot establish a handheld success rate.
+
+### Regular build and replay
+
+The [separate real-time runs](../../evidence/camera-motion-sweep.csv)
+used the regular builds, first `888116b` and then `84ed439`. Each had two
+passes of the stationary and sine conditions at both symbol rates and
+five passes of the six-step arc at 20 symbols/s. Every trial had 96
+attempts. The median stationary tail rate was 29.99 attempts/s before
+and 29.92 after. In the six-step runs, total hits rose from 359 to 402
+but the sum of distinct positions per run fell from 176 to 169. Both
+replayed eight of ten complete messages. Different starts see different
+panel phases, so the same-frame comparison above is more informative.
+
+In these CSVs `base` denotes the old crop and `lead` the prediction.
+Each trace uses A through X for the public symbol index and a dot for a
+miss. The `replay_done` fields give the first attempt at which the scanner
+reconstructed the exact public message, or zero if the trace was
+insufficient. The paired timing columns report median microseconds per
+reader attempt. The translated CSV repeats the source write counts for
+the four blocks of each trial. No camera pixels or payload bytes are
+stored in the evidence.
+
+Replay the measurements with the public deck on a workstation. The
+paired files produce two replay rows per input row, baseline first.
+The live completion field stays empty because the reader ran for a
+fixed number of frames. The same command accepts new motion sweep CSVs.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-motion-sweep.csv
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-motion-paired.csv
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-motion-translated.csv
+```
+
+With `--check-orders`, the 248 traces produced 33,792 cyclic starts in
+both directions. All agreed with the independent check of first possible
+completion or insufficient input. This replays message assembly. Testing
+the crop itself requires image input.

@@ -153,7 +153,7 @@ def main():
         code, frames = prepare(request)
         fps, delay = request['fps'], request['settle_ms']
         if request.get('probe') == 'motion':
-            fps = optical_tracking.MOTION_HZ
+            fps = request['position_hz']
         budget = request['budget_ms']
         parse = {
             'arrival': optical_arrival.read_result,

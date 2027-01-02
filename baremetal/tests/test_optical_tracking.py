@@ -51,7 +51,7 @@ class TrackingTests(unittest.TestCase):
 
     def test_motion_keeps_symbol_rate_and_turns_inside_mapped_bounds(self):
         scenes = sweep.scenes('motion')
-        self.assertEqual(len(scenes), 16)
+        self.assertEqual(len(scenes), 20)
         self.assertEqual(
             {(s.gray, s.fps) for s in scenes}, {(g, f) for g in (24, 255) for f in (10, 20)}
         )
@@ -62,22 +62,26 @@ class TrackingTests(unittest.TestCase):
             ):
                 code, frames = session.prepare(request)
             self.assertIn('COUNT=96\n', code)
-            ticks = tracking.MOTION_HZ // scene.fps
+            ticks = scene.position_hz // scene.fps
             self.assertEqual(
                 [g for g, _ in frames], [g for g in request['grids'] for _ in range(ticks)]
             )
             xs = [x - scene.x for _, x in frames]
             self.assertEqual((min(xs), max(xs)), (-scene.swing, scene.swing))
             period = scene.period_ticks
-            if period:
+            if scene.position_hz == 20:
+                self.assertEqual(xs, [72, 36, -36, -72, -36, 36] * (len(xs) // 6))
+            elif period:
                 self.assertEqual(len(xs) % period, 0)
                 self.assertEqual(xs, xs[:period] * (len(xs) // period))
                 self.assertEqual(xs[: period : period // 4], [0, 72, 0, -72])
                 self.assertTrue(all(abs(a - b) <= 36 for a, b in zip(xs, xs[1:] + xs[:1])))
 
     def test_motion_refuses_mistimed_or_unmapped_paths(self):
-        request = dict(self.request, probe='motion', period_ticks=24)
+        request = dict(self.request, probe='motion', period_ticks=24, position_hz=60)
         for change in (
+            {'position_hz': 20},
+            {'position_hz': 60.0},
             {'period_ticks': 0},
             {'period_ticks': True},
             {'period_ticks': 17},

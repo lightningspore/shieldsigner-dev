@@ -37,7 +37,7 @@ is unused and fps is 1.
 | exposure | 16 | Four AE settings for bright and dim 30-byte transactions at 10 or 20 symbols/s |
 | mixed | 6 | Independent three-way UR mixtures through the app |
 | tracking | 24 | Stationary, 48 px jumps and 144 px jumps at two sizes, two light levels and two rates |
-| motion | 16 | Stationary and three speeds of back-and-forth movement at two light levels and two symbol rates |
+| motion | 20 | Stationary, three smooth sweeps and one six-step arc at two light levels and two symbol rates |
 | timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
@@ -547,12 +547,15 @@ panel pixels from the usual −128 horizontal offset. A swing of 72 alternates
 between −200 and −56. This is a repeatable step in position. It does not
 simulate the continuous movement or motion blur of a handheld display.
 
-The motion profile moves the same deck along a sine wave. It requests
+The motion profile moves the same deck back and forth. The sine sweeps request
 60 framebuffer writes per second, holding each symbol for six ticks at
 10 symbols/s or three ticks at 20 symbols/s. The center is (−145, 10)
 with eight panel pixels per module. A period of 72, 24 or 12 ticks moves
 72 pixels each side of center in a complete cycle of 1.2, 0.4 or 0.2 s.
 The zero-period control holds position with the same write schedule.
+The six-step arc requests 20 writes/s, cycling through horizontal
+offsets +72, +36, −36, −72, −36 and +36 relative to center. A short
+step sets the direction before the longest step tests the crop.
 Each loop contains an integer number of cycles. Repeated passes alternate
 order and vary the starting delay. Use the same field map for both ends
 of the sweep. A skipped write invalidates a trial. Readback verifies

@@ -10,25 +10,28 @@ import camera_light
 import optical_trial
 
 COUNT = 96
-MOTION_HZ = 60
-PERIODS = (0, 72, 24, 12)
+# Position updates/s, ticks per cycle. Each cycle divides a whole deck loop.
+CYCLES = ((60, 0), (60, 72), (60, 24), (60, 12), (20, 6))
 
 
 def positions(request):
     """Yield (symbol, panel x) pairs for one seamless deck loop."""
     grids, x, swing = request['grids'], request['x'], request['swing']
     if request['probe'] == 'motion':
-        period, fps = request.get('period_ticks'), request['fps']
+        hz, period, fps = request.get('position_hz'), request.get('period_ticks'), request['fps']
         if (
-            type(period) is not int
-            or period not in PERIODS
+            type(hz) is not int
+            or type(period) is not int
+            or (hz, period) not in CYCLES
             or swing != (72 if period else 0)
             or fps not in (10, 20)
         ):
             raise ValueError('Invalid motion period, swing or symbol rate')
-        ticks = MOTION_HZ // fps
+        ticks = hz // fps
+        # Start the six-step arc at its peak to reach both endpoints.
+        wave = math.cos if period == 6 else math.sin
         for i in range(len(grids) * ticks):
-            dx = round(swing * math.sin(math.tau * i / period)) if period else 0
+            dx = round(swing * wave(math.tau * i / period)) if period else 0
             yield grids[i // ticks], x + dx
     else:
         # Two source slots at each position. The deck wraps after 12 such intervals.

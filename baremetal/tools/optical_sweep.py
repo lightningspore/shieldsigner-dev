@@ -42,6 +42,7 @@ class TrackingScene(Scene):
 
 @dataclass(frozen=True)
 class MotionScene(TrackingScene):
+    position_hz: int = 60
     period_ticks: int = 0
 
 
@@ -74,6 +75,7 @@ def scenes(profile):
         return [
             MotionScene(
                 swing=72 if period else 0,
+                position_hz=hz,
                 period_ticks=period,
                 gray=g,
                 fps=f,
@@ -84,7 +86,7 @@ def scenes(profile):
             )
             for g in (255, 24)
             for f in (10, 20)
-            for period in optical_tracking.PERIODS
+            for hz, period in optical_tracking.CYCLES
         ]
     if profile == 'tracking':
         return [

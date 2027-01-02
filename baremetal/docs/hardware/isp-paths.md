@@ -191,3 +191,44 @@ and exposure pair. A dot is a miss. A through X index the public deck.
 The captures are deliberately spaced apart by the comparison work.
 The median reader times describe isolated attempts without tracker
 history. Use live application trials for throughput and message recovery.
+
+## Do the extra reads finish more scans?
+
+The [18 moving ScanView trials](../../evidence/camera-isp-moving.csv)
+used the same color diagnostic, this time with live exposure, white
+balance, LCD updates and the regular reader history. Each setting took
+effect from preview open. All three settings used the normal
+[delayed interval change](../app/camera-performance.md#delayed-scan-timing).
+
+| Setting from open | Hits / attempts | Independent pieces at stop, in run order | Verified | Completion (ms) |
+| --- | ---: | --- | ---: | --- |
+| Normal | 138 / 700 | 8, 7, 7, 11, 8, 10 | 0/6 | |
+| CCM off | 127 / 588 | 6, 10, 9, 9, 12, 12 | 2/6 | 3152, 3944 |
+| Blue mix | 149 / 635 | 11, 11, 10, 12, 7, 8 | 1/6 | 1646 |
+
+The deck needs 12 independent pieces. The blue mix produced the most
+matches and the fastest single completion. Turning off CCM finished
+twice despite fewer total hits. Successful scans end early, so hit
+totals alone make a poor comparison. This small sample gives little
+reason to change every preview.
+
+Each of six runs tried the three settings in a different order,
+covering all six permutations. Use the gray-24, 20 symbols/s,
+eight-pixel deck at (−145, 10), with a ±72 pixel sine updated at
+60 Hz. Its 72 ticks span one entire deck loop. This puts each symbol
+back in the same part of the motion every time. Rotate the deck by
+0, 2, 4, 6, 8 or 10 positions and delay launch by 200, 217, 234, 251,
+268 or 285 ms respectively. The nominal budget is 6,500 ms. A pending
+attempt can run past the deadline.
+
+The pre/post field maps gave mean differences between gray 24 and
+black of 39.1/38.8 in Y and 13.0/13.0 in Cb. Both maps had a maximum
+black level of 61. The scanner requested the longer interval 17 times.
+The 1,646 ms completion finished before the request. Register checks
+confirmed the final matrix and interval. No source slot was skipped.
+The host and Pico agreed on all 18 results. Host replay also checked
+3,846 cyclic starts across both directions.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-moving.csv --check-orders
+```

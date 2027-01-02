@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Independent rectangular ramps and saved optical bench traces."""
 
+import math
 import sys
 from pathlib import Path
 import unittest
@@ -26,6 +27,30 @@ def ramps(ticks, row_us):
 
 
 class ResponseTests(unittest.TestCase):
+    def test_row_phase_separates_a_slow_beat_from_its_alias(self):
+        times = [34.5098 * i for i in range(256)]
+        beat = 60.04 - 2000 / 34.5098
+        for freq in (60.04, beat):
+            bands = [
+                [
+                    100 + 12 * math.cos(math.tau * freq * (t + r * 34.5098 / 1408) / 1000)
+                    for t in times
+                ]
+                for r in (*response.ROWS, 792, 735, 557)
+            ]
+            found, row_hz, amplitude, _, _ = response.flicker(times, bands)
+            self.assertAlmostEqual(found, beat, delta=0.003)
+            self.assertAlmostEqual(row_hz, freq, delta=0.25)
+            self.assertAlmostEqual(amplitude, 12, delta=0.2)
+
+    def test_static_matrix(self):
+        lines = (51, 102, 204, 340, 408, 544, 612, 646, 680, 714, 748, 816, 1020, 1224)
+        expected = {(0, g, l) for g in (24, 48) for l in lines}
+        expected.update((0, 0, l) for l in (51, 204, 340, 680, 1224))
+        for meta, _, _ in response.trials(response.EVIDENCE / 'camera-sc3336-fixed.csv.gz'):
+            expected.remove(meta[:3])
+        self.assertFalse(expected)
+
     def test_different_ramp_durations_and_row_skew(self):
         for ticks in (13, 17):
             t, bands = ramps(ticks, 24.51)

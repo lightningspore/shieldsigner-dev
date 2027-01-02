@@ -121,24 +121,66 @@ def edges(times, bands, ticks, bin_ms=3):
     return row_us, rise[2] - rise[0], fall[2] - fall[0]
 
 
+def projections(times, bands, hz):
+    # Complex amplitude of the fundamental. Remove the per-region DC first.
+    angle = -math.tau * hz / 1000
+    basis = [complex(math.cos(t * angle), math.sin(t * angle)) for t in times]
+    return [sum(level * z for level, z in zip(band, basis)) * (2 / len(times)) for band in bands]
+
+
+def flicker(times, bands, reference=60.04):
+    """Measure the sampled beat and check the phase shift across sensor rows."""
+    centered = []
+    for band in bands:
+        mean = fmean(band)
+        centered.append([x - mean for x in band])
+    step_ms = (times[-1] - times[0]) / (len(times) - 1)
+    bin_hz = 1000 / (step_ms * len(times))
+
+    def power(freq):
+        return sum(abs(a) ** 2 for a in projections(times, centered[:5], freq))
+
+    # Search the sampled spectrum without picking an alias first. Refine within
+    # one bin, avoiding DC and Nyquist.
+    peak = max(range(1, len(times) // 2), key=lambda k: power(k * bin_hz))
+    beat = max(((peak + k / 50) * bin_hz for k in range(-49, 50)), key=power)
+    waves = projections(times, centered, beat)
+    phases = [0.0]
+    for a, b in zip(waves[:4], waves[1:5]):
+        z = b * a.conjugate()
+        phases.append(phases[-1] + math.atan2(z.imag, z.real))
+    signed_hz = linear_regression(ROWS, phases).slope * 1000 * VTS / (math.tau * step_ms)
+    amps = [abs(z) for z in projections(times, centered, reference)]
+    noise = fmean(math.sqrt(fmean(x * x for x in col)) for col in centered[:5])
+    return beat, signed_hz, fmean(amps[:5]), amps[6], noise
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        'path', nargs='?', type=Path, default=EVIDENCE / 'camera-sc3336-edges.csv.gz'
-    )
-    parser.add_argument('--bin-ms', type=int, choices=range(2, 7), default=3)
+    parser.add_argument('path', nargs='?', type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--fixed', action='store_true', help='Analyze the static display control')
+    mode.add_argument('--bin-ms', type=int, choices=range(2, 7), default=3)
     args = parser.parse_args()
+    name = 'fixed' if args.fixed else 'edges'
+    path = args.path or EVIDENCE / f'camera-sc3336-{name}.csv.gz'
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(
-        'ticks gray lines gain_q7 frame_ms shutter_ms row_us rise_ms fall_ms opposite_r'.split()
+    metrics = (
+        'beat_hz signed_row_hz amp_60_04 dark_amp_60_04 temporal_sd'
+        if args.fixed
+        else 'row_us rise_ms fall_ms opposite_r'
     )
-    for meta, times, bands in trials(args.path):
+    writer.writerow(('ticks gray lines gain_q7 frame_ms shutter_ms ' + metrics).split())
+    for meta, times, bands in trials(path):
         ticks, gray, lines, gain = meta[:4]
-        if not ticks:
-            raise ValueError('Expected moving display data')
+        if bool(ticks) == args.fixed:
+            raise ValueError('Data and selected display mode disagree')
         period = times[-1] / (len(times) - 1)
-        stats = edges(times, bands, ticks, args.bin_ms)
-        values = (period, lines * period / VTS, *stats, correlation(bands[2], bands[-1]))
+        if args.fixed:
+            stats = flicker(times, bands)
+        else:
+            stats = (*edges(times, bands, ticks, args.bin_ms), correlation(bands[2], bands[-1]))
+        values = (period, lines * period / VTS, *stats)
         writer.writerow([ticks, gray, lines, gain, *[f'{v:.3f}' for v in values]])
 
 

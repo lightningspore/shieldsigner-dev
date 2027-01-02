@@ -274,3 +274,75 @@ crossings. Each reported width combines the panel, host timing,
 optics and sensor integration. The RAW tap excludes downstream
 ISP filters and QR decoding. These widths do not predict latency
 on a different display or with a printed code.
+
+## A fixed panel still modulates exposure
+
+One stationary patch in a 29 fps camera stream showed a slow
+brightness pulse. Across the five regions the phase advanced by
+almost a full cycle in about 17 ms of rolling readout. Together
+these observations are consistent with optical modulation near
+**60.04 Hz**. An apparent 2.09 Hz pulse alone cannot identify the
+source. It is also unsafe to infer the mains frequency from this
+measurement.
+
+The fixed test used the same corrected RAW probe and positions.
+Display all three bars simultaneously, write once, verify the
+framebuffer, wait 300 ms and collect 256 consecutive frames. Repeat at
+gray 24 and 48 for 14 shutter settings. Round the requested Q7 gain
+to the nearest integer for the same target products as before.
+Use black at the gray-24 gain as a control at five settings.
+
+[Region sums](../../evidence/camera-sc3336-fixed.csv.gz) and
+[per-trial analysis](../../evidence/camera-sc3336-flicker.csv)
+are available for all 33 runs.
+
+```sh
+mise run baremetal:camera:response -- --fixed > /tmp/sc3336-flicker.csv
+cmp /tmp/sc3336-flicker.csv baremetal/evidence/camera-sc3336-flicker.csv
+```
+
+For each of the five illuminated regions, remove its mean.
+Find the frequency that maximizes their summed spectral power
+below half the frame rate. Refine to 1/50 of a Fourier bin.
+Unwrap the phase between adjacent regions at that frequency.
+Regress phase on row and divide the slope by 2π times the line
+duration to obtain `signed_row_hz`. Treat that estimate as unreliable
+with little signal, or if adjacent phases differ by more than π.
+The last three columns give the mean amplitude at 60.04 Hz, the
+same measure on the black gap and the mean temporal standard
+deviation of the five regions, all in RAW10 counts.
+
+| Shutter | Lines | Wave at 24 | Wave at 48 | Temporal SD at 24 | Temporal SD at 48 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.25 ms | 51 | 18.06 | 16.27 | 14.86 | 12.71 |
+| 5 ms | 204 | 15.38 | 14.06 | 11.40 | 10.28 |
+| 8.33 ms | 340 | 11.37 | 10.29 | 8.30 | 7.39 |
+| 10 ms | 408 | 8.93 | 8.13 | 6.63 | 5.90 |
+| 15 ms | 612 | 1.76 | 1.60 | 1.96 | 1.53 |
+| 15.83 ms | 646 | 0.72 | 0.70 | 1.53 | 1.09 |
+| 16.67 ms | 680 | 0.18 | 0.16 | 1.43 | 0.95 |
+| 17.5 ms | 714 | 1.11 | 0.91 | 1.59 | 1.13 |
+| 20 ms | 816 | 3.02 | 2.68 | 2.61 | 2.14 |
+| 30 ms | 1,224 | 1.88 | 1.73 | 1.75 | 1.45 |
+
+Among 16 trials above two counts, the strongest sampled beat
+was 2.085–2.090 Hz. Adding twice the measured frame rate gives
+about 60.04 Hz. Row phases gave 60.04–60.95 Hz independently of
+that choice of alias. The black gap had at most 0.62 counts of
+modulation on those trials. The gray-24 minus black field means
+at the two endpoints were both 36.9 Y, with 18.1 and 17.8 Cb.
+The 8,448 frames were 34,508–34,511 µs apart within each run.
+
+A rectangular integration window predicts an amplitude proportional
+to `abs(sin(x)/x)`, with `x = π × 60.04 × lines / 40800`. A separate
+least-squares scale through the origin over all 14 shutter values
+gave 17.97 and 16.33 counts for gray 24 and 48. The RMS residuals
+were 0.17 and 0.11 counts. The minimum around 680 lines matches
+a full optical cycle on this panel.
+
+The [60 Hz lighting setting](../../../reverse-engineering/rkaiq/AE.md#runtime-flicker-quantum-selection)
+uses 340-line steps. At 340 lines the panel wave is substantial.
+At 680 lines most of it disappears, while a moving edge still
+blurs and independent noise remains. This makes 680 lines worth
+testing against actual QR reads. A low standard deviation on a
+fixed patch alone cannot select a scanner default.

@@ -1513,6 +1513,10 @@ run = "uv run --python 3.13 --with segno==1.6.6 --with urtypes==1.0.1 --with emb
 description = "Measure panel alignment and contrast on the reserved public optical bench"
 run = "uv run --python 3.13 --with numpy==2.6.0 python baremetal/tools/optical_map.py"
 
+[tasks."baremetal:camera:response"]
+description = "Recompute display transitions and rolling readout from saved SC3336 brightness sums"
+run = "uv run --python 3.13 python baremetal/tools/optical_response.py"
+
 [tasks."baremetal:camera:hold"]
 description = "Test preview exposure hold, transition rejection and recovery without a board"
 run = [

@@ -174,3 +174,103 @@ a difference in scan success. Host and device replay agreed with all
 
 Keep the existing 80 ms guard. No scanner timing, sensor writes or
 exposure policy changed as a result of this test.
+
+## Motion blur with a constant exposure setting
+
+Even with the shutter and gain held still, the camera sees a
+slow transition when this monitor changes from black to a dim
+gray. Shortening the shutter from 30 to 10 ms made the reverse
+transition about 11 ms faster at either brightness. Going shorter
+gave inconsistent returns. This helps explain the
+[directional focus measurements](../app/camera-performance.md#measuring-the-noise-floor)
+without attributing all the blur to the lens or the ISP.
+
+The following are mean 10–90% transition times in milliseconds.
+Each cell averages two display cadences, one in each sweep direction.
+The [individual results](../../evidence/camera-sc3336-response.csv)
+show the variation. For example, at gray 24 with a 10 ms shutter,
+the falling edge measured 13.8 and 19.6 ms.
+
+| Shutter (ms) | 24 rising | 24 falling | 48 rising | 48 falling |
+| ---: | ---: | ---: | ---: | ---: |
+| 30 | 38.2 | 27.8 | 42.3 | 26.4 |
+| 20 | 36.4 | 23.6 | 36.6 | 19.4 |
+| 15 | 31.1 | 17.4 | 37.2 | 17.0 |
+| 10 | 32.2 | 16.7 | 38.0 | 15.5 |
+| 5 | 32.8 | 17.5 | 37.2 | 12.7 |
+| 2.5 | 29.7 | 12.2 | 36.4 | 17.5 |
+| 1.25 | 31.2 | 16.9 | 37.3 | 15.7 |
+
+All 28 trials had slower brightening than darkening. Changing
+the bin size from 3 ms to 2, 4, 5 or 6 ms moved an individual
+rising estimate by up to 4.1 ms and a falling estimate by up to
+8.9 ms. Small differences between adjacent rows are inconclusive.
+At 20 symbols/s the entire symbol lasts 50 ms.
+
+The [compressed region sums](../../evidence/camera-sc3336-edges.csv.gz)
+cover 10,752 frames. Consecutive ends were 34,508–34,511 µs apart.
+All 86,016 cross-checks passed, with at most 7,534 µs spent sampling
+a frame. The independently estimated row delay was 25.14 µs
+at the median (range 22.02–27.35) versus 24.51 µs from the known
+line count. Correlation with the opposite bar was −0.982 to −0.939.
+There were no skipped writes among 25,210 host updates. The 49-site
+gray-24 minus black field means before and after were 36.8 and 36.9
+in Y and 18.1 in Cb on both checks.
+
+```sh
+mise run baremetal:camera:response > /tmp/sc3336-response.csv
+cmp /tmp/sc3336-response.csv baremetal/evidence/camera-sc3336-response.csv
+mise run baremetal:camera:response -- --bin-ms 5
+```
+
+### Repeat the moving bar measurement
+
+Use the same board, 2,304 × 1,296 linear mode and scan frame length
+of 1,408 lines. The first pilot sampled misaligned groups of packed
+RAW10 pixels. It was discarded. The latch test above used 20-byte
+spacing and is unaffected. The corrected diagnostic (RAM image
+prefix `89f509f1dbdbd7d0`) checked every region with two unpackers.
+
+1. On the 1,024 × 600 panel, draw two 420 × 84 gray bars with left
+   edge 174 on black. Keep one centered at y = 140. Move the other
+   between y = 300 and 460, holding each position for 13 or 17
+   requested updates at 60 Hz. Start capture after 250 or 267 ms
+   respectively. These are host writes without a vsync guarantee.
+2. Hold the requested product of lines and Q7 gain at 4,386,816
+   for gray 24 and 1,096,704 for gray 48. Check the manual settings
+   after five preview frames. Extend blanking, clear stale status
+   and discard five fresh ends. Collect 384 consecutive alternating
+   RAW slots from the next end. Reject receiver faults, overruns,
+   any skipped host writes or a failed sum comparison.
+3. In each completed slot use these eight (x, y) anchors in order.
+   The first five look at the same panel height along the moving
+   bar. The other three monitor the fixed bar, the black gap and
+   the opposite position.
+
+   ```text
+   (1159,326) (1098,499) (1035,675) (972,854) (908,1037)
+   (1357,792) (1200,735) (714,557)
+   ```
+
+4. Sum 16 rows starting at y − 8 and 80 columns starting at
+   `(x // 16 - 2) * 16`. In each 3,072-byte row, unpack five
+   groups of 16 pixels, consuming five little-endian words per
+   group. Independently read the two bytes at byte offset
+   `(column * 10) // 8`, shift by `(column * 10) % 8` and mask
+   to ten bits. Both paths include all Bayer phases. Only sums
+   and timing counters leave the board.
+
+The [analysis](../../tools/optical_response.py) folds the measured
+frame-end times at the requested bar period, using the middle
+region's first harmonic to locate the bright interval. It normalizes
+each region separately with samples over 60 ms from either transition.
+It estimates rolling delay by fitting the center of the two 50%
+crossings against sensor row before correcting the data.
+
+To combine the five regions, shift each by its row offset times
+the measured frame period divided by 1,408. Pool adjacent bins
+that violate monotonicity, then interpolate the 10% and 90%
+crossings. Each reported width combines the panel, host timing,
+optics and sensor integration. The RAW tap excludes downstream
+ISP filters and QR decoding. These widths do not predict latency
+on a different display or with a printed code.

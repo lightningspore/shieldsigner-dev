@@ -144,3 +144,33 @@ scan. These counts cannot predict a frame-rate improvement. The early
 phases also show why a 66 ms cutoff can admit a bad frame after extending
 vertical blanking. This test does not establish a minimum safe wait for
 other sensor modes, clocks, temperatures or units.
+
+## What a shorter wait saves during actual scans
+
+A second temporary build (`0bf20baf3b3153c5`) timed each completed
+control change from the end of the readbacks to the accepted RAW
+slot. The [24 ScanView runs](../../evidence/camera-sc3336-settle.csv)
+alternated 80 and 72 ms in pairs, then reversed the scene order.
+The cases used panel levels 255, 32, 24 and 20, including the
+72-tick motion at 24. The second pass rotated the deck by three
+symbols and delayed launch by an additional 17 ms.
+
+| Wait | Changes followed by a captured frame | Frame arrived under 80 ms | Mean delay | Verified scans |
+| ---: | ---: | ---: | ---: | ---: |
+| 80 ms | 82 | 0 | 89.74 ms | 6/12 |
+| 72 ms | 96 | 4 | 89.21 ms | 7/12 |
+
+Counts include the initial arm. A final submission with no subsequent
+frame contributes no delay. The shorter wait caught an earlier frame
+on just four occasions. The sampled timing distribution of real scans
+is very different from the deliberately dense phase sweep above.
+
+[Panel measurements](../../evidence/camera-glare-fields.csv) before
+and after (`settling-pre` and `settling-post`) also show different
+lighting. Peak black-field luma rose from 65 to 115. Mean gray-24
+minus black Cb fell from 18.2 to 3.8. The two passes cannot establish
+a difference in scan success. Host and device replay agreed with all
+13 completed scans and the remaining 11 incomplete traces.
+
+Keep the existing 80 ms guard. No scanner timing, sensor writes or
+exposure policy changed as a result of this test.

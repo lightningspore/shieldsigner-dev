@@ -709,7 +709,80 @@ mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-integrated.c
 | camera-late-blanking.csv | 2216 | 1446 | 770 |
 | camera-gain-scan.csv | 8058 | 4432 | 3626 |
 | camera-vts-comparison.csv | 3700 | 2176 | 1524 |
+| camera-timing-repeat.csv | 3448 | 2208 | 1240 |
 
-All 18,804 checks agreed on the first sufficient frame or the absence
-of one. These are synthetic orderings of 236 physical traces. Do not
+All 22,252 checks agreed on the first sufficient frame or the absence
+of one. These are synthetic orderings of 276 physical traces. Do not
 count them as independent camera trials.
+
+### Decision-time gain on the integrated build
+
+[The repeated 40-trial timing profile](../../evidence/camera-timing-repeat.csv)
+uses the same 20 paired scenes and starting delays as the first
+application comparison. Each control disables only the camera callback.
+On enabled scans the measurement gate also reads the gain immediately
+before calling the ordinary sensor code. It restores the callback
+on exit. The compact 30-byte fixture at gray 24 and 20 symbols/s gave
+the following results on this stand.
+
+| Series | Callback disabled | Callback available | Actually programmed 1408 lines |
+| --- | ---: | ---: | ---: |
+| Initial application comparison | 6/12 | 11/12 | 10 |
+| Integrated build | 5/12 | 12/12 | 10 |
+
+In the repeat, ten requests occurred 2092–2162 ms after application
+entry, on attempts 24–36 with gain codes 3385–4097. Each programmed
+the longer interval and acquired another 4–29 frames before completion.
+Both other enabled scans completed without a request. The median
+including expiries was 5420 ms for controls and 2840.5 ms with the
+callback available. Two of the failed controls had zero matches.
+The adjustment requires progress and could not have helped either
+given the same input. Compare all starts, including those with no
+adjustment. Display phase and exposure are uncontrolled across runs.
+The result supports keeping the delayed policy on this prototype.
+It does not show how many individual completions it caused.
+
+The eight remaining pairs covered two slower rates, gray 20, denser
+fragments and bright scenes. Both arms finished all eight. Two enabled
+runs requested a longer interval. Across the entire second comparison
+the app verified 20/20 enabled and 13/20 control cases. All 40 live
+results matched the independent sufficient-frame calculation. No source
+slot was skipped. The two paired application series together verified
+23/24 versus 11/24 in the difficult 30-byte, gray 24, 20-symbol/s cell.
+Keep 10 symbols/s as a starting point when lighting varies.
+
+### Moving target on the regular build
+
+[Two passes on the final RAM image](../../evidence/camera-tracking-confirmation.csv)
+used 8 panel pixels per module, offsets (−145, 10), 96 attempts per
+scene and a new marker fit. The second pass reversed scene order with
+a different launch delay. The estimated worst clearance for the moving
+target was 43.51 camera pixels at the active edge and 9.34 at the border.
+
+At 20 symbols/s the stationary target yielded all 24 distinct positions
+on both passes at both levels. With a 144-panel-pixel jump, bright runs
+yielded 17 and 16 positions. Gray 24 gave 19 and 19. The bright diagnostic
+result of 24/24 positions did not repeat. A faster second look can help
+reacquisition, but it cannot establish reliable 20-symbol/s tracking.
+The room, panel timing, step motion and target size all matter. Compare
+these runs to the stationary controls before making another crop change.
+
+At 10 symbols/s all four moving runs covered the entire deck. The
+bright pair matched 65 and 79 of 96 frames. The gray-24 pair matched
+48 and 53. This slower rate remains the better starting point when
+the target or stand is moving.
+
+### Holding optical input fixed on the Pico
+
+[On-board replay of 74 traces](../../evidence/camera-integrated-replay.csv)
+used the 34 multipart rows of `camera-integrated.csv` and all 40 rows of
+`camera-timing-repeat.csv`. The row number starts at one in each CSV,
+excluding the header and counting even the static rows. Each column
+ending in `_done` gives the completing attempt or zero.
+
+The local receiver completed all 67 sufficient traces at their earliest
+possible attempt. The original receiver completed 56 by the end of those
+same traces. Neither completed the seven insufficient traces. Every
+completed message matched the expected public CBOR digest. Successful
+live traces stop when the app succeeds, so the original receiver might
+have finished given additional frames.

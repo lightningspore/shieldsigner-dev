@@ -42,6 +42,12 @@ archive of the static document root and Caddy/container deployment files.
 - `/simulator/` runs the [full-size Pico application in WebAssembly](../baremetal/simulator/README.md#browser-simulator).
   Choose an empty target, 12 or 24 public words, a testnet PSBT or a randomly
   selected text sample. The enlarged view also works as a target for a board.
+- [Smartcard applets](../docs/SMARTCARD-APPLETS.md) renders at
+  `/guides/smartcard-applets/`. Its first four second-level headings supply the
+  selector and descriptions. Without scripting the same sections and media links
+  remain readable. The two wallet links use `?card=seedkeeper` and
+  `?card=satochip` on the simulator. Only the initial boot selects the virtual
+  fixture. Restart empties the slot. The site never accesses a physical card.
 - `/guides/` features five build guides. Edit the PCB checklist in `docs/workflows.json`
   for `/build/pcb/`. The other steps use `docs/PICO-ASSEMBLY.md`, `docs/PICO-CASE.md`,
   `docs/PICO-TEST.md` and `docs/PICO-MICROSD.md`. Keep the Mini print files clearly identified until a full-size
@@ -117,6 +123,29 @@ from the pinned manifest URLs and verify their checksums. PDFs and STEP models u
 Private Telegram/session data, credentials, infrastructure configuration, OS caches and local
 cost-analysis outputs are excluded. The container build context accepts only `Dockerfile`,
 `Caddyfile` and `dist/`. No repository crawler publishes arbitrary local files.
+
+## Public smartcard media
+
+The three LCD captures come from `baremetal/docs/images/` and the Moon illustration
+comes from `baremetal/image-card/moon.png`. Add only reviewed public files to
+`scripts/sync-content.py`. Leave CAP packages, console logs and provisioning tools
+out of the site.
+
+Ocean is a silent preview of the original [Card Cinema](../baremetal/movie-card/README.md)
+animation. The board reads a 24,000-byte sprite file. The browser uses standard video
+controls with two encodings of the same 144 frames. To regenerate those previews
+from the repository root with FFmpeg installed, run
+
+```sh
+mise exec -- uv run --python 3.13 --with pillow==11.3.0 python baremetal/movie-card/animate.py
+shasum -a 256 dist/movie-card/ocean.bin
+ffmpeg -i dist/movie-card/ocean.gif -an -vf 'scale=320:240:flags=neighbor,fps=12' -c:v libx264 -crf 13 -preset slow -pix_fmt yuv420p -movflags faststart website/static/applets/ocean.mp4
+ffmpeg -i dist/movie-card/ocean.gif -an -vf 'scale=320:240:flags=neighbor,fps=12' -c:v libvpx-vp9 -lossless 1 -pix_fmt yuv420p website/static/applets/ocean.webm
+```
+
+Check the binary digest against the Ocean entry in
+[`smartcard.py`](../baremetal/app/seedsigner_port/smartcard.py) and verify both
+previews run for 12 seconds. The normal website build needs no video tools.
 
 ## Deploy and rollback
 

@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block head %}
+  <link rel="stylesheet" href="/static/css/applets.css?v={{ site_revision }}">
+{% endblock %}
+{% block content %}
+<article class="applet-guide">
+  <nav class="applet-crumb" aria-label="Guide navigation">
+    <a href="/guides/appendix/#{{ topic.id }}">← Appendix</a>
+    <span aria-hidden="true">/</span> {{ topic.title }}
+  </nav>
+  <section class="applet-explorer" data-applet="seedkeeper" aria-label="Explore the test card">
+    <div class="applet-intro">{{ lead }}</div>
+    <nav class="applet-picker" aria-label="Applets on the card">
+      {% for app in applets %}
+      <a href="#{{ app.key }}">{{ app.title }}</a>
+      {% endfor %}
+    </nav>
+    <div class="applet-art" aria-hidden="true">
+      {% include 'knowledge/applet-card.svg' %}
+    </div>
+    <div class="applet-panels">
+      {% for app in applets %}
+      <section id="{{ app.key }}">
+        <h2>{{ app.title }}</h2>
+        {{ app.content }}
+        <div class="applet-actions">
+          {% if app.key in ('seedkeeper', 'satochip') %}
+          <a class="button" href="/simulator/?card={{ app.key }}">Try {{ app.title }} in the simulator <span aria-hidden="true">→</span></a>
+          {% elif app.key == 'cinema' %}
+          <a class="button" data-preview="ocean" href="/static/applets/ocean.mp4?v={{ site_revision }}"><span aria-hidden="true">▶</span> Play Ocean · 12 s</a>
+          {% else %}
+          <a class="button" data-preview="moon" href="/files/baremetal/image-card/moon.png?v={{ site_revision }}">View Moon <span aria-hidden="true">↗</span></a>
+          {% endif %}
+          <a href="#on-the-pico">See the Pico screens <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="applet-notes prose">
+    {{ body }}
+    <hr>
+    <p class="caption"><a href="https://github.com/lightningspore/shieldsigner-dev/blob/main/{{ source }}">Read the source on GitHub ↗</a> · Development prototype</p>
+  </div>
+</article>
+
+<dialog class="applet-preview" id="ocean" aria-labelledby="ocean-name">
+  <form method="dialog"><h2 id="ocean-name">Ocean</h2><button>Close ×</button></form>
+  <video preload="none" muted controls playsinline aria-label="A submarine moves through an underwater scene. Silent, 12 seconds.">
+    <source src="/static/applets/ocean.webm?v={{ site_revision }}" type="video/webm">
+    <source src="/static/applets/ocean.mp4?v={{ site_revision }}" type="video/mp4">
+  </video>
+  <p>Card Cinema · 144 frames · Silent</p>
+</dialog>
+<dialog class="applet-preview" id="moon" aria-labelledby="moon-name">
+  <form method="dialog"><h2 id="moon-name">Moon</h2><button>Close ×</button></form>
+  <img alt="A whale leaps in front of a full moon beside a lighthouse, drawn in 16 colors" src="/files/baremetal/image-card/moon.png?v={{ site_revision }}" width="160" height="120">
+  <p>Card Gallery · 160 × 120 · 16 colors</p>
+</dialog>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/applets.js?v={{ site_revision }}" defer></script>
+{% endblock %}

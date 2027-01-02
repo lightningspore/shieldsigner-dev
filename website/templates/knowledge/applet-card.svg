@@ -1,0 +1,124 @@
+<svg viewBox="0 0 640 404" xmlns="http://www.w3.org/2000/svg" focusable="false">
+  <defs>
+    <clipPath id="card-edge"><rect width="640" height="404" rx="25"/></clipPath>
+    <linearGradient id="card-sky" x1="0" y1="0" x2=".95" y2=".8">
+      <stop stop-color="#fff" stop-opacity=".23"/>
+      <stop offset=".52" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#0b251f" stop-opacity=".26"/>
+    </linearGradient>
+    <linearGradient id="card-metal" x1="0" y1=".15" x2=".84" y2=".85">
+      <stop stop-color="#f9df8c"/><stop offset=".17" stop-color="#cb9741"/>
+      <stop offset=".39" stop-color="#ffe8a4"/><stop offset=".56" stop-color="#fff3bc"/>
+      <stop offset=".79" stop-color="#dcaa50"/><stop offset="1" stop-color="#f4ce75"/>
+    </linearGradient>
+    <pattern id="card-lines" patternUnits="userSpaceOnUse" width="4" height="4" patternTransform="rotate(22)">
+      <path d="M0 0V4" stroke="currentColor" stroke-width="1.3"/>
+    </pattern>
+    <pattern id="card-dots" patternUnits="userSpaceOnUse" width="6" height="6">
+      <circle cx="2" cy="2" r=".8" fill="currentColor"/>
+    </pattern>
+    <path id="card-star" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9"/>
+    <path id="card-wave" d="M-30 234Q34 210 119 238T300 229T491 220T692 203"/>
+    <path id="card-pine" d="M0 0L-5 17L-2 16L-9 29L-5 28L-12 43H12L5 28L9 29L2 16L5 17Z"/>
+    <path id="card-ridge" d="M-14 240L53 217L79 229L109 221L154 245L223 201L246 207L286 177L303 181L327 158L343 171L395 129L418 158L430 156L461 193L485 188L516 212L562 178L581 184L612 154L658 175V391H-14Z"/>
+  </defs>
+  <g clip-path="url(#card-edge)" fill="currentColor">
+    <path fill="var(--ink)" d="M0 0H640V404H0Z"/>
+    <path fill="url(#card-sky)" d="M0 0H640V404H0Z"/>
+    <path fill="url(#card-dots)" opacity=".2" d="M0 0H640V404H0Z"/>
+    <g stroke="currentColor" fill="none" stroke-width=".85" opacity=".38">
+      {% for i in range(13) %}
+      <ellipse cx="478" cy="167" rx="{{ 107 + i * 10 }}" ry="{{ 107 + i * 10 }}"/>
+      {% endfor %}
+    </g>
+    <g transform="rotate(-23 448 163)" fill="none" stroke="currentColor">
+      <ellipse cx="448" cy="163" rx="306" ry="61" stroke-dasharray="2 4"/>
+      <ellipse cx="448" cy="163" rx="277" ry="67" stroke-width="1.4"/>
+      <circle cx="256" cy="115" r="5" fill="currentColor"/>
+    </g>
+    <g class="card-sun">
+      <circle cx="478" cy="167" r="94"/>
+      <circle cx="478" cy="167" r="87" fill="none" stroke="var(--ink)" stroke-opacity=".5" stroke-dasharray="1 5" stroke-width="5"/>
+      <g stroke="var(--ink)" stroke-linecap="round" stroke-width="1.5">
+        {% for y in range(9) %}
+        <path d="M403 {{ 166 + y*8 }}h150" opacity="{{ 0.18 + y*0.08 }}"/>
+        {% endfor %}
+      </g>
+    </g>
+    <g class="card-planet" transform="rotate(-21 478 160)">
+      <circle cx="478" cy="160" r="84"/>
+      <path d="M415 110Q470 126 542 110M406 122Q470 141 551 122M401 134Q470 153 555 134" fill="none" stroke="var(--ink)" stroke-width="3"/>
+      <path d="M395 137C241 151 282 197 478 197S715 151 561 137C656 150 638 171 478 171S300 150 395 137Z" fill="var(--ink)" stroke="currentColor" stroke-width="3"/>
+      <path d="M355 168Q479 203 601 168" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </g>
+    <g class="card-moon">
+      <circle cx="478" cy="167" r="91" fill="#f7fbf6" fill-opacity=".82" stroke="currentColor" stroke-width="1.5"/>
+      <path d="M480 82a86 86 0 0 1 0 170a95 95 0 0 0 0-170" opacity=".17"/>
+      <g opacity=".15">
+        <circle cx="463" cy="121" r="17"/><circle cx="530" cy="144" r="10"/>
+        <circle cx="428" cy="151" r="8"/><circle cx="458" cy="177" r="13"/>
+      </g>
+    </g>
+    <use href="#card-star" x="327" y="75"/>
+    <use href="#card-star" x="586" y="121"/>
+    <use href="#card-star" x="233" y="152"/>
+    <use href="#card-star" x="369" y="111"/>
+    <g class="card-mountains">
+      <use href="#card-ridge" fill="var(--ink)" stroke="currentColor" stroke-width="1.5"/>
+      <use href="#card-ridge" fill="url(#card-lines)"/>
+      <path d="M395 129L392 160L373 175L365 202L341 214L405 192L418 161L435 189L444 195L461 193L429 156L418 158ZM327 158L303 181L315 181L299 203L330 191L327 180L343 171ZM612 154L582 184L593 182L578 210L608 193L606 177L624 165Z"/>
+      <path d="M0 226L50 230L128 255L211 237L276 207L299 212L316 202L339 205L354 192L389 208L412 195L446 205L469 200L499 214L562 226L610 206L655 211V390H0Z" opacity=".79"/>
+      <path d="M0 246Q124 202 254 241T529 234L660 194V404H0Z"/>
+      <g fill="none" stroke="var(--ink)" stroke-width="1" stroke-opacity=".46">
+        {% for i in range(11) %}
+        <path d="M-12 {{ 251 + i*5 }} Q140 {{ 209 + i*6 }} 254 {{ 246 + i*4 }} T529 {{ 239 + i*5 }}L669 {{ 195 + i*8 }}"/>
+        {% endfor %}
+      </g>
+      {% for x in range(474, 665, 11) %}
+      <use href="#card-pine" transform="translate({{ x }} {{ 249 - (x-464)//5 - (x*13)%36 }}) scale({{ 1 + (x%7)*0.16 }})"/>
+      {% endfor %}
+    </g>
+    <g class="card-sea">
+      <path d="M0 229Q60 218 119 238T300 229T491 220T692 203V404H0Z"/>
+      <g stroke="var(--ink)" stroke-opacity=".6" fill="none">
+        {% for i in range(13) %}
+        <use href="#card-wave" transform="translate({{ -i*2 }} {{ 4+i*6 }})"/>
+        {% endfor %}
+      </g>
+      <path d="M0 285L104 302L227 296L310 287Q395 268 471 275T655 246V412H0Z"/>
+    </g>
+    <g class="card-sub" transform="translate(401 134) rotate(-8 66 31)">
+      <path d="M0 26L-29 10L-19 34L-30 53L0 40ZM31 14V-5H63V14M44 0V-20H60" stroke="currentColor" stroke-width="6"/>
+      <rect x="0" y="7" width="137" height="54" rx="27"/>
+      <circle cx="107" cy="34" r="24" fill="var(--ink)" stroke="currentColor" stroke-width="6"/>
+      <circle cx="107" cy="34" r="11"/>
+      <g fill="var(--ink)"><circle cx="27" cy="34" r="7"/><circle cx="51" cy="34" r="7"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="2"><circle cx="151" cy="7" r="8"/><circle cx="142" cy="-20" r="6"/><circle cx="136" cy="-38" r="3"/></g>
+    </g>
+    <g class="card-whale" transform="translate(388 159) rotate(-19 64 20)">
+      <path d="M0 36Q28 31 53 18Q39 4 35 -13Q58 -8 65 12Q103 -2 140 5Q164 10 162 23Q157 46 96 45Q79 62 48 61L66 42Q28 37 7 42Q-17 66 -45 60Q-35 40 -13 36Q-31 28 -35 11Q-14 14 0 36Z"/>
+      <path d="M99 40Q141 37 157 22M89 38Q127 33 148 27" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <circle cx="126" cy="17" r="2.6" fill="var(--ink)"/>
+    </g>
+    <g transform="translate(34 30)">
+      <path transform="scale(.61)" d="M31 4Q32 3.5 33 4L42 9 16 30 35 37 19 56C10 47 7 36 7 18Q7 16 9 15ZM46 11 55 15Q57 16 57 18C57 40 49 54 33 63Q32 64 31 63L22 58 50 32 32 25Z"/>
+      <text x="48" y="30" font-size="27" font-weight="680" letter-spacing="-1">ShieldSigner</text>
+    </g>
+    <g transform="translate(57 128)" stroke-linejoin="round">
+      <rect x="-2" y="-1" width="108" height="89" fill="#081607" opacity=".35" rx="14"/>
+      <rect width="104" height="85" fill="url(#card-metal)" stroke="#765829" stroke-width="1.8" rx="12"/>
+      <path stroke="#805f2b" stroke-width="1.65" fill="none" d="M31 0V19L42 29V56L31 66V85M73 0V19L62 29V56L73 66V85M0 21H33M0 42.5H42M0 64H33M104 21H71M104 42.5H62M104 64H71M31 19H73M31 66H73"/>
+      <rect x="2" y="2" width="100" height="81" fill="none" stroke="white" stroke-opacity=".45" rx="10"/>
+    </g>
+    <g fill="var(--ink)">
+      <path d="M39 306H601" stroke="var(--ink)" stroke-opacity=".42" stroke-width="1"/>
+      {% for app in applets %}
+      <g class="face-{{ app.key }}">
+        <text x="37" y="366" font-weight="600" font-size="46" letter-spacing="-1.8">{{ app.title }}</text>
+        <text x="600" y="362" text-anchor="end" font-family="monospace" font-size="17" letter-spacing="1.7">APPLET 0{{ loop.index }} / 04</text>
+      </g>
+      {% endfor %}
+    </g>
+  </g>
+  <rect x="1" y="1" width="638" height="402" rx="24" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+</svg>

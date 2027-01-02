@@ -1,4 +1,6 @@
-# Smartcards: which work, and what they do
+# Smartcards and the Linux reader
+
+For the full-size Pico, start with [Smartcard applets](SMARTCARD-APPLETS.md). That guide shows the four applets we found on one physical card, the Pico’s read-only checks and the virtual cards in the simulator. This page covers the hardware and the separate Linux software stack.
 
 ## Exact reader hardware on this PCB
 
@@ -90,9 +92,9 @@ Where installed, `pcsc_scan` displays reader/slot and insertion/ATR state; stop 
 | ATR works, applet missing | Correct card/app installation, applet identity/version and enabled application backend |
 | Applet found, operation fails | Applet-specific status/error, PIN state and firmware support; not automatically an electrical fault |
 
-The current evidence establishes source/datasheet compatibility and a successfully compiled Linux stack. It does **not** establish a physically tested reader, a qualified small-card adapter, or successful card signing on this prototype. Record actual results in [BRINGUP-RESULTS.md](BRINGUP-RESULTS.md).
+The Linux stack compiled. The physical tests used the separate bare-metal reader on a reworked full-size Pico. We have yet to verify PC/SC on that board, a small-card adapter or on-card wallet signing.
 
-For this board, start with a **contact-capable retail SeedKeeper** if the goal is convenient seed/secret storage, or a **contact-capable retail Satochip** if the goal is signing on the card. Both avoid DIY applet provisioning during initial board bring-up. This is a recommendation based on the fork's documented support, not a claim that this particular prototype has been tested with either card. [Fork card support](https://3rditeration.github.io/seedsigner/smartcard_support_installation.html).
+If you want to skip DIY installation, choose a contact-capable retail card that matches the [upstream software](https://3rditeration.github.io/seedsigner/smartcard_support_installation.html). The Full Pico test app currently checks for one specific reset response. Another card may have the right applet and still fail that check.
 
 ## Three different compatibility questions
 
@@ -143,7 +145,7 @@ The pinned fork bundles, among others:
 | Keycard | `Keycard_v3.2.cap` | Keycard-compatible signing backend |
 | Specter-DIY | `SpecterDIY.cap` | Mnemonic memory-card workflows |
 
-These names are verified against the locally pinned `reference/research/docs/javacard_applets.md`, not a promise about any other flashed image. Preserve the actual firmware release/app manifest when testing. The NDEF variant does **not** add NFC hardware to this carrier. If only using contact operation, the plain SeedKeeper build is sufficient. [Fork applet reference](https://3rditeration.github.io/seedsigner/javacard_applets.html).
+See the [pinned applet guide](https://github.com/3rdIteration/seedsigner/blob/3e87710066b7aa65ef4e46965605ede9e7202c00/docs/javacard_applets.md) for the bundle and version notes.
 
 For deliberate DIY provisioning, the fork offers Tools → Smartcard Tools → DIY Tools → Install Applet. First test the physical reader with a known-good card; then use a separate blank/test card for installation. Use the pinned CAP manifest, correct storage settings for the actual card, and a stable contact connection. Provisioning is not part of automatic PCBA bring-up and no card has been provisioned in this session.
 
@@ -169,4 +171,4 @@ Bring-up progression is **presence → activation → ATR → applet identity �
 
 The locally pinned fork source includes the card guides and settings definitions. Smartcard and Satochip support default to enabled; Keycard and Specter-DIY default to disabled at that pinned revision. Reader transport is separately configured for the selected UR2 hardware.
 
-This project has performed source/datasheet review and generated manufacturing draft data. **No card/board combination has passed physical testing here yet.** Start with one factory-provisioned contact card and a documented spare-card test, then add DIY provisioning or more applets after the reader is stable.
+On January 2, 2027 one full-size Pico with the 1 kΩ presence bypass selected SeedKeeper, Satochip, Cinema and Gallery on the same DIY Java Card at 3 V. The Pico read both wallet statuses and verified both public files. Wallet setup, signing and retail card compatibility remain untested. See the [bench record](../baremetal/docs/app/smartcard.md) and [prototype errata](../variants/full-size-pico/ERRATA.md).

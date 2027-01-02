@@ -99,6 +99,20 @@ render('/guides/appendix/', 'knowledge/appendix.html', topics=topics, title='App
 for guide in guides:
     html=markdown((SITE/'content'/f"{guide['slug']}.md").read_text(), extensions=['extra','sane_lists','toc'])
     context={**guide, 'body': Markup(html), 'steps': steps, 'topic': topic_by_slug.get(guide['slug'])}
+    if guide['slug'] == 'smartcard-applets':
+        # The first four Markdown sections are also readable as an ordinary
+        # guide in the repository and with scripting disabled in the browser.
+        lead, *sections, article = html.split('<h2', 5)
+        applets = []
+        for key, section in zip(('seedkeeper', 'satochip', 'cinema', 'gallery'), sections, strict=True):
+            heading, content = section.split('</h2>', 1)
+            prefix = f' id="{key}">'
+            if not heading.startswith(prefix):
+                raise ValueError(f'Expected an applet section for {key}')
+            applets.append(dict(key=key, title=heading.removeprefix(prefix), content=Markup(content)))
+        context.update(lead=Markup(lead), applets=applets, body=Markup('<h2' + article))
+        render(guide['url'], 'knowledge/applets.html', **context)
+        continue
     if guide in steps:
         number = steps.index(guide) + 1
         context.update(number=number, following=steps[number] if number < len(steps) else None)

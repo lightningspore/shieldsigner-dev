@@ -282,6 +282,22 @@ def exercise(browser, width, height):
     press('dde')  # Skip the optional backup quiz for this public fixture.
     screen('seed_finalize_screen')
     print(width, 'Camera capture through', pages * 4, 'words and finalization passed', flush=True)
+
+    # A guide link must reach the firmware even when the slot is selected
+    # before the worker has booted. Check the screens, not just the dropdown.
+    page.goto(base + '/simulator/?card=seedkeeper')
+    startup()
+    press('deeee')
+    screen('seed_finalize_screen')
+    page.wait_for_function('h => frameHash === h', arg=seed_hash)
+    page.goto(base + '/simulator/?card=satochip')
+    startup()
+    press('deee')
+    screen('large_icon_status_screen')
+    press('ede')
+    screen('seed_export_xpub_details_screen')
+    print(width, 'Guide links reached SeedKeeper load and Satochip export', flush=True)
+
     assert not errors, errors
     assert not any('/cdn-cgi/rum' in url for url in requests), requests
     assert all(url.startswith(base + '/') for url in requests), requests

@@ -27,7 +27,9 @@ A passphrase mismatch can select a different wallet. When an address does not ma
 
 Sources: [official recovery guide](https://github.com/SeedSigner/seedsigner/blob/b2199c68b475eab0035b863b156f149757a1b4a6/docs/recovery.md), [fork multisig descriptor handling](https://github.com/3rdIteration/seedsigner/blob/efdd1cfd14e80a076a7e1ae91e9f2270ecbcd44f/docs/multisig_descriptors.md).
 
-## SeedKeeper is storage, not a second signer
+## SeedKeeper storage
+
+These menu paths refer to the upstream software. The Pico development build checks wallet status only. See [Smartcard applets](SMARTCARD-APPLETS.md) for the tested screens and simulator.
 
 Use **Seed Options → Backup seed → To SeedKeeper** to save a loaded seed, and **Seeds → Load a seed → From SeedKeeper** to load it. The pinned fork documents saving the BIP39 wordlist, master seed and passphrase together. Check what you actually saved: storing the passphrase beside the seed changes the separation your backup plan provides.
 

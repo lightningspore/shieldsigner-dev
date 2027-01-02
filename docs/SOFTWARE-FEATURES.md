@@ -4,8 +4,7 @@ This build uses the ShieldSigner application fork of SeedSigner. The tables belo
 
 The current development frontend is LVGL, with the original Python wallet logic
 and a Rust camera/QR path. See [Current firmware](FIRMWARE-STATUS.md) for actual
-bench and automated acceptance. English is the current target; smartcard
-workflows have not been qualified in this frontend. The upstream feature and
+bench and automated acceptance. English is the current target. The full-size Pico can [read wallet status and play public card demos](SMARTCARD-APPLETS.md). Full wallet workflows remain unverified in this frontend. The upstream feature and
 default tables below are reference material, not a claim that every branch has
 been exercised in the LVGL image.
 

@@ -37,4 +37,4 @@ For a complete input check, [start the button test](PICO-FIRMWARE.md#buttons). P
 - **Dark camera preview** — disconnect power, reseat the ribbon, then reload the firmware.
 - **The code won’t scan** — use the text scanner under Tools. Move back until the white border is visible and tilt the screen to reduce glare.
 
-These checks cover the screen, controls and camera. [Smartcard detection is still under investigation](../variants/full-size-pico/ERRATA.md).
+These checks cover the screen, controls and camera. [Automatic card detection is still under investigation](../variants/full-size-pico/ERRATA.md). The optional [smartcard applet checks](SMARTCARD-APPLETS.md) use a reworked development board.

@@ -23,6 +23,8 @@ for directory in [content, public]:
 url_map = {str((ROOT / source).resolve()): f"/guides/{slug}/" for slug, source, *_ in GUIDES}
 files = ["docs/pico-test-qr.svg", "assets/talk/tscircuit/assembly-3d.png", "assets/talk/tscircuit/pcb-bottom.png", "assets/branding/denver-space-silkscreen.svg", "reverse-engineering/rkaiq/memory/python-deep-2026-10-29/allocations.png", "reverse-engineering/rkaiq/memory/python-deep-2026-10-29/summary.json", "reverse-engineering/rkaiq/memory/memory-packed-image-1200.png", "reverse-engineering/rkaiq/memory/gui-packed-image-1200-result.json", *(f"reference/pdfs/{p.name}" for p in sorted((ROOT / "reference/pdfs").glob("*.pdf"))),
 *(f"datasheets/{p.name}" for p in sorted((ROOT/"datasheets").glob("*")) if p.suffix in {".pdf",".md",".json"}), "docs/luckfox-mini-pinout.json", "docs/luckfox-pinout-check.json", "docs/workflows.json", "docs/system-parts.json", "docs/card-workflows.json", "docs/os-build-benchmark.json", "docs/pdf-references.json", "docs/drc-assembly-exceptions.json",
+"baremetal/docs/images/smartcard-menu.png", "baremetal/docs/images/smartcard-seedkeeper.png",
+"baremetal/docs/images/smartcard-satochip.png", "baremetal/image-card/moon.png",
 "enclosure/previews/assembled.png", "enclosure/previews/exploded.png",
 "manufacturing/jlcpcb/bom-carrier-jlcpcb.csv", "manufacturing/jlcpcb/cpl-carrier-jlcpcb.csv"]
 # Hardware-only review bundle produced by review:build; no firmware/private archives.

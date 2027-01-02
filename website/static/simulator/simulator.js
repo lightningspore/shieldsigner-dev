@@ -42,7 +42,7 @@
     status('stopped', 'Application stopped. Restart the simulator to boot again.');
   }
 
-  function boot() {
+  function boot(card = 0) {
     device?.terminate();
     lcd.clearRect(0, 0, 320, 240);
     status('starting', 'Starting ShieldSigner…');
@@ -60,7 +60,7 @@
         status(data.screen, hint[data.screen] || 'Use the arrows to move and OK to select.');
       }
     };
-    changeCard(0);
+    changeCard(card);
     present();
     $('lcd').focus({preventScroll: true});
   }
@@ -172,7 +172,7 @@
     choose('seed');
     $('lcd').focus({preventScroll: true});
   };
-  $('reset').onclick = boot;
+  $('reset').onclick = () => boot();
   $('shuffle').onclick = () => { shuffle(); $('lcd').focus({preventScroll: true}); };
   $('pause').onclick = $('large-pause').onclick = () => { paused = !paused; playback(); if (!large.open) $('lcd').focus({preventScroll: true}); };
   $('next-frame').onclick = () => { paused = true; playback(); advance(); $('lcd').focus({preventScroll: true}); };
@@ -193,7 +193,10 @@
     targets = data.targets;
     paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     choose('nothing');
-    boot();
+    // A guide link may select a built-in fixture on first load. Restart
+    // always returns to an empty slot, as it does on an ordinary visit.
+    const card = new URLSearchParams(location.search).get('card');
+    boot(card === 'seedkeeper' ? 1 : card === 'satochip' ? 2 : 0);
     $('sim-load').hidden = true;
     root.querySelector('.bench').hidden = false;
   }).catch(() => {

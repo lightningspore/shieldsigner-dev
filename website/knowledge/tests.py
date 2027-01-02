@@ -192,6 +192,23 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('install an applet',page('/build/cards/diy/'))
         self.assertIn('Bitcoin signer',page('/'))
 
+    def test_smartcard_guide(self):
+        url = '/guides/smartcard-applets/'
+        for source in ('/', '/guides/appendix/', '/guides/smartcards/', '/simulator/', '/build/cards/diy/'):
+            self.assertIn(url, Links(page(source)).urls, source)
+        html = page(url)
+        self.assertIn('Not set up', html)
+        self.assertIn('Protocol 0.12 · applet 0.5', html)
+        self.assertIn('Protocol 0.2 · applet 0.1', html)
+        self.assertIn('8 KB', html)
+        for name in ('seedkeeper', 'satochip'):
+            self.assertIn(f'/simulator/?card={name}', Links(html).urls)
+        for name in ('menu', 'seedkeeper', 'satochip'):
+            asset = f'baremetal/docs/images/smartcard-{name}.png'
+            self.assertIn('/files/' + asset, Links(html).urls)
+            self.assertEqual((DIST / 'files' / asset).read_bytes(), (ROOT.parent / asset).read_bytes())
+        self.assertFalse(list(DIST.rglob('*.cap')))
+
     def test_static_links_and_workflow_anchors(self):
         for source in DIST.rglob('index.html'):
             url='/'+str(source.parent.relative_to(DIST))+'/' if source.parent!=DIST else '/'

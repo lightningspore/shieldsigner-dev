@@ -98,6 +98,7 @@
     "smartCardInterfacesEnabled": true,
     "smartCardMode": "Full Pico manual SC1 read-only operation at 3 V with the JCOP3 bench profile. Discover four applets, show wallet status or play verified media. No installer, PINs, secret access or wallet signing in this build.",
     "smartCardGuide": "baremetal/docs/app/smartcard.md",
+    "smartCardAppletGuide": "docs/SMARTCARD-APPLETS.md",
     "smartCardAutomaticDetection": false,
     "smartCardPhysicalWalletVerified": false,
     "validation": "docs/UPSTREAM-PULLS.md",

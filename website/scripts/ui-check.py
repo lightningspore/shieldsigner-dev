@@ -10,6 +10,63 @@ from playwright.sync_api import sync_playwright
 base = os.environ.get('UI_BASE_URL', 'http://127.0.0.1:8031')
 artifacts = Path('artifacts'); artifacts.mkdir(exist_ok=True)
 slugs = ['pcb','parts','compile','flash','use','cards']
+def applet_guide(page, width):
+    guide = base + '/guides/smartcard-applets/'
+    page.goto(base + '/guides/appendix/')
+    page.locator('#cards [data-guide=smartcard-applets]').click()
+    page.wait_for_url(guide)
+    picker = page.get_by_role('tablist')
+    def tab(name):
+        return picker.get_by_role('tab', name=name, exact=True)
+    assert picker.get_by_role('tab').count() == 4
+
+    def check(name):
+        key = name.lower()
+        assert tab(name).get_attribute('aria-selected') == 'true'
+        assert page.get_by_role('tabpanel').get_attribute('id') == 'panel-' + key
+        assert page.locator(f'.applet-art .face-{key}').is_visible()
+        assert page.locator('.applet-art [class^=face-]:visible').count() == 1
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+    check('SeedKeeper')
+    for image in page.locator('.applet-notes img').all():
+        assert image.evaluate('(img) => img.complete && img.naturalWidth === 320 && img.naturalHeight === 240')
+    page.screenshot(path=str(artifacts/f'applets-{width}.png'), full_page=True)
+    tab('SeedKeeper').press('ArrowRight')
+    check('Satochip')
+    page.reload()
+    check('Satochip')
+    assert picker.bounding_box()['y'] >= 0
+    tab('Satochip').press('End')
+    check('Gallery')
+    page.get_by_role('link', name='View Moon').click()
+    page.wait_for_function('document.querySelector("#moon[open] img")?.naturalWidth === 160')
+    page.keyboard.press('Escape')
+    assert not page.locator('#moon').is_visible()
+    tab('Cinema').click()
+    check('Cinema')
+    page.get_by_role('link', name='Play Ocean').click()
+    page.wait_for_function('document.querySelector("#ocean[open] video")?.currentTime > 0')
+    assert page.locator('#ocean video').evaluate('v => v.muted && Math.abs(v.duration - 12) < .05')
+    page.get_by_role('button', name='Close').click()
+    page.wait_for_function('document.querySelector("#ocean video").paused')
+    tab('Cinema').press('Home')
+    check('SeedKeeper')
+    page.get_by_role('link', name='See the Pico screens').click()
+    page.wait_for_url(guide + '#on-the-pico')
+    for name, value in [('Satochip', '2'), ('SeedKeeper', '1')]:
+        page.goto(guide + '#' + name.lower())
+        check(name)
+        page.get_by_role('link', name=f'Try {name} in the simulator').click()
+        page.locator('.bench').wait_for()
+        assert page.locator('#card-slot').input_value() == value
+        assert page.locator('#eject').is_enabled()
+        page.locator('#reset').click()
+        assert page.locator('#card-slot').input_value() == '0'
+    page.goto(base + '/simulator/?card=unknown')
+    page.locator('.bench').wait_for()
+    assert page.locator('#card-slot').input_value() == '0'
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     for width, height in [(1440,1000),(390,844)]:
@@ -137,6 +194,7 @@ with sync_playwright() as p:
         page.locator('#results').get_by_role('link').filter(has_text='Cards & the Linux reader').click()
         page.wait_for_url('**/guides/smartcards/')
         assert page.locator('h1').inner_text().startswith('Smartcards')
+        applet_guide(page, width)
         page.goto(base+'/guides/memory-threads/')
         assert 'Memory and threads' in page.locator('h1').inner_text()
         assert '13.7 MiB' in page.locator('article').inner_text()
@@ -188,6 +246,10 @@ with sync_playwright() as p:
     assert page.locator('#parts-results .system-part').count()==16
     assert 'C28323' in page.locator('#parts-results').inner_text()
     assert 'Filtering and quantity calculations need JavaScript' in page.locator('noscript').inner_text()
+    page.goto(base+'/guides/smartcard-applets/')
+    assert page.locator('.applet-panels > section:visible').count() == 4
+    assert page.locator('[data-preview=ocean]').get_attribute('href').startswith('/static/applets/ocean.mp4')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.goto(base+'/build/cards/diy/')
     assert 'install an applet' in page.locator('#card-workflow h3').inner_text()
     assert not page.locator('.copy-command').is_visible() if page.locator('.copy-command').count() else True
@@ -197,4 +259,4 @@ with sync_playwright() as p:
     page.wait_for_url('**/build/flash/')
     context.close()
     browser.close()
-print('Passed six static task journeys, downloads, browser-local BOM quantities/search, copy, checklist persistence, static card routes, mobile navigation, guide search and no-JS content.')
+print('Passed six static task journeys, downloads, browser-local BOM quantities/search, copy, checklist persistence, static card routes, the applet guide and previews, mobile navigation, guide search and no-JS content.')

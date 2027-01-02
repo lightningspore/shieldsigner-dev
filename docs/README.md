@@ -10,7 +10,7 @@ The current board is the **four-layer, eight-pin display carrier**, revision 0.0
 | Mechanical | [Enclosure](ENCLOSURE.md), [fit model](../hardware/FIT-MODEL.md), [mechanical substitutions](MECHANICAL-SUBSTITUTIONS.md) |
 | Validation | [Schematic review](SCHEMATIC-REVIEW.md), [Display/buttons](DISPLAY-BUTTON-REVIEW.md), [bring-up](BRINGUP.md), [results template](BRINGUP-RESULTS.md) |
 | Parts | [Datasheets](../datasheets/README.md), [main BOM](../hardware/manufacturing/BOM.md), [self-assembly](SELF-ASSEMBLY.md) |
-| Smartcards | [Card choices](SMARTCARDS.md) |
+| Smartcards | [Applet guide](SMARTCARD-APPLETS.md) · [Card choices and Linux reader](SMARTCARDS.md) |
 | Development | [Contributing](../CONTRIBUTING.md), [tscircuit status](PORT-STATUS.md), [website](../website/README.md) |
 
 Earlier revision notes and FPC component/BOM guides remain as historical references. Check the named design and revision before applying their instructions; the main assembly kit is in `hardware/manufacturing/`.

@@ -554,7 +554,7 @@
       "slug": "cards",
       "number": 6,
       "title": "Use smartcards",
-      "summary": "Choose storage or on-card signing, then verify the reader and card applet.",
+      "summary": "This earlier checklist covers upstream Linux card workflows. The full-size Pico development app reads wallet status only.",
       "needs": [
         "Contact-capable card",
         "UR2 reader configured",

@@ -1,0 +1,133 @@
+# Which ISP32 settings affect the Full Pico preview?
+
+The first test for an ISP tuning change is whether the same RAW input
+produces a different image. On this unit, gamma, color correction,
+Bayer denoising, the color space matrix and color processing all
+changed the 640×480 preview. The tested sharpening and Y-channel noise
+reduction settings left both image planes **byte-identical**.
+
+All controls here are experiments on the measured SC3336 mode. The
+temporary images use `4fec566` as their base. The comparison harness
+and register overrides stay out of the scanner. The regular image has
+[session-only color and Bayer controls](../app/camera-performance.md#session-only-color-controls)
+and an optional [RAWAF meter](../../../reverse-engineering/rkaiq/FOCUS.md).
+
+## Why a live animation alone gives a misleading result
+
+The [first 27 trials](../../evidence/camera-isp-sharp.csv) used the
+[shutter test scene](../app/optical-sweep.md#separating-shutter-time-and-gain).
+Each trial ran for 96 attempts with the public UR deck, gray 24,
+eight-pixel modules and 20 symbols/s. The screen moved horizontally
+on a 72-tick cycle or held still while symbols advanced. At 30 ms the
+moving runs recovered 5–8 independent pieces. At 10 ms they recovered
+9–11. All nine stationary runs recovered all 12. Host and board replay
+agreed on the first possible completion of each trace.
+
+In the 10 ms group, bypass at the two ends of the sweep gave 38 and
+21 matches. A sharpening setting in the middle gave 49. Live scans
+include display phase, sensor noise and white balance. Ranking the
+settings on that 49 would overlook a much stronger control below.
+
+## Replay the same sensor data
+
+The [frozen-frame observations](../../evidence/camera-isp-frozen.csv)
+cover 600 ISP passes across three builds. A public address on the
+panel supplied one fresh RAW image per condition per build. The three
+conditions were gray 255 at 244 lines and gain code 128, gray 24 at
+1,224 lines and 3,584, and gray 24 at 408 lines and 10,752. Each series
+has its own reference frame. Compare within a series and condition.
+
+| Series | RAM download prefix | What the test changed |
+| --- | --- | --- |
+| First live sweep | `60d6ce954b7a7402` | Seven SHARP presets, plus bypass at each end |
+| sharp | `58d0608d7b3c14df` | SHARP on a fixed input |
+| ynr | `d3f9cdf6a0bdf07d` | YNR alone, paired with SHARP and two YNR control variants |
+| color | `0aa0d93b2cc2fa9e` | Gamma, CCM, BAYNR, RGB to Y, CPROC |
+
+The diagnostic used the receiver's pause at the end of the initial
+three-frame capture. It kept the receiver paused and reused that
+completed RAW address for every ISP readout. The ISP still ran on
+each pass. It kept the initial AWB parameters and checked their gain
+association. The normal frame counters, output IRQ, measurement
+acknowledgements and MI error checks remained active. No camera image
+left RAM.
+
+After five initial passes the diagnostic kept the reference NV12 view
+as a local copy. It compared the full Y and UV plane digests on the
+board for each of four passes after a setting change. Each digit in
+`equal_y` and `equal_uv` gives one comparison in time order, with 1
+for equal. These are digit strings, including leading zeros. The last
+pass also compared 10,528 luma samples with the reference. Use rows
+100 through 379 by three and columns from `152 + y % 3` to 487 by
+three. The two gradient sums use absolute horizontal differences at
+one and four pixels on that output.
+
+### SHARP and YNR
+
+Use the pinned SC3336 `sharp_v33` and `ynr_v22` calibrations in the
+Rust `numeric-fixture` commands `sharp-frames` and `ynr-frames`.
+The experiment used 2304×1296 geometry, SNR mode 0, color, a forced
+update, 0.01 seconds, gain vector `[ISO / 50, 1, 1]` and BLC gain 1.
+The ISO labels select tables. They do not change the sensor gain.
+
+The [SHARP packing](../../../firmware/rkaiq-rs/src/isp_sharp.rs) and
+[YNR packing](../../../firmware/rkaiq-rs/src/isp_ynr.rs) give 175 and
+162 bytes respectively. Start with cleared packed fields. The host
+ran the pinned kernel's `isp_sharp_config` and `isp_ynr_config` from
+`drivers/media/platform/rockchip/isp/isp_params_v32.c` with the full
+ISP32 selector, the enable bit initially clear and a write collector.
+Only the resulting register facts went to the diagnostic.
+
+| Block | Configuration words | Range | First-frame bit at 0x404 |
+| --- | ---: | --- | ---: |
+| SHARP | 33 | 0x2900–0x298c | 19 |
+| YNR | 38 | 0x2700–0x27fc | 23 |
+
+The test set the first-frame bit, enabled the block at bit 0 and
+cleared the first-frame bit after the first output. It checked SHARP
+enable and ratio at 0x2900 and 0x2904, and YNR enable and shadow
+enable at 0x2700 bits 0 and 31. The YNR variants separately set
+the five filter bypass bits 1–5 or the global gain alpha field to
+15. Both also selected the ISO 1600 sharpening preset.
+
+All 192 SHARP or YNR test passes matched their reference on both
+planes, including combined and repeated settings. The 48 brightness
+controls in these two series changed Y every time with UV unchanged.
+This rules out a stale output explaining the entire comparison. The
+reason these two blocks had no effect on this path remains open. The
+captured 2304×1296 mode uses the kernel's large-image setting. Its
+single-device threshold is 1536 wide or 1536×896 pixels. No test
+forced the smaller mode at full input size.
+
+### Positive controls and update timing
+
+* CPROC brightness +16 changed Y on the first pass in all three
+  builds. Returning to the reference restored the original image.
+* Disabling gamma at 0x900 produced `1000` for Y and UV in each
+  lighting condition. The first output still matched the reference.
+  Compare after additional frames whenever testing a shadowed setting.
+* Disabling the color correction matrix (CCM) at 0x700 changed both
+  planes. The three luma coefficients at 0x570, 0x574 and 0x578
+  changed Y alone. The reference weights are (38, 75, 15) divided by
+  128. Single-channel tests used weight 128 for the named channel.
+  The blue mix used (16, 33, 79). Monochrome variants also set CPROC
+  saturation to zero. Contrast variants used code 160.
+* The ISO 50 Bayer preset reproduced both reference planes. The
+  stronger presets changed progressively more sampled luma values
+  for the dim 30 ms capture. At ISO 1600, 5,473 samples differed by
+  at most 5. At ISO 12800, 7,798 differed by at most 12. The one-pixel
+  gradient sum fell from 84,351 to 78,937 at the highest tested preset.
+  Smoothing can affect noise and edges together.
+
+All [14 stationary ScanView trials](../../evidence/camera-isp-app.csv)
+finished with verified payloads. These used the normal moving-symbol
+deck at a fixed location, gray 24 and 20 symbols/s. They included the
+ordinary path at the start and end. The panel's mean gray-24 minus
+black differences before and after were 38.8 and 39.1 in Y, 13.2 and
+12.7 in Cb. One successful scan per variant gives little information
+about motion blur.
+
+```sh
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-sharp.csv
+mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-app.csv
+```

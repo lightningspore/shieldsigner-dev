@@ -1,5 +1,9 @@
 # Full Pico QR reader and ISP experiments
 
+For the subsequent hardware experiments see [which ISP settings change
+the actual preview](../hardware/isp-paths.md) and [when the sensor
+applies a new exposure](../hardware/sc3336-response.md).
+
 ## Daytime baseline on 2027-01-01
 
 One reworked Full Pico, SC3336, public fixtures, RAM only. The testbed and

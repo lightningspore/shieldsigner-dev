@@ -649,6 +649,39 @@ usual field map, output and reserved runner to capture it.
 mise run baremetal:camera:sweep -- panel --repeats 4
 ```
 
+The [72 reader trials](../../evidence/camera-isp-panel.csv) used the
+regular Full Pico payload from `4fec566`. All 24 stationary traces
+contained enough independent parts to recover the message. Each cell
+under a motion period counts complete traces in four starts. Moving
+reads include repeats across all eight starts, 768 attempts per row.
+Completion means replay could recover the exact message within the
+96 attempts. The reader kept running after that point.
+
+| Shutter | Gain code (Q7) | 72 ticks | 76 ticks | Moving reads | Mean independent parts out of 12 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 30 ms | 3,584 | 0/4 | 0/4 | 153 | 8.63 |
+| 20 ms | 5,376 | 1/4 | 3/4 | 244 | 11.00 |
+| 16.67 ms | 6,451 | 2/4 | 2/4 | 290 | 11.25 |
+| 15 ms | 7,168 | 2/4 | 3/4 | 296 | 11.50 |
+| 10 ms | 10,752 | 3/4 | 3/4 | 291 | 11.75 |
+| 8.33 ms | 12,902 | 2/4 | 4/4 | 308 | 11.38 |
+
+At 16.67 and 10 ms we saw almost the same number of reads, but
+different parts made it through. Suppressing a uniform patch's 60 Hz
+wave is a poor proxy for reading moving codes. Shortening integration
+also raises gain. Mean central Y across the moving trials varied from
+101.6 to 108.6 despite matching requested exposure products. Four starts
+per cell cannot reliably rank the short shutters.
+
+All 23,287 monitor updates ran without a skipped slot. Endpoints changed
+from 36.8 to 36.9 Y above black and stayed at 18.1 Cb. The board and
+host agreed on the 72 recorded traces. All 13,824 cyclic starts in both
+directions agreed with the independent host check. An initial host
+comparison mixed up the public message and its digest. We repeated
+the interrupted trial and checked every saved row with the corrected
+comparison. Three separate 680-line runs checked the packaged profile
+on the board and are excluded from the table.
+
 ### Separating shutter time and gain
 
 Use the `shutter` profile with the same field map and runner as `motion`.

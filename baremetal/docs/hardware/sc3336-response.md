@@ -343,8 +343,11 @@ a full optical cycle on this panel.
 The [60 Hz lighting setting](../../../reverse-engineering/rkaiq/AE.md#runtime-flicker-quantum-selection)
 uses 340-line steps. At 340 lines the panel wave is substantial.
 At 680 lines most of it disappears, while a moving edge still
-blurs and independent noise remains. This makes 680 lines worth
-testing against actual QR reads. A low standard deviation on a
+blurs and independent noise remains. In the
+[moving QR comparison](../app/optical-sweep.md#comparing-a-full-optical-cycle-with-shorter-shutters),
+680 and 408 lines recovered 290 and 291 symbols respectively,
+yet only four of eight traces at 680 lines could reconstruct the
+message, versus six at 408 lines. A low standard deviation on a
 fixed patch alone cannot select a scanner default.
 
 ## Why the same panel can look like 60, 71 or 81 Hz

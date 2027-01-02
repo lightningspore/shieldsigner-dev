@@ -1,0 +1,350 @@
+{
+  "binarySha256": "ff4cb39532e145c2317ac426038a2d57c629940a91d0d8812014e12c9a3c4dc9",
+  "bandsSha256": "da28ce79f75fcf8b7dc80ddc9344b72bac92426e124057f899a626ecdcdfa489",
+  "syntheticPairs": 114,
+  "panelPairs": 288,
+  "filteredRowWords": 33968,
+  "decisionWords": 804,
+  "mismatches": 0,
+  "armReplayPassed": true,
+  "scope": "Linear equal-exposure thumbnail preprocessing, frequency field and final flag in AfdProc",
+  "boundaries": [
+    "Context and thumbnail geometry supplied. Original peak extraction, window, FFT and candidate ordering feed the Rust decision.",
+    "The emulator supplies allocation, memory operations, sorting, integer division and selected host math functions.",
+    "The panel inputs are band averages expanded across each row. They contain no horizontal detail."
+  ],
+  "flagsAndTrials": {
+    "wave:81:0": [
+      0,
+      2
+    ],
+    "wave:81:30": [
+      0,
+      2
+    ],
+    "wave:81:50": [
+      0,
+      2
+    ],
+    "wave:81:60": [
+      0,
+      2
+    ],
+    "wave:81:80": [
+      0,
+      2
+    ],
+    "wave:81:90": [
+      2,
+      2
+    ],
+    "wave:81:95": [
+      2,
+      2
+    ],
+    "wave:81:100": [
+      2,
+      2
+    ],
+    "wave:81:110": [
+      2,
+      2
+    ],
+    "wave:81:120": [
+      2,
+      2
+    ],
+    "wave:81:125": [
+      2,
+      2
+    ],
+    "wave:81:130": [
+      2,
+      2
+    ],
+    "wave:81:150": [
+      0,
+      2
+    ],
+    "wave:81:180": [
+      0,
+      2
+    ],
+    "wave:81:240": [
+      0,
+      2
+    ],
+    "texture": [
+      1,
+      12
+    ],
+    "steady": [
+      0,
+      12
+    ],
+    "wave:135:0": [
+      0,
+      2
+    ],
+    "wave:135:30": [
+      0,
+      2
+    ],
+    "wave:135:50": [
+      0,
+      2
+    ],
+    "wave:135:60": [
+      0,
+      2
+    ],
+    "wave:135:80": [
+      0,
+      2
+    ],
+    "wave:135:90": [
+      0,
+      2
+    ],
+    "wave:135:95": [
+      2,
+      2
+    ],
+    "wave:135:100": [
+      2,
+      2
+    ],
+    "wave:135:110": [
+      2,
+      2
+    ],
+    "wave:135:120": [
+      2,
+      2
+    ],
+    "wave:135:125": [
+      2,
+      2
+    ],
+    "wave:135:130": [
+      2,
+      2
+    ],
+    "wave:135:150": [
+      0,
+      2
+    ],
+    "wave:135:180": [
+      0,
+      2
+    ],
+    "wave:135:240": [
+      0,
+      2
+    ],
+    "wave:64:0": [
+      0,
+      2
+    ],
+    "wave:64:30": [
+      0,
+      2
+    ],
+    "wave:64:50": [
+      0,
+      2
+    ],
+    "wave:64:60": [
+      0,
+      2
+    ],
+    "wave:64:80": [
+      0,
+      2
+    ],
+    "wave:64:90": [
+      2,
+      2
+    ],
+    "wave:64:95": [
+      2,
+      2
+    ],
+    "wave:64:100": [
+      2,
+      2
+    ],
+    "wave:64:110": [
+      2,
+      2
+    ],
+    "wave:64:120": [
+      2,
+      2
+    ],
+    "wave:64:125": [
+      2,
+      2
+    ],
+    "wave:64:130": [
+      2,
+      2
+    ],
+    "wave:64:150": [
+      2,
+      2
+    ],
+    "wave:64:180": [
+      0,
+      2
+    ],
+    "wave:64:240": [
+      0,
+      2
+    ],
+    "flat:24:204:1": [
+      0,
+      8
+    ],
+    "flat:24:204:7": [
+      0,
+      8
+    ],
+    "flat:48:204:1": [
+      0,
+      8
+    ],
+    "flat:48:204:7": [
+      0,
+      8
+    ],
+    "flat:0:204:1": [
+      0,
+      8
+    ],
+    "flat:0:204:7": [
+      1,
+      8
+    ],
+    "flat:48:680:1": [
+      0,
+      8
+    ],
+    "flat:48:680:7": [
+      1,
+      8
+    ],
+    "flat:24:680:1": [
+      0,
+      8
+    ],
+    "flat:24:680:7": [
+      1,
+      8
+    ],
+    "flat:0:680:1": [
+      0,
+      8
+    ],
+    "flat:0:680:7": [
+      1,
+      8
+    ],
+    "flat:24:340:1": [
+      0,
+      8
+    ],
+    "flat:24:340:7": [
+      0,
+      8
+    ],
+    "flat:48:340:1": [
+      0,
+      8
+    ],
+    "flat:48:340:7": [
+      0,
+      8
+    ],
+    "flat:48:1224:1": [
+      1,
+      8
+    ],
+    "flat:48:1224:7": [
+      0,
+      8
+    ],
+    "flat:24:1224:1": [
+      0,
+      8
+    ],
+    "flat:24:1224:7": [
+      0,
+      8
+    ],
+    "flat:24:51:1": [
+      0,
+      8
+    ],
+    "flat:24:51:7": [
+      0,
+      8
+    ],
+    "flat:48:51:1": [
+      1,
+      8
+    ],
+    "flat:48:51:7": [
+      0,
+      8
+    ],
+    "flat:48:816:1": [
+      1,
+      8
+    ],
+    "flat:48:816:7": [
+      0,
+      8
+    ],
+    "flat:24:816:1": [
+      0,
+      8
+    ],
+    "flat:24:816:7": [
+      0,
+      8
+    ],
+    "flat:24:408:1": [
+      1,
+      8
+    ],
+    "flat:24:408:7": [
+      0,
+      8
+    ],
+    "flat:48:408:1": [
+      0,
+      8
+    ],
+    "flat:48:408:7": [
+      0,
+      8
+    ],
+    "flat:48:612:1": [
+      0,
+      8
+    ],
+    "flat:48:612:7": [
+      0,
+      8
+    ],
+    "flat:24:612:1": [
+      1,
+      8
+    ],
+    "flat:24:612:7": [
+      0,
+      8
+    ]
+  }
+}

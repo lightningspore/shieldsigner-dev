@@ -356,6 +356,9 @@ preservation and detection-tolerance boundaries. Calibration timing and prior
 state are injected explicitly; allocation/comparison/division and imported
 rounding functions are controlled boundaries. This does not compare every
 private context field or recover the period estimator.
+The separate [AFD comparison](AFD.md) recovers the equal-exposure row
+filter and the candidate decision. Its frequency output and the period
+input here have different units.
 [Equivalence report](ae-flicker-equivalence.json).
 
 ```sh

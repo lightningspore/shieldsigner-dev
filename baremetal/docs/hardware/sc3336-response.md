@@ -402,8 +402,9 @@ cmp /tmp/sc3336-geometry.csv baremetal/evidence/camera-sc3336-geometry.csv
 ```
 
 A separate [18-trial set](../../evidence/camera-sc3336-bands.csv.gz)
-uses a fixed sensor column with larger regions for the vendor
-flicker detector experiment. The RAM download prefix was
+uses a fixed sensor column with larger regions for the
+[vendor flicker detector experiment](../../../reverse-engineering/rkaiq/AFD.md).
+The RAM download prefix was
 `6edbcc8cd9b5d806`. Take all 16 rows of each band and columns
 1,024–1,039, summing 256 values. Keep the same static screen, timing
 and validity checks. These are scalar band sums, so they cannot

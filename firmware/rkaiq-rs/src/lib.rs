@@ -21,6 +21,8 @@ pub mod ae_shutter;
 pub mod ae_target;
 pub mod ae_translation;
 pub mod ae_weights;
+#[cfg(feature = "diagnostics")]
+pub mod afd;
 pub mod awb_color;
 pub mod awb_environment;
 pub mod awb_exposure;

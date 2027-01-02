@@ -180,6 +180,8 @@ The sensor binding selector also matches **1,000 controlled inventories** agains
 
 [RAWAF focus measurements](FOCUS.md) cover the two SC3336 filter tables, the independent meter configuration and the four directional sums on 144 original ARM translator cases.
 
+[Automatic flicker detection](AFD.md) compares the row filter and final decision against the original on 402 thumbnail pairs, including measured panel bands. The separate display experiments explain why a lighting detector can miss a strong screen refresh signal.
+
 A borrowed full-ISP32 statistics decoder now exposes AE grids/histograms and AWB blocks/light sums/luma histogram. **100 AWB buffer comparisons** match the original translator; AE raw field layout is checked against kernel headers. `capture-statistics` reads the existing metadata queue with bounded MMAP capture and strict format checks. Real queue operation still needs hardware validation; this does not implement the exposure or white-balance algorithms. See [STATISTICS.md](STATISTICS.md).
 
 The AE0 5×5 correction helper now matches **1,000 original-ARM cases** across all six selection branches and both luma ranges, including signed correction, clipping and weighted means. This helper consumes calibration/gain/weight inputs; the complete automatic exposure controller remains unfinished. See [AE.md](AE.md).

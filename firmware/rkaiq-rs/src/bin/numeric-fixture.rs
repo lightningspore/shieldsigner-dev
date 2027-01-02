@@ -69,6 +69,8 @@ mod awb_measurement_exclusions_fixture;
 mod awb_fast_configuration_fixture;
 #[path = "../awb_measurement_binding_fixture.rs"]
 mod awb_measurement_binding_fixture;
+#[path = "../afd_fixture.rs"]
+mod afd_fixture;
 fn main() {
     for line in io::stdin().lock().lines() {
         let line = line.unwrap();
@@ -2666,6 +2668,7 @@ fn main() {
                         .join(",")
                 );
             }
+            "afd" => println!("{}", afd_fixture::run(&serde_json::from_str(a[1]).unwrap())),
             "ae-flicker" => {
                 let v: serde_json::Value = serde_json::from_str(a[1]).unwrap();
                 let n = |s: &str| v[s].as_f64().unwrap() as f32;

@@ -458,6 +458,14 @@ run = [
     "uv run --python 3.13 --with pyelftools==0.32 --with unicorn==2.1.4 python reverse-engineering/rkaiq/scripts/focus.py",
 ]
 
+[tasks."camera:rust:afd"]
+description = "Check flicker measurements and decisions against ARM AfdProc with synthetic and measured rows"
+run = [
+    "mise exec rust@1.93.1 -- cargo build --locked --release --manifest-path firmware/rkaiq-rs/Cargo.toml --bin numeric-fixture",
+    "mise run camera:rust:arm",
+    "uv run --python 3.13 --with pyelftools==0.32 --with unicorn==2.1.4 python reverse-engineering/rkaiq/scripts/afd.py --arm",
+]
+
 [tasks."camera:rust:filter-trace"]
 description = "Reproduce ISP32 YNR, CNR and SHARP register settings from the pinned kernel and Rust calibration"
 run = [

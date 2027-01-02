@@ -806,15 +806,22 @@ have finished given additional frames.
 
 ## Predicting one step of QR motion
 
-The [reader](../../qr/README.md#reader-boundaries) at `84ed439` expands
-the leading edge of the next crop after two consecutive detections.
-It keeps the previous margin on the other side. Only the last absolute
-center and its resolution survive for prediction. The decoder, exposure
-settings, retry counts and application are unchanged. The raw Full Pico
-image grew by 456 bytes against `888116b`.
+**Decision.** We removed prediction after the paired trials. The
+[current reader](../../qr/README.md#reader-boundaries) keeps the ordinary
+margin around the latest detection and the wider second attempt on bright
+luma. The motion profiles, replay tools and measurements remain available
+for experiments with exposure and blur.
+
+The experiment at `84ed439` expanded the leading edge of the next crop
+after two consecutive detections. It kept the previous margin on the
+other side and retained only the last absolute center and its resolution
+for prediction. The decoder, exposure settings, retry counts and
+application stayed unchanged. The raw Full Pico image grew by 456 bytes
+against `888116b`.
 
 The practical gain on this stand was small. On identical camera inputs
-the new crop recovered seven reads in 3,264 frames. Both policies completed
+the experimental crop recovered seven reads in 3,264 frames including
+384 stationary controls. Both policies completed
 the same 21 of 34 public messages in replay on exactly the same attempts.
 Keep the screen steady when possible. A tracker needs two initial reads,
 and extra room cannot fix a blurred or split symbol.
@@ -887,7 +894,7 @@ but the sum of distinct positions per run fell from 176 to 169. Both
 replayed eight of ten complete messages. Different starts see different
 panel phases, so the same-frame comparison above is more informative.
 
-In these CSVs `base` denotes the old crop and `lead` the prediction.
+In these CSVs `base` denotes the retained crop and `lead` the prediction.
 Each trace uses A through X for the public symbol index and a dot for a
 miss. The `replay_done` fields give the first attempt at which the scanner
 reconstructed the exact public message, or zero if the trace was

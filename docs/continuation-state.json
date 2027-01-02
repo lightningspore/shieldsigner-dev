@@ -2,7 +2,7 @@
   "date": "2027-01-01",
   "status": "full_size_pico_assembled_development_bringup",
   "objective": "Continue software and QR testing on the current ten-board batch. Track physical findings by board in variants/full-size-pico/ERRATA.md.",
-  "checkpointCommit": "0940191f653e05c8643be7167fe892ee3e721b1a",
+  "checkpointCommit": "79e368576b0e3b77e60f5dda4f6e7bc9cc0e0711",
   "validatedSourceCommit": "361ed98410dbf3b48769d2396a3a8f53e692b18b",
   "boardSha256": "cffc937c4ef9a99235d404857bc63240f49aa6c78caabf841b0965e0e3b028ef",
   "currentExcursion": {
@@ -133,6 +133,7 @@
     "Rebuilt the same raw firmware at 361ed98. The RAM package timestamp and trailer differ from the loaded 72e3d6f build. The temporary diagnostic was removed. Rechecked calibration, meter, foreground ShieldSigner and touch menu after testing."
   ],
   "remaining": [
+    "Record the sequence of public deck indexes on the bench to separate dropped symbols from order-dependent UR assembly. Reproduce the rotation case in opticalReplay before considering any changes to the vendored decoder.",
     "Measure coverage at 18–20 symbols/s with independent display phase, moving targets, paper and a second display. One 59-hit trial saw only the even-numbered half of the deck. Check preview legibility before changing the calibrated default. The earlier native Micro misread remains unexplained.",
     "Keep the working demo unit intact. Use an unmodified board for the PCB-003 switch continuity checks and record its ID.",
     "Check the removable Pico fit and J701 solder access before assembling another unit.",
@@ -159,5 +160,27 @@
       "fit": "fit-preview-0.0.4-dev"
     },
     "qualification": "Digital review artifacts only. Default HOTHMI assembled CAD was checked; physical first fit, alternate ILI9341 supports and enclosure compatibility, supplier sourcing/DFM, thermal and powered firmware remain unqualified."
+  },
+  "opticalReplay": {
+    "purpose": "Offline check of whether a distinct-symbol mask predicts transaction completion. This does not reconstruct the actual order received by the hardware.",
+    "evidence": [
+      "baremetal/evidence/camera-optical-baseline.csv",
+      "baremetal/evidence/camera-glare-app.csv",
+      "baremetal/evidence/camera-search-app.csv",
+      "baremetal/evidence/camera-optical-shaded.csv",
+      "baremetal/evidence/camera-optical-exposure.csv",
+      "baremetal/evidence/camera-optical-ae-repeat.csv",
+      "baremetal/evidence/camera-optical-ae-closing.csv",
+      "baremetal/evidence/camera-optical-target16.csv"
+    ],
+    "method": "Use each ur-psbt row and the public bench_fixtures.payloads deck at its fragment limit. Take set bits of seen_mask in ascending order. For each cyclic rotation feed each distinct symbol once to a fresh bundled URDecoder. Compare any complete CBOR with the public fixture.",
+    "trialCounts": {
+      "noMatches": 44,
+      "verifiedEveryRotation": 132,
+      "verifiedSomeRotations": 28,
+      "partialNoRotationCompleted": 26,
+      "partialSomeRotationsCompleted": 1
+    },
+    "example": "camera-search-app.csv, build 74597983, probe 6, gray 20, 30-byte limit. The board timed out with 20 reads of 14 symbols. For mask 0xfff006 the one-based deck indexes are 2, 3 and 13 through 24. The ascending order completes, but starting at 14 does not. Of 14 rotations, 11 complete on one pass and 13 on two passes. Retain the board outcome as partial."
   }
 }

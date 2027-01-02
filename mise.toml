@@ -1829,6 +1829,14 @@ run = "uv run --python 3.13 python baremetal/tools/sd_image.py --profile app"
 description = "Package the full-size Pico autostart build as an experimental microSD image file"
 run = "uv run --python 3.13 python baremetal/tools/sd_image.py --profile full-pico"
 
+[tasks."baremetal:smartcard:check"]
+description = "Check the Full Pico SEC1210 command whitelist and wire format on the host"
+run = [
+  "mkdir -p baremetal/build",
+  "mise exec rust@1.93.1 -- rustc --edition 2021 --test baremetal/src/sec1210/command.rs -o baremetal/build/smartcard-commands",
+  "baremetal/build/smartcard-commands",
+]
+
 [tasks."hardware:downloads"]
 description = "Pin the matching local PCB review bundle for the website and next hardware release"
 run = "uv run python scripts/prepare-hardware-downloads.py"

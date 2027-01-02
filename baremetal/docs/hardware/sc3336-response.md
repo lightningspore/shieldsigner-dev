@@ -184,6 +184,10 @@ transition about 11 ms faster at either brightness. Going shorter
 gave inconsistent returns. This helps explain the
 [directional focus measurements](../app/camera-performance.md#measuring-the-noise-floor)
 without attributing all the blur to the lens or the ISP.
+In a [paired movement test](../app/optical-sweep.md#which-parts-disappear-during-motion),
+holding each symbol still for three refreshes allowed the reader to
+recover 12 of 12 messages, compared with two when position changed
+every refresh. These times include both display and camera response.
 
 The following are mean 10–90% transition times in milliseconds.
 Each cell averages two display cadences, one in each sweep direction.

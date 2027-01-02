@@ -62,6 +62,7 @@ class PhaseFrames:
         panel = request.get('probe') in ('panel', 'panel-app')
         self.period = request.get('period_ticks')
         dense = request.get('probe') == 'panel-app' and self.period == 0
+        self.hold_position = request.get('hold_position', False)
         self.rotation = request.get('rotation')
         self.swing = request.get('swing')
         if (
@@ -72,6 +73,11 @@ class PhaseFrames:
             or not 0 <= self.rotation < len(frames)
             or type(self.period) is not int
             or self.period not in (PANEL_PERIODS if panel else PHASE_PERIODS)
+            or type(self.hold_position) is not bool
+            or (
+                'hold_position' in request
+                and (request.get('probe') != 'panel' or self.period != 72)
+            )
             or type(self.swing) is not int
             or self.swing != (72 if self.period else 0)
             or type(request.get('position_hz')) is not int
@@ -107,6 +113,10 @@ class PhaseFrames:
         if not 0 <= tick < len(self):
             raise IndexError(tick)
         frame = self.frames[(self.rotation + tick // self.ticks) % len(self.frames)]
+        # In the paired control use the middle position for all three
+        # refreshes. Symbol identity, deck phase and write rate stay fixed.
+        if self.hold_position:
+            tick = tick // self.ticks * self.ticks + self.ticks // 2
         dx = round(self.swing * math.sin(math.tau * tick / self.period)) if self.period else 0
         start = 4 * (self.swing - dx)
         return frame[start : start + 1024 * 600 * 4]

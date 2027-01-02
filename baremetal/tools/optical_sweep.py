@@ -59,6 +59,11 @@ class PanelScene(ShutterScene):
 
 
 @dataclass(frozen=True)
+class PanelStepScene(PanelScene):
+    hold_position: bool = False
+
+
+@dataclass(frozen=True)
 class PhaseScene(MotionScene):
     rotation: int = 0
     timing_enabled: bool = True
@@ -119,6 +124,14 @@ def panel_app_scenes(index):
 
 
 def scenes(profile, pass_index=0):
+    if profile == 'panel-step':
+        index = pass_index % 4
+        return [
+            PanelStepScene(**asdict(scene), hold_position=hold)
+            for scene in panel_scenes(index)
+            if scene.period_ticks == 72 and scene.request_lines in (1224, 680, 408)
+            for hold in ((True, False) if index % 2 else (False, True))
+        ]
     if profile == 'panel-app':
         return list(panel_app_scenes(pass_index % 4))
     if profile == 'panel':
@@ -265,7 +278,7 @@ def deck(case, fragment, *, mixed=False):
 def schedule(profile, repeats):
     for n in range(repeats):
         cells = scenes(profile, n)
-        if profile in ('panel', 'panel-app'):
+        if profile in ('panel', 'panel-app', 'panel-step'):
             for scene in cells:
                 yield n + 1, scene, 200 + 17 * (n % 4)
             continue
@@ -331,6 +344,7 @@ def validate_override(profile, ae_target):
             'phase',
             'timing',
             'panel-app',
+            'panel-step',
         ):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
@@ -366,6 +380,8 @@ def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
             if profile in ('arrival', *optical_tracking.READER_PROBES, 'phase', 'panel-app'):
                 request['probe'] = profile
+            elif profile == 'panel-step':
+                request['probe'] = 'panel'
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
                 'verified' if scene.gray else 'no_matches'
@@ -395,6 +411,7 @@ def main():
             'shutter',
             'panel',
             'panel-app',
+            'panel-step',
             'phase',
             'timing',
         ),

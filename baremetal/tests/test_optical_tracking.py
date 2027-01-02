@@ -195,6 +195,39 @@ class TrackingTests(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 session.prepare(dict(request, **change))
 
+    def test_panel_step_holds_the_middle_position_without_changing_the_deck(self):
+        plan = list(sweep.schedule('panel-step', 4))
+        self.assertEqual(len(plan), 24)
+        for i in range(0, len(plan), 2):
+            n, first, delay = plan[i]
+            other, second, delay2 = plan[i + 1]
+            self.assertEqual((n, delay), (other, delay2))
+            self.assertEqual(first.hold_position, n % 2 == 0)
+            self.assertEqual(
+                asdict(first) | {'hold_position': not first.hold_position}, asdict(second)
+            )
+            self.assertEqual((first.period_ticks, first.rotation), (72, 3 * (n - 1)))
+        for _, cell, delay in plan[-2:]:
+            request = dict(self.request, **asdict(cell))
+            request.update(probe='panel', settle_ms=delay)
+            code, frames = session.prepare(request)
+            self.assertEqual(len(frames), 72)
+            self.assertIn('COUNT=96', code)
+            for j in (0, 5, 11, 12, 18, 23):
+                grid = request['grids'][(j + 9) % 24]
+                # Adjacent sine samples can round to the same pixel near a turn.
+                for offset in range(3):
+                    position = 3 * j + (1 if cell.hold_position else offset)
+                    x = -145 + round(72 * math.sin(math.tau * position / 72))
+                    (expected,) = session.bench_fb.sequence(grid, 8, x, light=24, offset_y=10)
+                    self.assertEqual(frames[3 * j + offset], expected)
+            del frames
+        for change in (dict(hold_position=1), dict(period_ticks=76), dict(probe='panel-app')):
+            with self.assertRaises(ValueError):
+                tracking.PhaseFrames(dict(request, **change), [None] * 24)
+        with self.assertRaises(ValueError):
+            sweep.validate_override('panel-step', 16)
+
     def test_panel_app_balances_controls_and_holds_dense_deck_still(self):
         plan = list(sweep.schedule('panel-app', 4))
         self.assertEqual(len(plan), 48)

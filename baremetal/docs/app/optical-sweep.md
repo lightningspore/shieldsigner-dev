@@ -17,6 +17,8 @@ mise run baremetal:camera:sweep -- motion --repeats 2
 mise run baremetal:camera:sweep -- shutter --repeats 2
 mise run baremetal:camera:sweep -- phase
 mise run baremetal:camera:sweep -- panel --repeats 4
+mise run baremetal:camera:sweep -- panel-app --repeats 4
+mise run baremetal:camera:sweep -- panel-step --repeats 4
 mise run baremetal:camera:sweep -- mixed
 mise run baremetal:camera:sweep -- timing
 mise run baremetal:camera:sweep -- arrival --repeats 2
@@ -43,6 +45,8 @@ is unused and fps is 1.
 | motion | 20 | Stationary, three smooth sweeps and one six-step arc at two light levels and two symbol rates |
 | shutter | 16 | Seven matched shutter and gain pairs plus auto exposure, stationary and moving at gray 24 |
 | panel | 18 | Six shutter lengths against stationary, synchronized and drifting motion |
+| panel-app | 12 | ScanView with automatic or fixed exposure on a dense stationary deck and two moving decks |
+| panel-step | 6 | Three shutters with movement on every display refresh or only between symbols |
 | phase | 18 | Full ScanView with a ±72 pixel sweep taking 68, 72 or 76 ticks per cycle at 20 symbols/s |
 | timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
@@ -51,8 +55,8 @@ Smoke requires a verified route in seven trials and zero reads on the
 blank. Mixed requires all six routes. The other profiles measure the
 boundary. A clean scan expiry is a measurement for those profiles.
 A USB, display, integrity or
-verification failure stops every profile. Repeated passes reverse order
-and change the pre-scan delay in 17 ms steps. These change the starting
+verification failure stops every profile. Repeated passes vary order
+and pre-scan delay. These change the starting
 conditions without synchronizing the sensor to the panel.
 
 ## Run on a reserved bench
@@ -732,6 +736,69 @@ parts and the 16.67 ms drifting scan completed. Treat the stationary
 mise run baremetal:camera:sweep -- panel-app --repeats 4
 mise run baremetal:camera:replay -- --csv baremetal/evidence/camera-isp-panel-app.csv --check-orders
 ```
+
+### Which parts disappear during motion
+
+In the 72-tick sweep, each symbol returns at the same speed and
+location. Count each symbol once per trial if it was ever seen.
+From its zero-based deck index subtract `rotation` modulo 24 to get
+its slot. Group slots 0, 1, 10 and 11 modulo 12 as fast, 2, 3, 8
+and 9 as intermediate, and 4–7 as slow. These are the thirds of
+the sine ordered by speed at the middle of each 50 ms symbol.
+Each group has eight slots per trial, or 32 across four rotations.
+The first and last groups cover the same symbol identities with
+the same multiplicities over those four starts.
+
+In the [reader sweep](../../evidence/camera-isp-panel.csv) the
+30 ms shutter recovered 0, 7 and 22 of 32 fast, intermediate
+and slow slots respectively. The 10 ms shutter recovered 6, 27
+and 31. The largest gain came in the middle group. Fast positions
+near the center of the sweep were still difficult. At peak speed
+a continuously moving target would travel about 11.3 panel pixels
+in 30 ms and 3.8 in 10 ms. Each module is eight pixels wide. The
+actual panel changes position in discrete steps and takes time
+to [change brightness](../hardware/sc3336-response.md#motion-blur-with-a-constant-exposure-setting).
+
+The `panel-step` comparison asks what happens if the monitor holds
+each symbol still until the next one arrives. Keep the same 60
+updates/s. For symbol slot `j`, replace the three different positions
+with the position at tick `3*j + 1` on all three updates. Both arms
+use the identical middle raster. Every 96-attempt pair shares the
+same shutter, gain, start delay and deck rotation. Alternate which
+arm goes first. The control jumps farther at the symbol boundary,
+so this tests the timing of displacement. It cannot separate panel
+persistence from sensor integration or measure a handheld scan.
+
+In the [24 paired reader trials](../../evidence/camera-isp-step.csv)
+all 12 held traces could reconstruct the message, versus two moving
+traces. The three speed columns count distinct slots seen out of 32.
+The speed labels always refer to the underlying sine, including when
+the symbol is held.
+
+| Shutter | Position changes | Fast | Intermediate | Slow | Reads out of 384 | Complete |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 30 ms | Every refresh | 0 | 9 | 23 | 75 | 0/4 |
+| 30 ms | Between symbols | 16 | 21 | 31 | 166 | 4/4 |
+| 16.67 ms | Every refresh | 4 | 23 | 28 | 134 | 1/4 |
+| 16.67 ms | Between symbols | 26 | 26 | 30 | 199 | 4/4 |
+| 10 ms | Every refresh | 4 | 20 | 28 | 124 | 1/4 |
+| 10 ms | Between symbols | 29 | 26 | 29 | 195 | 4/4 |
+
+The four [RAWAF detail measurements](../../../reverse-engineering/rkaiq/FOCUS.md)
+all increased in every pair when we held position. Mean V1 rose from
+298,551 to 397,671. In 11 of 12 pairs the reader saw more distinct
+symbols. Mean steady attempt rate rose from 22.2/s to 30.1/s, so
+the held traces used less wall time for the same 96 attempts. The
+field remained at 36.8 Y and 18.0 Cb above black. All 7,571 updates
+ran without a skipped slot. The Pico and host agreed on all 24 traces,
+and the independent host check agreed across 4,608 cyclic starts.
+
+Changing position within the symbol had a larger effect here than
+the difference between 10 and 30 ms. Short exposure still helped in
+the fastest slots. Keep this display stress test separate from a phone
+moving in front of the camera. Real displacement moves the whole
+screen image without asking its pixels to redraw the same QR at a new
+position every refresh.
 
 ### Separating shutter time and gain
 

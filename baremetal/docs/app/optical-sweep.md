@@ -291,3 +291,16 @@ from 0/6 to 6/6. The fastest result with the lower target was more than
 three times as fast as its slowest. At 15 symbols/s both settings worked.
 These tests used the same panel in one lighting condition. A different
 spectrum, camera angle or printed QR still needs separate testing.
+
+### Checking the other densities
+
+[Smoke and density with target 16](../../evidence/camera-optical-target16.csv)
+passed 8/8 and 24/24 respectively. The [calibrated pass](../../evidence/camera-optical-shaded.csv)
+gave 8/8 and 21/24 on the same firmware. Every source slot was served.
+At gray 24 and 10 symbols/s both passes completed all four densities.
+Median application time across those four grew from 1314.5 to 2012 ms
+with target 16. The lower target also raised the bright 10-symbol/s
+median from 982 to 1282.5 ms. The result favors target 16 for stress
+testing this dim animation. It does not establish a general speedup.
+These two density sweeps were sequential, with the exposure trials in
+between. Use the paired trials above for a more controlled comparison.

@@ -119,6 +119,9 @@ must check status before using the configuration for hardware scheduling.
 For a freshly zeroed policy, the pinned SC3336 tuple (time 2, gain 2, DCG 0)
 is accepted, with gain unsplit and DCG not sharing the time-delay path. These
 are profile inputs, not an independent optical measurement of sensor latency.
+The later [Full Pico RAW timing experiment](../../baremetal/docs/hardware/sc3336-response.md)
+compares 915 steps relative to a completed frame. Its end-of-frame
+timestamps and the SOF scheduling convention have different origins.
 
 The reference executes the complete original routine, comparing status, all
 six delay/flag fields and preservation of unrelated sensor-object bytes in

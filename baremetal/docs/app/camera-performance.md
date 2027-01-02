@@ -361,6 +361,11 @@ simulator checks passed. The manual controls are hardware-only.
 
 ## Live metering
 
+See the [SC3336 response measurements](../hardware/sc3336-response.md)
+for how long it takes a control change to reach RAW pixels. That test
+tracks a transient at high gain, including changes that preserve
+average brightness.
+
 On Full Pico hardware, `camera.meter()` returns a dictionary for the most recent
 preview frame, or `None` while closed. Opening the preview already prepares
 frame 1. The first fetch returns that same frame and arms the next request.

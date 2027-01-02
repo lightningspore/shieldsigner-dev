@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Moving public deck checks without needing the monitor or camera."""
 
+import math
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -48,6 +49,63 @@ class TrackingTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 session.prepare(dict(self.request, **change))
+
+    def test_phase_sweep_balances_periods_and_keeps_three_ticks_per_symbol(self):
+        schedule = list(sweep.schedule('phase', 1))
+        self.assertEqual(len(schedule), 18)
+        orders = set()
+        for i in range(6):
+            block = schedule[3 * i : 3 * i + 3]
+            self.assertEqual({cell.rotation for _, cell, _ in block}, {2 * i})
+            self.assertEqual({delay for _, _, delay in block}, {200 + 17 * i})
+            order = tuple(cell.period_ticks for _, cell, _ in block)
+            self.assertEqual(sorted(order), [68, 72, 76])
+            orders.add(order)
+        self.assertEqual(len(orders), 6)
+
+        for _, cell, delay in schedule[-3:]:
+            request = dict(self.request, **asdict(cell), probe='phase')
+            request['settle_ms'] = delay
+            code, frames = session.prepare(request)
+            self.assertIn('OPTICAL_TIMING=True', code)
+            self.assertNotIn('COUNT=96', code)
+            p = cell.period_ticks
+            self.assertEqual(len(frames), {68: 1224, 72: 72, 76: 1368}[p])
+            self.assertEqual(len(frames.frames), 24)
+            # Include both extremes and the deck wrap. Check the whole
+            # raster against independent rendering at its actual offset.
+            for t in (0, 1, 2, 3, p // 4, p * 3 // 4, 71, 72, 73, len(frames) - 1):
+                grid = request['grids'][(10 + t // 3) % 24]
+                dx = round(72 * math.sin(math.tau * t / p))
+                (expected,) = session.bench_fb.sequence(grid, 8, -145 + dx, light=24, offset_y=10)
+                self.assertEqual(frames[t % len(frames)], expected)
+            with self.assertRaises(IndexError):
+                frames[len(frames)]
+            del frames
+
+    def test_phase_is_a_bounded_application_trial(self):
+        cell = sweep.scenes('phase')[0]
+        request = dict(self.request, **asdict(cell), probe='phase')
+        for change in (
+            dict(rotation=-1),
+            dict(rotation=True),
+            dict(rotation=24),
+            dict(period_ticks=0),
+            dict(period_ticks=68.0),
+            dict(swing=71),
+            dict(x=300),
+            dict(fps=10),
+            dict(position_hz=20),
+            dict(position_hz=60.0),
+            dict(timing_enabled=False),
+            dict(request_lines=816),
+            dict(ae_target=16),
+            dict(fragment=80),
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                tracking.PhaseFrames(dict(request, **change), [None] * 24)
+        with self.assertRaises(ValueError):
+            sweep.validate_override('phase', 16)
 
     def test_motion_keeps_symbol_rate_and_turns_inside_mapped_bounds(self):
         scenes = sweep.scenes('motion')

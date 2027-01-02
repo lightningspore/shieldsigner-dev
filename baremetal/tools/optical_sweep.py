@@ -5,6 +5,7 @@ import argparse
 import csv
 from dataclasses import asdict, dataclass
 from functools import cache
+from itertools import permutations
 import json
 from pathlib import Path
 import subprocess
@@ -53,11 +54,34 @@ class ShutterScene(MotionScene):
 
 
 @dataclass(frozen=True)
+class PhaseScene(MotionScene):
+    rotation: int = 0
+    timing_enabled: bool = True
+
+
+@dataclass(frozen=True)
 class TimingScene(Scene):
     timing_enabled: bool = True
 
 
 def scenes(profile):
+    if profile == 'phase':
+        # One UR deck takes 72 display ticks. Hold amplitude and launch
+        # fixed within each triplet and counterbalance the order.
+        return [
+            PhaseScene(
+                scale=8,
+                gray=24,
+                fps=20,
+                x=-145,
+                y=10,
+                swing=72,
+                period_ticks=period,
+                rotation=2 * index,
+            )
+            for index, order in enumerate(permutations(optical_tracking.PHASE_PERIODS))
+            for period in order
+        ]
     if profile == 'timing':
         # Two arms per start, including comparison scenes outside the gain band.
         cases = [(24, 20, 30)] * 12 + [
@@ -188,6 +212,9 @@ def schedule(profile, repeats):
             if profile == 'timing':
                 yield n + 1, scene, 192 + (37 * (i // 2) + 17 * n) % 172
                 continue
+            if profile == 'phase':
+                yield n + 1, scene, 200 + 17 * ((n + scene.rotation // 2) % 6)
+                continue
             phase = n + i if profile == 'mixed' else n
             yield n + 1, scene, 200 + 17 * (phase % 6)
 
@@ -227,7 +254,7 @@ def measure(command, request, expected):
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure', 'tracking', 'motion', 'shutter', 'timing'):
+        if profile in ('arrival', 'exposure', 'tracking', 'motion', 'shutter', 'phase', 'timing'):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -260,7 +287,7 @@ def run(profile, repeats, stream, command, *, ae_target=None, matrix=None):
             )
         if command:
             request = dict(**settings, grids=grids, hashes=hashes, settle_ms=settle)
-            if profile in ('arrival', 'tracking', 'motion', 'shutter'):
+            if profile in ('arrival', 'tracking', 'motion', 'shutter', 'phase'):
                 request['probe'] = profile
             row.update(measure(command, request, expected))
             if profile in ('smoke', 'mixed') and row['outcome'] != (
@@ -289,6 +316,7 @@ def main():
             'tracking',
             'motion',
             'shutter',
+            'phase',
             'timing',
         ),
     )

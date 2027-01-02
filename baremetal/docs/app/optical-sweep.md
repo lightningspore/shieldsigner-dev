@@ -15,6 +15,7 @@ mise run baremetal:camera:sweep -- framing
 mise run baremetal:camera:sweep -- tracking
 mise run baremetal:camera:sweep -- motion --repeats 2
 mise run baremetal:camera:sweep -- shutter --repeats 2
+mise run baremetal:camera:sweep -- phase
 mise run baremetal:camera:sweep -- mixed
 mise run baremetal:camera:sweep -- timing
 mise run baremetal:camera:sweep -- arrival --repeats 2
@@ -40,6 +41,7 @@ is unused and fps is 1.
 | tracking | 24 | Stationary, 48 px jumps and 144 px jumps at two sizes, two light levels and two rates |
 | motion | 20 | Stationary, three smooth sweeps and one six-step arc at two light levels and two symbol rates |
 | shutter | 16 | Seven matched shutter and gain pairs plus auto exposure, stationary and moving at gray 24 |
+| phase | 18 | Full ScanView with a ±72 pixel sweep taking 68, 72 or 76 ticks per cycle at 20 symbols/s |
 | timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
@@ -574,6 +576,33 @@ Per-hit reader and non-reader scan times use all successful frames. Sensor
 wait, ISP and feedback medians use the second half. These reader-only
 measurements omit the GUI, LCD updates and UR assembly. Check actual
 application completion separately with smoke, mixed and density.
+
+### Separating display motion from the QR loop
+
+Use the `phase` profile when a dim animation repeatedly misses the
+same symbols. It runs the real app, with automatic exposure, the usual
+interval adjustment, LCD painting and message verification. The monitor
+shows the 24-symbol public UR deck at 20 symbols/s and gray 24. Keep
+the 8-pixel modules, center (−145, 10), horizontal swing ±72 pixels,
+60 updates/s and 6,500 ms budget fixed.
+
+At 72 ticks per sweep, a symbol always comes back at the same phase
+of motion. At 68 or 76 ticks, its next appearance is four ticks ahead
+or behind in the sweep. These controls bracket the original speed.
+The peak speeds are about 399, 377 and 357 panel pixels/s. This checks
+how sensitive completion is to repeat timing. It cannot hold the
+instantaneous velocity or camera-to-panel phase constant.
+
+Run all six orders of the three periods, with one initial deck rotation
+and launch delay per triplet. `rotation` counts symbols from the start of
+the usual deck. The trace still uses the original symbol indexes. The
+monitor host keeps just 24 padded rasters and shifts them on demand.
+After a deck wrap the sine continues without a jump. The longest
+joint loop takes 1,368 updates to repeat.
+
+Use the current host scripts and the usual `--field-map` and `--runner`
+options. A partial scan is a valid observation. Check the source write
+counts, final rank and verified completion in addition to hits.
 
 ### Separating shutter time and gain
 

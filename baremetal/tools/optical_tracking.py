@@ -12,11 +12,61 @@ import optical_trial
 COUNT = 96
 # Position updates/s, ticks per cycle. Each cycle divides a whole deck loop.
 CYCLES = ((60, 0), (60, 72), (60, 24), (60, 12), (20, 6))
+# Compare a full application scan at one cycle per deck and a little
+# either side of it. Unlike CYCLES these repeat across multiple decks.
+PHASE_PERIODS = (68, 72, 76)
 # The paired shutter sweep holds the requested line × Q7 gain product
 # constant. (0, 0) leaves the normal auto exposure controller in charge.
 SHUTTERS = ((0, 0),) + tuple(
     (lines, 4386816 // lines) for lines in (1224, 816, 612, 408, 204, 102, 51)
 )
+
+
+class PhaseFrames:
+    """Slide the same 24 panel rasters through a continuous sine wave."""
+
+    def __init__(self, request, frames):
+        self.period = request.get('period_ticks')
+        self.rotation = request.get('rotation')
+        self.swing = request.get('swing')
+        if (
+            request['case'] != 'ur-psbt'
+            or request.get('fragment') != 30
+            or len(frames) != 24
+            or type(self.rotation) is not int
+            or not 0 <= self.rotation < len(frames)
+            or type(self.period) is not int
+            or self.period not in PHASE_PERIODS
+            or type(self.swing) is not int
+            or self.swing != 72
+            or type(request.get('position_hz')) is not int
+            or request['position_hz'] != 60
+            or request['fps'] != 20
+            or request.get('timing_enabled') is not True
+            or any(k in request for k in ('ae_target', 'request_lines', 'request_gain'))
+        ):
+            raise ValueError('Invalid scan phase comparison')
+        width = len(request['grids'][0].splitlines()) * request['scale']
+        if (1024 - width) // 2 < abs(request['x']) + self.swing:
+            raise ValueError('Phase sweep would cross the display edge')
+        self.ticks = request['position_hz'] // request['fps']
+        # Every row has solid margins on both sides. Shifting a single
+        # slice across those margins is equivalent to shifting each row.
+        # A full 76-tick motion / 72-tick symbol loop takes 1,368
+        # frames to repeat, over 3 GB if pre-rendered.
+        pad = bytes([request['gray']]) * (4 * self.swing)
+        self.frames = [pad + frame + pad for frame in frames]
+
+    def __len__(self):
+        return math.lcm(len(self.frames) * self.ticks, self.period)
+
+    def __getitem__(self, tick):
+        if not 0 <= tick < len(self):
+            raise IndexError(tick)
+        frame = self.frames[(self.rotation + tick // self.ticks) % len(self.frames)]
+        dx = round(self.swing * math.sin(math.tau * tick / self.period))
+        start = 4 * (self.swing - dx)
+        return frame[start : start + 1024 * 600 * 4]
 
 
 def positions(request):

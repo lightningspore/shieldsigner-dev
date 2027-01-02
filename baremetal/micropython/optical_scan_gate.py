@@ -37,6 +37,10 @@ if check:
     extract = DecodeQR.extract_qr_data
     budget_ms, expected = check
     assert 500 <= budget_ms <= 60000 and 1 <= len(expected) <= 32
+    # One byte per attempted frame. Only the bounded public-fixture gate
+    # records positions. Never retain the scanned image or its payload.
+    symbols = b'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef'
+    trace = bytearray()
 
     def checked_extract(image, is_binary=False):
         global hits, first_hit, seen
@@ -48,7 +52,9 @@ if check:
             if not hits:
                 first_hit = (time.ticks_ms() - t) & 0xFFFFFFFF
             hits += 1
-            seen |= 1 << expected.index(digest)
+            index = expected.index(digest)
+            seen |= 1 << index
+            trace[-1] = symbols[index]
         return data
 
 
@@ -58,6 +64,10 @@ def timed_add(image):
     if not frames:
         first = last
     frames += 1
+    if check:
+        # More than twice the 30 Hz preview limit for the longest budget.
+        assert frames <= 4096
+        trace.append(46)  # '.' unless checked_extract found a deck member
     result = original_add(image)
     complete = view.decoder.is_complete
     if complete or (check and ((time.ticks_ms() - t) & 0xFFFFFFFF) >= budget_ms):
@@ -151,6 +161,7 @@ if check:
         hits=hits,
         first_hit_ms=first_hit,
         seen=seen,
+        symbol_trace=bytes(trace).decode(),
         progress=100 if dec.is_complete else dec.get_percent_complete(),
         exposure_lines=final_meter['exposure_lines'],
         gain_code=final_meter['gain_code'],

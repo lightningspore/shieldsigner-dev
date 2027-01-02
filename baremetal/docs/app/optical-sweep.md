@@ -330,3 +330,28 @@ These are individual checks. Keep the default camera calibration and
 start with 10 symbols/s when the source rate is adjustable. Recheck
 across different displays and illumination before tuning a camera
 default around one monitor.
+
+## Preserving the order of public symbols
+
+A bitmask loses order, repeats and the distance between reads. New
+application trials also return `symbol_trace`. Each character represents
+one call to the application image decoder. A dot is a miss, A through Z
+are deck positions 1 through 26 and a through f are positions 27 through
+32. The first position is the first public grid in playback order.
+For example, `..A.AB` means six attempts with three matches. The
+consecutive-part filter can discard the second A even across the miss.
+
+Only the bounded public bench gate collects this trace. It indexes
+against the expected symbol digests before duplicate filtering. The
+gate keeps at most 4096 one-byte positions and emits the string after
+camera and display cleanup. It never records scanned bytes or pictures.
+The host checks the trace against the frame count, hit count, distinct
+mask, deck bounds and final match on completion. Re-stage both the
+monitor host and the gate before the next run. Older CSVs remain useful
+for comparing counts. They cannot establish arrival order.
+
+[First ordered capture](../../evidence/camera-ordered-baseline.csv)
+used the loaded firmware from `72e3d6f` with the updated gate. All eight
+smoke checks passed. Of 16 exposure trials, 12 completed and four
+expired with partial data. An empty AE target field means the gate
+left the active camera settings intact.

@@ -25,6 +25,7 @@ class TrialTest(unittest.TestCase):
             hits=28,
             first_hit_ms=300,
             seen=0xFFF,
+            symbol_trace='.' * 9 + 'A' * 16 + 'ABCDEFGHIJKL',
             progress=100,
             exposure_lines=408,
             gain_code=167,
@@ -118,6 +119,7 @@ class TrialTest(unittest.TestCase):
                 attempts=1,
                 hits=1,
                 seen=1,
+                symbol_trace='A',
                 span_ms=0,
                 paints=0,
                 words=12,
@@ -132,8 +134,29 @@ class TrialTest(unittest.TestCase):
         self.info.update(expired=True, complete=False, view=None, progress=40)
         self.info.pop('psbt_sha256')
         self.assertEqual(self.check()['outcome'], 'partial')
-        self.info.update(hits=0, first_hit_ms=0, seen=0, progress=0, qr_type='None')
+        self.info.update(
+            hits=0, first_hit_ms=0, seen=0, progress=0, qr_type='None', symbol_trace='.' * 37
+        )
         self.assertEqual(self.check()['outcome'], 'no_matches')
         for changes in (dict(progress=40), dict(view='A'), dict(ms=1550)):
             with self.assertRaises(ValueError):
                 self.check(**changes)
+
+    def test_order_duplicates_and_gaps_survive_public_trace(self):
+        self.assertEqual(trial.trace_indexes('A.BBA.Zaf', 32), [1, 0, 2, 2, 1, 0, 26, 27, 32])
+        self.assertEqual(self.check()['symbol_trace'], self.info['symbol_trace'])
+        trace = self.info['symbol_trace']
+        for invalid in (
+            None,
+            '',
+            'A' * 4097,
+            'A' * 37,
+            trace[1:],
+            trace[:-1] + '.',
+            trace[:-1] + 'M',
+            trace[1:] + '.',
+            'X' + trace[1:],
+            trace[:-1] + 'Y',
+        ):
+            with self.assertRaises(ValueError):
+                self.check(symbol_trace=invalid)

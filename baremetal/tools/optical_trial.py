@@ -12,6 +12,7 @@ CASES = {
     'ur-psbt': ('PSBTSelectSeedView', 'psbt__ur2', 'psbt_sha256'),
 }
 GATE = Path(__file__).resolve().parents[1] / 'micropython/optical_scan_gate.py'
+SYMBOLS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef'
 
 
 def digest(data):
@@ -68,6 +69,18 @@ def read_result(serial):
     return info
 
 
+def trace_indexes(trace, symbols):
+    """One-based public deck positions, with a zero for each missed frame."""
+    if (
+        not isinstance(trace, str)
+        or not 1 <= len(trace) <= 4096
+        or not 1 <= symbols <= len(SYMBOLS)
+        or not set(trace) <= set('.' + SYMBOLS[:symbols])
+    ):
+        raise ValueError('Invalid public symbol trace')
+    return [SYMBOLS.find(char) + 1 for char in trace]
+
+
 def verify(info, case, symbols, budget_ms, expected_digest):
     """Return only counts and timings. Expiry is distinct from a USB or assertion failure."""
     view, qr_type, key = CASES[case]
@@ -96,6 +109,15 @@ def verify(info, case, symbols, budget_ms, expected_digest):
         or progress > 100
     ):
         raise ValueError('Inconsistent optical counters')
+    trace = info.get('symbol_trace')
+    indexes = trace_indexes(trace, symbols)
+    if (
+        len(indexes) != frames
+        or frames - indexes.count(0) != hits
+        or sum(1 << (i - 1) for i in set(indexes) if i) != mask
+        or (info['complete'] and not indexes[-1])
+    ):
+        raise ValueError('Inconsistent public symbol trace')
     if info['expired']:
         if (
             ms < budget_ms
@@ -142,4 +164,5 @@ def verify(info, case, symbols, budget_ms, expected_digest):
         exposure_lines=info['exposure_lines'],
         gain_code=info['gain_code'],
         ae_mean_q8=info['ae_mean_q8'],
+        symbol_trace=trace,
     )

@@ -70,3 +70,8 @@ Each response depends on contrast, scene content, gain, orientation
 and sensor noise. Compare a fixed pattern in motion against the same
 stationary pattern at the same exposure. Always include a flat field at
 each gain. A high reading by itself cannot establish optical focus.
+
+The [frame alignment experiment](../../baremetal/docs/app/camera-performance.md#does-a-low-focus-score-predict-a-miss)
+compares the four responses with 2,592 actual reader outcomes.
+Run `mise run baremetal:camera:focus` to replay it from public numeric
+samples without the ARM library or a connected device.

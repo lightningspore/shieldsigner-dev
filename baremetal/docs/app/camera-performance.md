@@ -483,6 +483,60 @@ steps and rolling shutter. It cannot separate their effects or
 measure optical resolution directly. Use a real scan to assess
 whether more detail actually speeds up message completion.
 
+### Does a low focus score predict a miss?
+
+The score belongs to the image that just arrived. Using it one frame
+late can reverse the result. Keep trying every frame in the scanner.
+
+The [per-frame focus readings](../../evidence/camera-isp-focus.csv.gz)
+come from the [27 sharpening trials](../../evidence/camera-isp-sharp.csv).
+Each of the three scenes ran nine times. We used a public 24-symbol
+deck at 20 symbols/s and gray 24. The motion period was 72 ticks.
+The stationary deck still changed symbols. All 2,592 rows contain the
+trial, frame, public symbol index (zero on a miss) and the four RAWAF
+sums in meter units. The check verifies the association with the
+symbol trace and recomputes each second-half focus median.
+
+```sh
+mise run baremetal:camera:focus
+```
+
+Within each trial, compare V1 for every hit with every miss and give
+half credit for ties. The table averages that fraction over nine trials.
+The same 92 target frames (3 through 94) allow offsets of −2 to +2.
+At 50% the score has no preference. A value below 50% means hits tend
+to have a lower score than misses.
+
+| Scene | Previous frame V1 | Same frame V1 | Following frame V1 |
+| --- | ---: | ---: | ---: |
+| Moving, 30 ms | 77.6% | 88.4% | 73.1% |
+| Moving, 10 ms | 64.0% | 79.6% | 64.0% |
+| Stationary, 30 ms | 12.6% | 91.0% | 47.2% |
+
+All four planes separated hits from misses best at zero offset in
+each scene. Stationary outcomes were strongly periodic. Three attempts
+apart, 822 of 837 hit/miss pairs agreed, versus 289 of 855 one attempt
+apart. At roughly 30 attempts/s, three attempts span two symbol periods.
+That timing is specific to this setup.
+
+For a second check, replace the lowest 23 V1 attempts per trial with
+misses, retaining the time slots and the four outside frames. Break ties
+in frame order. This retrospective ranking needs the entire trial.
+It cannot measure time saved by a live implementation.
+
+* In stationary scans, ranking by the previous score erased 206 reads
+  in 207 masked slots. One of nine messages failed to finish and the
+  other eight finished later. Ranking by the current score erased 34
+  reads and preserved all nine completion attempts.
+* In motion at 10 ms, even the current score erased 13 reads. Nine
+  trial and symbol combinations vanished entirely. At 30 ms the same
+  test erased no hits. Both moving groups were already incomplete
+  before removing reads.
+
+The host scanner and independent assembly check agree for the original
+traces and all five offsets. Compare [controlled position changes](optical-sweep.md#which-parts-disappear-during-motion)
+before inferring anything about handheld use from the stationary timing.
+
 ## Recovering from a light change during QR hold
 
 The live preview can now release a renewed QR hold early. Two consecutive

@@ -14,6 +14,7 @@ mise run baremetal:camera:sweep -- density --repeats 2
 mise run baremetal:camera:sweep -- framing
 mise run baremetal:camera:sweep -- tracking
 mise run baremetal:camera:sweep -- mixed
+mise run baremetal:camera:sweep -- timing
 mise run baremetal:camera:sweep -- arrival --repeats 2
 mise run baremetal:camera:sweep -- exposure --repeats 2
 mise run baremetal:camera:sweep -- density --ae-target 16
@@ -35,6 +36,7 @@ is unused and fps is 1.
 | exposure | 16 | Four AE settings for bright and dim 30-byte transactions at 10 or 20 symbols/s |
 | mixed | 6 | Independent three-way UR mixtures through the app |
 | tracking | 12 | Stationary, 48 px jumps and 144 px jumps at two light levels and two rates |
+| timing | 40 | Twenty pairs with the delayed sensor adjustment enabled or disabled |
 | arrival | 3 | Repeated blank-to-code transitions at 3, 4 and 11 panel pixels per module, reader only |
 
 Smoke requires a verified route in seven trials and zero reads on the
@@ -483,9 +485,54 @@ order on the last three passes.
 | 1392 | First matching QR | 6/6 | 2191.5 ms |
 | 1424 | First attempt at or after 850 ms | 6/6 | 2565.5 ms |
 
-Keep the normal sensor mode. The first result did not repeat. These
+Keep the normal sensor mode at startup. The first result did not repeat. These
 runs do not isolate panel refresh, rolling exposure, processing gaps
 or a particular start phase as the cause of the missing symbols.
+
+### Adjusting the interval during a long scan
+
+The next test left the startup mode alone. A [first series with the
+lighter Cb mix](camera-reader-and-isp.md#changing-the-live-fallback-order)
+and [12 follow-up pairs](../../evidence/camera-late-blanking.csv) used
+the same diagnostic build. At gray 24 and 20 symbols/s, allowing 48 extra
+lines after two seconds verified 8/8 then 12/12. Keeping 1360 lines
+verified 6/8 then 8/12. Only 11 of the 20 enabled runs actually captured
+another frame after the request. Some already had sufficient data.
+The diagnostic could write on the last attempt. The application now
+waits for an incomplete scan status with positive progress.
+
+[Forty application trials](../../evidence/camera-scan-timing.csv) used
+one regular Full Pico RAM image, download SHA-256
+`45e25ba75984e33977e447a5d4aa9d33cc504efeb4835ccc1497c977384fd61d`.
+Each pair used the same pre-scan delay. The order alternated. The
+control hid the timing callback on the scanner's camera instance.
+Both arms used automatic exposure, a 5300 ms budget and the normal
+live preview. The host confirmed all source writes and both application
+route and public digest on every completion. Offline replay matched
+the earliest possible completion or incomplete rank in all 40 traces.
+
+| Setting | Gray 24, 30 bytes, 20 symbols/s | Other scenes | All trials with 1408 lines |
+| --- | ---: | ---: | ---: |
+| Control | 6/12 | 7/8 | 0 |
+| Adjustment enabled | 11/12 | 8/8 | 13 |
+
+For the 12 difficult starts the median elapsed time including expired
+scans fell from 4524.5 to 2814.5 ms. Among successes alone the medians
+were 1939.5 and 2806 ms. A delay change is a recovery measure. A
+200-byte scan took 4980 ms with it enabled versus 1355 ms in the paired
+control. With independent camera and panel clocks, matching a launch
+delay does not guarantee the same optical input. The one enabled
+timeout in pair 9 stayed at 1360 lines and reached rank 11/12 on
+41 hits. Its final gain cannot tell us the gain at decision time.
+
+The repeatable `timing` profile uses the same 20 pairs. With a current
+gate and runner it also records `timing_frame`, `timing_ms` and
+`timing_gain` at the single request. All three are zero when there
+was no request. The host checks the gain against the programmed
+`frame_lines`. An older gate or missing readback fails this profile.
+Re-stage the updated files before running it. The [sensor procedure
+and meter semantics](camera-performance.md#delayed-scan-timing)
+describe the separate physical timing check.
 
 ## Following a moving target
 

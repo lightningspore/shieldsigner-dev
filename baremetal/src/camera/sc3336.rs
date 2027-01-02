@@ -34,6 +34,24 @@ fn set_frame_length(lines: u16) -> Result<(), &'static str> {
     i2c::write_sensor(VTS_HIGH, (lines >> 8) as u8)?;
     i2c::write_sensor(VTS_LOW, lines as u8)
 }
+
+// Increase only vertical blanking in the fixed 30 Hz linear preview mode.
+// The high byte is identical, so there is no intermediate split-register
+// frame length. Exposure, line duration and gain are unchanged.
+#[cfg(feature = "full-pico-lcd")]
+pub const SCAN_LINES: u16 = FRAME_LINES + 48;
+#[cfg(feature = "full-pico-lcd")]
+pub fn extend_scan_frame() -> Result<(), &'static str> {
+    const _: () = assert!(FRAME_LINES == 1360 && FRAME_LINES >> 8 == SCAN_LINES >> 8);
+    i2c::write_sensor(VTS_LOW, SCAN_LINES as u8)?;
+    if i2c::read_sensor(VTS_LOW)? != SCAN_LINES as u8
+        || i2c::read_sensor(VTS_HIGH)? != (SCAN_LINES >> 8) as u8
+    {
+        return Err("sensor-scan-vts-readback");
+    }
+    Ok(())
+}
+
 fn set_exposure(lines: u16) -> Result<(), &'static str> {
     if lines == 0 || lines > FRAME_LINES - 8 {
         return Err("sensor-exposure-range");

@@ -110,8 +110,26 @@ target_override = globals().pop('OPTICAL_AE_TARGET', None)
 if target_override is not None:
     assert check
     saved_target = camera.settings()['ae_target']
+timing = globals().pop('OPTICAL_TIMING', None)
+if timing is not None:
+    assert check and CASE == 'ur-psbt'
+    saved_timing = c.camera.adjust_scan_timing
+    assert saved_timing is not None
+    timing_frame = timing_ms = timing_gain = 0
+
+    def observe_timing():
+        global timing_frame, timing_ms, timing_gain
+        assert timing_frame == 0
+        timing_frame = frames
+        timing_ms = (time.ticks_ms() - t) & 0xFFFFFFFF
+        timing_gain = camera.meter()['gain_code']
+        return saved_timing()
+
+
 t = time.ticks_ms()
 try:
+    if timing is not None:
+        c.camera.adjust_scan_timing = observe_timing if timing else None
     if target_override is not None:
         camera.settings(ae_target=target_override)
         assert camera.settings()['ae_target'] == target_override
@@ -121,6 +139,8 @@ try:
 except ScanBudgetExpired:
     expired = True
 finally:
+    if timing is not None:
+        c.camera.adjust_scan_timing = saved_timing
     if check:
         DecodeQR.extract_qr_data = staticmethod(extract)
     if sync:
@@ -153,6 +173,9 @@ info = {
 if check:
     if target_override is not None:
         info['ae_target'] = target_override
+    if timing is not None:
+        info['timing_enabled'] = timing
+        info.update(timing_frame=timing_frame, timing_ms=timing_ms, timing_gain=timing_gain)
     info.update(
         expired=expired,
         attempts=frames,
@@ -166,6 +189,7 @@ if check:
         exposure_lines=final_meter['exposure_lines'],
         gain_code=final_meter['gain_code'],
         ae_mean_q8=final_meter['ae_mean_q8'],
+        frame_lines=final_meter.get('frame_lines'),
     )
 if not expired and dec.is_psbt:
     p = dec.get_psbt()

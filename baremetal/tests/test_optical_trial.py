@@ -35,6 +35,44 @@ class TrialTest(unittest.TestCase):
             outputs=2,
         )
 
+    def test_scan_frame_length_requires_delayed_multipart_progress(self):
+        for total in (None, 1360, 1408):
+            info = dict(self.info, frame_lines=total, ms=2500)
+            self.assertEqual(
+                trial.verify(info, 'ur-psbt', 24, 6500, self.digest)['frame_lines'], total
+            )
+        for total in (True, 1360.0, 1359, 1408):
+            with self.assertRaises(ValueError):
+                trial.verify(dict(self.info, frame_lines=total), 'ur-psbt', 24, 6500, self.digest)
+
+    def test_uses_request_gain_and_requires_an_earlier_hit(self):
+        info = dict(
+            timing_enabled=True,
+            timing_frame=2,
+            timing_ms=2000,
+            timing_gain=3072,
+            frame_lines=1408,
+            attempts=4,
+            ms=2400,
+            symbol_trace='.A.B',
+            gain_code=128,
+        )
+        for gain, lines in [(3071, 1360), (3072, 1408), (6143, 1408), (6144, 1360)]:
+            report = trial.verify_timing(dict(info, timing_gain=gain, frame_lines=lines), True)
+            self.assertEqual(report['timing_gain'], gain)
+        for changes in (
+            dict(timing_ms=1999),
+            dict(timing_ms=2401),
+            dict(timing_frame=1),
+            dict(timing_frame=4),
+            dict(timing_gain=0),
+            dict(timing_gain=True),
+            dict(frame_lines=1360),
+            dict(timing_enabled=False),
+        ):
+            with self.assertRaises(ValueError):
+                trial.verify_timing(dict(info, **changes), True)
+
     def test_probe(self):
         text = trial.script('address', [self.digest], 1500)
         compile(text, 'probe', 'exec')

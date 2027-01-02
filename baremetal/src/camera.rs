@@ -5,6 +5,8 @@
 pub(crate) mod exposure_hold;
 mod receiver;
 mod sc3336;
+#[cfg(feature = "full-pico-lcd")]
+pub(crate) use sc3336::{extend_scan_frame, SCAN_LINES};
 mod sensor_mode;
 use core::arch::asm;
 use core::fmt::Write;

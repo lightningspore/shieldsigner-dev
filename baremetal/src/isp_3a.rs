@@ -37,6 +37,7 @@ const AWB: &[u8; 1204] = include_bytes!("../.tools/isp-awb-sdk.bin");
 #[derive(Default)]
 struct Meter {
     period_us: u32,
+    scan_extended: bool,
     mean_q8: u16,
     percentiles: Option<[u8; 3]>,
     suggested_lines: u32,
@@ -387,6 +388,10 @@ impl Feedback {
         let actual = iq::sensor_submission::linear_controls(&self.current_record);
         match field {
             0 => self.index.saturating_add(1).min(i32::MAX as u32) as i32,
+            1 if m.scan_extended => {
+                let base = super::camera::CONTROL_FRAME_LINES;
+                ((m.period_us * u32::from(super::camera::SCAN_LINES) + base / 2) / base) as i32
+            }
             1 => m.period_us as i32,
             2 => {
                 let seconds = f32::from_le_bytes(self.current_record[0..4].try_into().unwrap());
@@ -405,8 +410,23 @@ impl Feedback {
             15 => m.feedback_us as i32,
             16 => m.bayer_nr_iso as i32,
             17 => super::i2c::programmed_hz() as i32,
+            18 if m.scan_extended => i32::from(super::camera::SCAN_LINES),
+            18 => super::camera::CONTROL_FRAME_LINES as i32,
             _ => -1,
         }
+    }
+    #[cfg(feature = "full-pico-lcd")]
+    pub fn adjust_scan_timing(&mut self) -> Result<bool, &'static str> {
+        // Leave calibrated line timing and the conservative exposure ceiling
+        // intact. Only the interval between readouts grows. Reinitializing
+        // the sensor on the next session restores the normal total.
+        let gain = iq::sensor_submission::linear_controls(&self.current_record).analogue_gain_code;
+        if self.fixed_exposure || self.meter.scan_extended || !(24 * 128..48 * 128).contains(&gain) {
+            return Ok(false);
+        }
+        super::camera::extend_scan_frame()?;
+        self.meter.scan_extended = true;
+        Ok(true)
     }
     #[cfg(feature="full-pico-lcd")]
     pub fn arm_preview(&mut self, hold_exposure: bool) -> Result<(), &'static str> {

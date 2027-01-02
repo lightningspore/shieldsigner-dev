@@ -99,7 +99,10 @@ class ScanScreen(NativeScreen):
         try:
             return NativeScanScreen(
                 camera=controller.camera,
-                preview=ScanPreview(renderer.service),
+                preview=ScanPreview(
+                    renderer.service,
+                    adjust_timing=getattr(controller.camera, 'adjust_scan_timing', None),
+                ),
                 buttons=renderer.buttons,
                 **self.args,
             ).run()

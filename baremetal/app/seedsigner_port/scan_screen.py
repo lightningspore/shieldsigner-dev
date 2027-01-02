@@ -30,6 +30,7 @@ class NativeVideoStream:
 
             backend = camera
         self.backend = backend
+        self.adjust_scan_timing = getattr(backend, 'adjust_scan_timing', None)
         self.active = False
 
     def start_video_stream_mode(self):
@@ -116,14 +117,21 @@ class CooperativePreview:
 class ScanPreview(CooperativePreview):
     """Decode first. Borrow the current NV12 view only until this loop's status."""
 
-    def __init__(self, service, clock=None):
+    def __init__(self, service, clock=None, adjust_timing=None):
         super().__init__()
         self.service = service
         self.clock = clock if clock is not None else time.ticks_ms
+        self.adjust_timing = adjust_timing
+        self.scan_start = None
         self.pending = None
         self.last_progress = None
         self.last_draw = None
         self.last_status = None
+
+    def begin(self):
+        super().begin()
+        if self.adjust_timing is not None:
+            self.scan_start = self.clock()
 
     def show(self, frame):
         if not self.active:
@@ -141,6 +149,15 @@ class ScanPreview(CooperativePreview):
         # decoding priority, but keep updating progress between live images.
         progress = self.decoder.get_percent_complete()
         weighted = self.decoder.get_percent_complete(weight_mixed_frames=True)
+        # Give a prolonged multipart scan one chance to break lock with a
+        # display's update cadence. The sensor decides whether to act.
+        if (
+            self.scan_start is not None
+            and 0 < progress < 100
+            and ((self.clock() - self.scan_start) & 0xFFFFFFFF) >= 2000
+        ):
+            self.scan_start = None
+            self.adjust_timing()
         present = getattr(self.backend, 'scan_present', None)
         if present is not None:
             result = present(frame, weighted, status, progress > 0)
@@ -165,6 +182,7 @@ class ScanPreview(CooperativePreview):
 
     def close(self):
         # Complete, invalid and interrupted frames do not post a status.
+        self.scan_start = None
         self.pending = None
         self.last_progress = None
         self.last_draw = None

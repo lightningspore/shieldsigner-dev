@@ -371,7 +371,8 @@ the JSON `meters` list.
 | Field | Meaning |
 | --- | --- |
 | frame | One-based preview frame number |
-| sensor_period_us | Sensor period measured during startup, independent of application FPS |
+| sensor_period_us | Startup measurement scaled by the current frame length, independent of application FPS |
+| frame_lines | Programmed sensor frame length including blanking, 1360 at startup |
 | exposure_us | Integration time from the current calibrated record, rounded to µs |
 | exposure_lines, gain_code | Controls associated with this frame |
 | ae_mean_q8 | Corrected, weighted AE grid mean multiplied by 256 |
@@ -384,8 +385,8 @@ the JSON `meters` list.
 | feedback_us | Time reading statistics and computing exposure, white balance and the next configuration |
 
 The AE grid and histogram describe the ISP measurement domain. They do not
-equal the central output samples in the light probe. Meter rows follow table
-order, omitting exposure_lines and gain_code already present in the regular
+equal the central output samples in the light probe. Light-probe rows omit
+frame_lines as well as exposure_lines and gain_code already present in the regular
 rows. A manual flag of 1 indicates fixed exposure. The first frame is
 prepared by startup, so its RAW wait and steady-state ISP fields are
 `None`. Use `camera.timings()` for first ISP and preview-ready intervals.
@@ -946,3 +947,32 @@ the Thumb pixel and guard checks and 9050 numerical comparisons against
 the ARM reference with no mismatches. Browser checks covered desktop
 and mobile layouts, camera capture, UR reconstruction and the public
 testnet signing fixture. The hardware results cover one reworked unit.
+
+## Delayed scan timing
+
+On the Full Pico, ScanPreview makes at most one timing request after
+two seconds, at the first incomplete status with positive progress.
+A complete or invalid frame leaves the loop before posting status.
+The native camera accepts only automatic exposure at 24× to below
+48× gain (codes 3072 through 6143). It returns false for other active
+settings or an already adjusted preview. Manual operation, the initial
+aiming view, entropy capture and still photography need no timing request.
+The browser and other camera backends can omit this optional method.
+
+The [SC3336 driver](../../src/camera/sc3336.rs) changes the linear mode's
+vertical total from 0x0550 to 0x0580. Both totals share the high byte.
+A single write to 0x320f adds 48 lines of blanking. The driver reads
+both 0x320e and 0x320f back. An I²C error or mismatch stops preview.
+Exposure stays limited to 1352 lines. The AE timebase, line duration
+and gain setting are unchanged by this operation. The next preview
+initializes and checks 1360 lines again.
+
+The meter reports the programmed interval immediately after readback.
+A buffered image can still belong to the preceding interval. Compare
+wall-clock gaps after settling. The [timing gate](../../micropython/camera_scan_timing_gate.py)
+expects a stationary public address at gray 24 and calibrated exposure.
+It checks an inactive call, manual gain 3840, automatic adjustment, an
+ignored repeat and a new manual session. On the reworked unit the meter
+went from 33333 to 34509 µs. All 32 steady intervals fell between 30
+and 40 ms and averaged 34500 µs. See [paired ScanView trials](optical-sweep.md#adjusting-the-interval-during-a-long-scan)
+for actual application results.

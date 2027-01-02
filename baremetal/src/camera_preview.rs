@@ -118,6 +118,24 @@ pub extern "C" fn bm_camera_preview(op: u32) -> i32 {
             unsafe { LAST_QR_HIT = Some(super::cpu::counter()); }
             0
         }
+        // The foreground scanner requests this between attempts. As with a
+        // failed exposure write, do not continue with uncertain sensor state.
+        #[cfg(feature = "full-pico-lcd")]
+        6 if active() => {
+            let result = super::runtime::board::quiet(|| unsafe {
+                (&mut *core::ptr::addr_of_mut!(SESSION))
+                    .as_mut()
+                    .ok_or("preview-state")?
+                    .adjust_scan_timing()
+            });
+            match result {
+                Ok(changed) => i32::from(changed),
+                Err(_) => {
+                    stop();
+                    -1
+                }
+            }
+        }
         _ => -1,
     }
 }

@@ -146,6 +146,30 @@ class ScanRuntimeTest(unittest.TestCase):
 
 
 class ScheduledScanTest(unittest.TestCase):
+    def test_only_delayed_partial_scans_request_timing_once_across_clock_wrap(self):
+        from unittest.mock import Mock, patch
+        from seedsigner_port.scan_screen import ScanPreview
+
+        now = 0xFFFFFF00
+        ui = Mock()
+        ui.scan_present.return_value = 0
+        adjust = Mock()
+        with patch.dict(sys.modules, ui=ui):
+            preview = ScanPreview(lambda: None, lambda: now, adjust_timing=adjust)
+        preview.native = False
+        preview.decoder = Mock()
+        for round_no in range(2):
+            preview.begin()
+            for elapsed, progress in [(1999, 20), (2000, 0), (2100, 100), (2200, 25), (2500, 25)]:
+                now = (0xFFFFFF00 + elapsed) & 0xFFFFFFFF
+                preview.decoder.get_percent_complete.return_value = progress
+                preview.show(b'current')
+                preview.set_value(1)
+                self.assertEqual(adjust.call_count, round_no + int(elapsed >= 2200))
+            preview.close()
+            self.assertIsNone(preview.scan_start)
+            now = 0xFFFFFF00
+
     def test_busy_preview_drops_old_frame_and_can_fall_back(self):
         from unittest.mock import Mock, patch
         from seedsigner_port.scan_screen import ScanPreview

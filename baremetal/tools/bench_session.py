@@ -54,7 +54,11 @@ def prepare(request):
     if 'probe' in request:
         raise ValueError('Unknown optical probe')
     code = optical_trial.script(
-        request['case'], request['hashes'], request['budget_ms'], ae_target=request.get('ae_target')
+        request['case'],
+        request['hashes'],
+        request['budget_ms'],
+        ae_target=request.get('ae_target'),
+        timing_enabled=request.get('timing_enabled'),
     )
     return code, frames
 

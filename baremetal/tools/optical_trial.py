@@ -37,12 +37,16 @@ def validate_target(value):
         raise ValueError('Expected calibration (0) or an AE setpoint from 8 to 200')
 
 
-def script(case, hashes, budget_ms, *, ae_target=None):
+def script(case, hashes, budget_ms, *, ae_target=None, timing_enabled=None):
     validate(case, hashes, budget_ms)
     config = f'CASE={case!r}\nSCAN_CHECK=({budget_ms}, {hashes!r})\n'
     if ae_target is not None:
         validate_target(ae_target)
         config += f'OPTICAL_AE_TARGET={ae_target}\n'
+    if timing_enabled is not None:
+        if type(timing_enabled) is not bool or case != 'ur-psbt':
+            raise ValueError('Timing comparisons require an animated public PSBT')
+        config += f'OPTICAL_TIMING={timing_enabled}\n'
     return config + GATE.read_text()
 
 
@@ -79,6 +83,30 @@ def trace_indexes(trace, symbols):
     ):
         raise ValueError('Invalid public symbol trace')
     return [SYMBOLS.find(char) + 1 for char in trace]
+
+
+def verify_timing(info, enabled):
+    """Check the control decision at the request, before gain can change again."""
+    keys = ('timing_frame', 'timing_ms', 'timing_gain')
+    if (
+        type(enabled) is not bool
+        or info.get('timing_enabled') is not enabled
+        or any(type(info.get(k)) is not int for k in keys)
+    ):
+        raise ValueError('Bench did not confirm the requested scan timing')
+    frame, ms, gain = (info[k] for k in keys)
+    if frame or ms or gain:
+        if not (
+            enabled
+            and 0 < frame < info['attempts']
+            and 2000 <= ms <= info['ms']
+            and 128 <= gain <= 99614
+            and info['symbol_trace'][:frame].strip('.')
+        ):
+            raise ValueError('Invalid scan timing request')
+    if info.get('frame_lines') != (1408 if 24 * 128 <= gain < 48 * 128 else 1360):
+        raise ValueError('Unexpected scan timing readback')
+    return {k: info[k] for k in keys}
 
 
 def verify(info, case, symbols, budget_ms, expected_digest):
@@ -149,6 +177,14 @@ def verify(info, case, symbols, budget_ms, expected_digest):
         )
     ):
         raise ValueError('Invalid exposure snapshot')
+    # Previous RAM images did not report VTS. Never infer a readback.
+    total = info.get('frame_lines')
+    if total is not None and (
+        type(total) is not int
+        or total not in (1360, 1408)
+        or (total == 1408 and (case != 'ur-psbt' or not hits or ms < 2000))
+    ):
+        raise ValueError('Invalid scan frame length')
     return dict(
         outcome=outcome,
         app_ms=ms,
@@ -164,5 +200,6 @@ def verify(info, case, symbols, budget_ms, expected_digest):
         exposure_lines=info['exposure_lines'],
         gain_code=info['gain_code'],
         ae_mean_q8=info['ae_mean_q8'],
+        frame_lines=total,
         symbol_trace=trace,
     )

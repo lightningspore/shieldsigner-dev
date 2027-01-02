@@ -39,7 +39,31 @@ class TrackingScene(Scene):
     swing: int = 0
 
 
+@dataclass(frozen=True)
+class TimingScene(Scene):
+    timing_enabled: bool = True
+
+
 def scenes(profile):
+    if profile == 'timing':
+        # Two arms per start, including comparison scenes outside the gain band.
+        cases = [(24, 20, 30)] * 12 + [
+            (24, 15, 30),
+            (24, 10, 30),
+            (20, 10, 30),
+            (24, 20, 80),
+            (24, 20, 120),
+            (24, 20, 200),
+            (255, 20, 30),
+            (255, 15, 30),
+        ]
+        return [
+            TimingScene(
+                gray=g, fps=f, fragment=b, scale=COMPACT[b], budget_ms=5300, timing_enabled=arm
+            )
+            for i, (g, f, b) in enumerate(cases)
+            for arm in ((True, False) if i % 2 else (False, True))
+        ]
     if profile == 'tracking':
         return [
             TrackingScene(swing=s, gray=g, fps=f, budget_ms=30000)
@@ -111,6 +135,9 @@ def schedule(profile, repeats):
     for n in range(repeats):
         # Reverse on alternate passes and shift the launch relative to the symbol clock.
         for i, scene in enumerate(reversed(cells) if n % 2 else cells):
+            if profile == 'timing':
+                yield n + 1, scene, 192 + (37 * (i // 2) + 17 * n) % 172
+                continue
             phase = n + i if profile == 'mixed' else n
             yield n + 1, scene, 200 + 17 * (phase % 6)
 
@@ -141,12 +168,14 @@ def measure(command, request, expected):
         result = optical_trial.verify(
             reply['result'], request['case'], len(request['grids']), request['budget_ms'], expected
         )
+        if 'timing_enabled' in request:
+            result.update(optical_trial.verify_timing(reply['result'], request['timing_enabled']))
     return dict(source_writes=writes, skipped_slots=skipped, **result)
 
 
 def validate_override(profile, ae_target):
     if ae_target is not None:
-        if profile in ('arrival', 'exposure', 'tracking'):
+        if profile in ('arrival', 'exposure', 'tracking', 'timing'):
             raise ValueError(f'{profile} uses its own exposure settings')
         optical_trial.validate_target(ae_target)
 
@@ -192,7 +221,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         'profile',
-        choices=('smoke', 'density', 'framing', 'arrival', 'exposure', 'mixed', 'tracking'),
+        choices=(
+            'smoke',
+            'density',
+            'framing',
+            'arrival',
+            'exposure',
+            'mixed',
+            'tracking',
+            'timing',
+        ),
     )
     parser.add_argument('--repeats', type=int, choices=range(1, 11), default=1)
     parser.add_argument('--ae-target', type=int, help='Temporary AE setpoint, 0 or 8–200')

@@ -434,3 +434,51 @@ The scanner reached the first sufficient read on every full-rank trace
 and stayed incomplete on every deficient one. Separate device checks
 recovered exact padded blocks at 31, 32, 33, 67, 128, 512 and 513
 columns, including the original receiver fallback.
+
+## SC3336 vertical blanking comparison
+
+A repeated half-deck raised a timing question. If the shutter keeps
+overlapping the same transitions, can the receiver see more independent
+symbols by slightly changing the interval between exposures?
+
+The local kernel reference in `drivers/media/i2c/sc3336.c` sets the
+vertical total to active height plus vertical blanking. The captured
+30 Hz mode and [bare-metal driver](../../src/camera/sc3336.rs) use
+1360 lines (`0x0550`). A temporary Full Pico build increased only the
+low byte at `0x320f` during preview and read back both `0x320e` and
+`0x320f`. Line timing, the AE profile and the existing exposure limit
+stayed fixed. The next sensor initialization reset the total to 1360.
+The diagnostic used the original timing to compute line duration and
+did not change the period reported by the initial meter. It added no
+permanent camera control. RAM download SHA-256 was
+`cff67e9c376211c43ea54bda028cce8ab35d8447b89bb487bac13aa025d91c1d`.
+
+[All 42 scans](../../evidence/camera-vts-comparison.csv) used a 5.2 s
+application budget, 30-byte fragments, and the scanner adapter. Every
+display slot was served. Each end-to-end result matched the independent
+rank calculation, including the first possible completion on success.
+`vts` counts lines. `trigger_attempt` indicates the request to change
+timing after a scan attempt, with zero for the unmodified control.
+`median_ms` and `gap_ms` are the median and maximum time between app
+attempts. They include decoding, feedback and any omitted sensor frames.
+
+The initial sweep changed timing after the first attempt. At gray 24
+and target 16, 20 symbols/s completed with 16, 48 and 96 extra lines.
+The control timed out after 49 matches at rank 10/12. With the default
+AE curve at gray 24, only 7/16 runs completed across the four timings
+and three source rates. Two 96-line runs had no matches. All four
+bright controls completed.
+
+The follow-up fixed gray 24, 20 symbols/s and target 16. It rotated
+the three settings at each of six starting delays and reversed the
+order on the last three passes.
+
+| VTS | Trigger | Verified | Median app time |
+| ---: | --- | ---: | ---: |
+| 1360 | Leave timing alone | 6/6 | 1831 ms |
+| 1392 | First matching QR | 6/6 | 2191.5 ms |
+| 1424 | First attempt at or after 850 ms | 6/6 | 2565.5 ms |
+
+Keep the normal sensor mode. The first result did not repeat. These
+runs do not isolate panel refresh, rolling exposure, processing gaps
+or a particular start phase as the cause of the missing symbols.
